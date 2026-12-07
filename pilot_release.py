@@ -140,6 +140,11 @@ def snapshot(source_root, destination, pointer, benchmark=None):
     coverage=source_root/'var/forecast-coverage/latest-summary.json'
     if coverage.is_file():
         private_copy(coverage,destination/'forecast-coverage.json')
+    from macro_monitor import build as build_monitor
+    atomic_json(destination / "macro-monitor.json", dict(
+        source_sha256=file_hash(source_root / "macro_monitor.py"),
+        result=build_monitor(b["capture"], b["training_report"]),
+    ))
     from dashboard_runtime import runtime
     atomic_json(destination / "monitoring-runtime.json", runtime(source_root / "var"))
     files = {str(p.relative_to(destination)): file_hash(p) for p in destination.rglob("*") if p.is_file()}

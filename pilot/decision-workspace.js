@@ -1,3 +1,15 @@
+{
+const $ = id => document.getElementById(id);
+function text(id, value) { $(id).textContent = value; }
+function el(tag, value, className) {
+  const node = document.createElement(tag);
+  if (value !== undefined) node.textContent = value;
+  if (className) node.className = className;
+  return node;
+}
+function human(value) {
+  return String(value ?? 'Unavailable').toLowerCase().replaceAll('_', ' ').replace(/\b\w/g, c => c.toUpperCase());
+}
 // Current proposal views consume a single server-owned context. Legacy research
 // views retain their separately labelled historical identities.
 const decisionWorkspace=(()=>{
@@ -66,19 +78,48 @@ const decisionWorkspace=(()=>{
     text('decision-projection-note',projection?`Selected period: ${projection.weeks} weeks. Current target weights held through resampled scenarios; modeled turnover fees, zero residual cash yield and no tax.`:'Projection unavailable for this period.');
     const history=$('decision-history');history.replaceChildren(el('p',`Causal historical replay: ${pct(p.replay.total_return,2)} return; ${pct(p.replay.max_drawdown,2)} maximum weekly-close drawdown. Historical research, not an account track record.`),el('p',p.methodology,'small muted'));
   }
+  function renderPublication(publication, stale) {
+    if (!publication) return;
+    const daily = publication.market_session;
+    const weekly = publication.weekly_session || 'unavailable';
+    text('decision-publication', `Daily close ${daily} · Weekly prices ${weekly} · ${stale ? 'Publication behind' : (publication.weekly_session ? 'Current' : 'Daily close current')}`);
+    const pipeline = publication.pipeline || {status: 'UNAVAILABLE', stages: {}};
+    const stages = $('decision-pipeline');
+    stages.replaceChildren(
+      el('li', `Expected daily close ${publication.expected_market_session}${publication.expected_weekly_session ? ' · Expected weekly prices ' + publication.expected_weekly_session : ''}`),
+      el('li', `Pipeline ${human(pipeline.status)}${pipeline.finished_at ? ' · Last finished ' + new Date(pipeline.finished_at).toLocaleString() : ''}`)
+    );
+    for (const [name, stage] of Object.entries(pipeline.stages)) {
+      const elapsed = Number.isFinite(stage.duration_seconds) ? ` · ${stage.duration_seconds.toFixed(2)} s` : '';
+      stages.append(el('li', `${human(name)} · ${human(stage.status)}${elapsed}`));
+    }
+  }
   async function load(force=false){
     if(pending||(!force&&payload&&Date.now()-fetchedAt<60000)){bindContext();return;}
     pending=true;
-    try{const response=await fetch('/api/workspace',{signal:AbortSignal.timeout(20000)});if(!response.ok)throw Error('Verified proposals unavailable');const next=await response.json();if(next.execution_enabled!==false||next.schema_version!==1)throw Error('Unexpected portfolio context');payload=next;fetchedAt=Date.now();error=null;
+    try{const response=await fetch('/api/workspace',{signal:AbortSignal.timeout(20000)});if(!response.ok)throw Error('Verified proposals unavailable');const next=await response.json();if(next.execution_enabled!==false||next.schema_version!==1)throw Error('Unexpected portfolio context');payload=next;fetchedAt=Date.now();error=null;renderPublication(next.publication,next.stale);
       const options=$('decision-portfolio');options.replaceChildren();for(const [key,p] of Object.entries(payload.portfolios)){const o=el('option',p.title);o.value=key;options.append(o);}if(!payload.portfolios[selected])selected=payload.default_horizon;options.value=selected;bindContext();
-    }catch(_){error='Update unavailable';}
+    } catch (_) {
+      error = 'Update unavailable';
+      if (!payload) {
+        try {
+          const status = await fetch('/api/dashboard-status', {signal: AbortSignal.timeout(5000)});
+          if (status.ok) {
+            const publication = await status.json();
+            renderPublication(publication, publication.stale);
+          }
+        } catch (_) {
+          text('decision-publication', 'Data publication status unavailable');
+        }
+      }
+    }
     finally{pending=false;const status=error?(payload?'Update failed · retaining the last verified proposal.':'Verified current proposals are unavailable. Research history remains available in the library.'):(payload.stale?'STALE · a newer completed session or week is awaiting publication.':payload.update_error?'Update failed · retaining the last verified market context.':'Verified research proposal · client review required · no orders');text('decision-status',status);text('decision-analysis-status',status);}
   }
   $('decision-portfolio').addEventListener('change',()=>{selected=$('decision-portfolio').value;bindContext();});
   $('decision-period').addEventListener('change',()=>{if(active())renderAnalysis(active());});
-  $('decision-analyze').addEventListener('click',()=>view('proposal-analysis'));
-  $('decision-analysis-home').addEventListener('click',()=>view('decision-home'));
-  $('decision-review').addEventListener('click',async()=>{if(!active())return;view('weekly');$('weekly-horizon').value=selected;weeklyResearch=null;await renderWeeklyResearch();$('weekly-review-submit').closest('article').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});
+  $('decision-analyze').addEventListener('click',()=>pilotView('proposal-analysis'));
+  $('decision-analysis-home').addEventListener('click',()=>pilotView('decision-home'));
+  $('decision-review').addEventListener('click',()=>{if(active())pilotReview(selected);});
   document.addEventListener('regime:review-recorded',()=>load(true));
   document.addEventListener('regime:view-changed',event=>{if(['decision-home','proposal-analysis'].includes(event.detail.name))load();});
   $('weekly-horizon').addEventListener('change',()=>{if(payload?.portfolios[$('weekly-horizon').value])selected=$('weekly-horizon').value;});
@@ -87,3 +128,4 @@ const decisionWorkspace=(()=>{
   if(['#decision-home','#proposal-analysis'].includes(location.hash))load();
   return {refresh:()=>load(true)};
 })();
+}

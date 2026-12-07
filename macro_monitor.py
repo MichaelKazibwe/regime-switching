@@ -63,6 +63,25 @@ def aggregate(rows, expected_sessions, market_session):
     return result
 
 
+def snapshot_payload(root):
+    """Use sealed precomputed evidence when built by the installed monitor."""
+    root = Path(root)
+    manifest = strict_json(root / "snapshot-manifest.json")
+    prepared = root / "macro-monitor.json"
+    digest = manifest["files"].get(prepared.name)
+    if digest is not None:
+        if prepared.is_symlink() or file_hash(prepared) != digest:
+            raise ValueError("Prepared macro-monitor evidence mismatch")
+        artifact = strict_json(prepared)
+        if artifact["source_sha256"] == file_hash(Path(__file__)):
+            result = artifact["result"]
+            if result["market_session"] != manifest["market_session"]:
+                raise ValueError("Prepared macro-monitor session mismatch")
+            return result
+    launch = strict_json(root / "launch.json")
+    return build(root / launch["capture"], root / launch["training_report"])
+
+
 def build(capture_path, training_path):
     capture_path, training_path = Path(capture_path), Path(training_path)
     capture, report = strict_json(capture_path), load_training_report(training_path)

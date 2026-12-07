@@ -151,6 +151,7 @@ def _tick(root=Path("var/pilot-daily"), now=None, publish_vm=False):
                 raise ValueError("Cycle benchmark sources are stale")
         key = fingerprint(dict(document=pointer["document_sha256"], bundle=pointer["bundle_sha256"],
                                benchmark=file_hash(benchmark) if benchmark else None,
+                               macro_monitor_source=file_hash("macro_monitor.py"),
                                macro_alpha_source=file_hash("macro_alpha.py"),
                                macro_alpha_forecast=alpha["forecast_id"],
                                coverage=fingerprint({k:v for k,v in strict_json("var/forecast-coverage/latest-summary.json").items() if k != "as_of"})))

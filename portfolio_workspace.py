@@ -107,6 +107,14 @@ def compare(current, previous):
     )
 
 
+def archive_directories(root):
+    root = Path(root)
+    if root.is_symlink():
+        raise ValueError("Archive directory symlinks forbidden")
+    return sorted((entry for entry in root.iterdir() if entry.is_dir()),
+                  key=lambda entry: (entry.stat().st_mtime, entry.name), reverse=True)[:64]
+
+
 def workspace(research, source_hashes, market_session, *, archive_root=None):
     portfolios = {k: context(research, k, source_hashes, market_session) for k in research["candidates"]}
     for value in portfolios.values():
@@ -114,13 +122,7 @@ def workspace(research, source_hashes, market_session, *, archive_root=None):
     rejected = 0
     prior = []
     if archive_root:
-        root = Path(archive_root)
-        if root.is_symlink():
-            raise ValueError("Archive directory symlinks forbidden")
-        # A bounded read; timestamps inside verified artifacts determine order.
-        directories = sorted((p for p in root.iterdir() if p.is_dir()),
-                             key=lambda p: p.stat().st_mtime, reverse=True)[:64]
-        for directory in directories:
+        for directory in archive_directories(archive_root):
             if directory.name == research["research_id"]:
                 continue
             if directory.is_symlink() or len(directory.name) != 64 or any(c not in "0123456789abcdef" for c in directory.name):

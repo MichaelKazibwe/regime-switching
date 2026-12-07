@@ -37,3 +37,31 @@ def test_runtime_endpoint_auth_and_same_origin(monkeypatch):
     h.headers["Origin"] = "https://untrusted.invalid"
     h.do_GET()
     assert h.code == 403 and calls == [True]
+
+
+def test_pipeline_records_success_and_failed_stage_timing(tmp_path, monkeypatch):
+    import json
+    import pytest
+    import pilot_pipeline
+
+    monkeypatch.setenv("PILOT_TELEMETRY_ROOT", str(tmp_path / "telemetry"))
+    for name in ("collect", "bootstrap_snapshot", "benchmark", "train", "daily"):
+        monkeypatch.setattr(pilot_pipeline, name, lambda *args, **kwargs: {
+            "status": "COMPLETED", "directory": "/private/operator-data",
+        })
+
+    def failed_weekly(*args, **kwargs):
+        raise ValueError("invalid input")
+
+    monkeypatch.setattr(pilot_pipeline, "weekly", failed_weekly)
+    with pytest.raises(ValueError, match="invalid input"):
+        pilot_pipeline.run(tmp_path)
+
+    published = json.loads((tmp_path / "telemetry/current.json").read_text())["pipeline"]
+    assert published["status"] == "FAILED"
+    assert published["stage"] == "weekly"
+    assert published["duration_seconds"] >= 0
+    assert published["stages"]["collection"]["status"] == "COMPLETED"
+    assert published["stages"]["weekly"]["status"] == "FAILED"
+    assert all(stage["duration_seconds"] >= 0 for stage in published["stages"].values())
+    assert "/private/" not in json.dumps(published)

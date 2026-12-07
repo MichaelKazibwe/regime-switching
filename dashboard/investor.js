@@ -1,5 +1,7 @@
 'use strict';
-const data=JSON.parse(document.getElementById('investor-data').textContent);
+const data=typeof pilotResearchPayload==='undefined'
+  ? JSON.parse(document.getElementById('investor-data').textContent)
+  : pilotResearchPayload;
 const $=id=>document.getElementById(id);
 const state={index:0,capital:0,window:0,sort:'weight',descending:true,asset:null,hover:0};
 const labState={strategy:'economic_balance',preset:'latest_model',result:null,request:0,timer:null};
@@ -78,7 +80,7 @@ $('profile').addEventListener('change',()=>selectPlan(Number($('profile').value)
 $('capital').addEventListener('input',()=>{const value=Number($('capital').value),valid=Number.isFinite(value)&&value>=1&&value<=1e12;$('capital').setAttribute('aria-invalid',String(!valid));text('amount-note',valid?'Scales saved scenarios; does not recalculate advice.':'Enter an amount between 1 and 1,000,000,000,000.');if(valid){state.capital=value;render();}});
 $('asset-search').addEventListener('input',renderAssets);$('held-only').addEventListener('change',renderAssets);$('core-only').addEventListener('change',renderAssets);['symbol','weight'].forEach(key=>$(`sort-${key}`).addEventListener('click',()=>{state.descending=state.sort===key?!state.descending:key==='weight';state.sort=key;renderAssets();}));
 $('show-reference').addEventListener('change',drawFan);$('close-asset').addEventListener('click',()=>{state.asset=null;$('asset-detail').hidden=true;});
-document.querySelectorAll('[data-view]').forEach(n=>n.addEventListener('click',()=>view(n.dataset.view)));document.querySelectorAll('[data-go]').forEach(n=>n.addEventListener('click',()=>view(n.dataset.go)));
+if(typeof pilotResearchPayload==='undefined')document.querySelectorAll('[data-view]').forEach(n=>n.addEventListener('click',()=>view(n.dataset.view)));document.querySelectorAll('[data-go]').forEach(n=>n.addEventListener('click',()=>view(n.dataset.go)));
 $('fan').addEventListener('pointermove',event=>{if(!chartGeometry)return;const rect=$('fan').getBoundingClientRect(),x=(event.clientX-rect.left)/rect.width*chartGeometry.W;inspect(Math.round((x-chartGeometry.L)/(chartGeometry.W-chartGeometry.L-chartGeometry.R)*chartGeometry.end));});$('fan').addEventListener('pointerleave',()=>{$('fan-tooltip').hidden=true;state.hover=0;drawFan();});$('fan').addEventListener('keydown',event=>{if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();inspect(state.hover+(event.key==='ArrowRight'?21:-21));}});
 
 
@@ -147,7 +149,7 @@ $('growth-chart').addEventListener('mousemove',event=>{if(!growthGeometry)return
 function renderNews(){const q=$('news-search').value.toLowerCase(),topic=$('news-topic').value;const rows=(newsData.headlines||[]).filter(h=>(topic==='all'||h.topic===topic)&&`${h.title} ${h.source}`.toLowerCase().includes(q));text('news-status',`${human(newsData.status)} · retrieved ${newsData.fetched_at?new Date(newsData.fetched_at).toLocaleString():'not available'}${newsData.original_fetched_at?' · preserved headlines from '+new Date(newsData.original_fetched_at).toLocaleString():''}. ${labToken()?'Service checks public feeds every five minutes while this viewer is open.':'Saved snapshot: start the authenticated local service for live refresh.'}`);$('news-sources').replaceChildren();(newsData.sources||[]).forEach(s=>$('news-sources').append(el('span',`${s.source}: ${human(s.status)}`)));$('news-items').replaceChildren();rows.slice(0,40).forEach(h=>{const card=el('article',undefined,'news-item'),link=el('a',h.title);try{const u=new URL(h.url);if(u.protocol!=='https:')return;link.href=u.href;}catch{return;}link.target='_blank';link.rel='noopener noreferrer';card.append(el('span',h.topic,'news-topic'),link,el('small',`${h.source} · ${new Date(h.published_at).toLocaleString()}${h.aged?' · older headline':''}`));$('news-items').append(card);});if(!rows.length)$('news-items').append(el('p','No matching headlines. Source failures and filtered results are not evidence of a quiet market.'));}
 async function refreshNews(){if(!labToken()){renderNews();return;}const button=$('news-refresh');button.disabled=true;try{const r=await fetch('/api/news',{headers:{Authorization:`Bearer ${labToken()}`}});if(!r.ok)throw Error('News service unavailable');newsData=await r.json();renderNews();}catch(error){renderNews();text('news-status',`${error.message}. Showing a dated snapshot from ${newsData.fetched_at||'unknown time'}.`);}finally{button.disabled=false;}}
 $('growth-search').addEventListener('input',renderGrowthAssets);$('growth-chart-mode').addEventListener('change',drawGrowthChart);$('news-search').addEventListener('input',renderNews);$('news-topic').addEventListener('change',renderNews);$('news-refresh').addEventListener('click',refreshNews);
-renderGrowth();renderNews();if(labToken()){refreshNews();setInterval(refreshNews,300000);}if(data.growth_resilience)view('growth');
+renderGrowth();renderNews();if(labToken()){if(typeof pilotResearchPayload==='undefined')refreshNews();setInterval(()=>{if(!document.hidden&&!document.querySelector('[data-panel="news"]').hidden)refreshNews();},300000);}if(data.growth_resilience&&typeof pilotResearchPayload==='undefined')view('growth');
 
 function renderPortfolioIdentity(viewName){const node=$('portfolio-identity');if(!node)return;node.replaceChildren();if(viewName==='observations'){node.append(el('strong','Forward observation evidence · read-only'),el('span','Local scheduler status and separately registered shadow accounts. This panel does not display a broker account or change saved allocations.'));return;}if(viewName==='dynamic'){const d=data.dynamic_portfolio?.snapshot;node.append(el('strong','Separate unapproved dynamic portfolio'),el('span',d?`Valuation ${d.decision_session} · contract ${d.contract.contract_id}`:'No verified dynamic snapshot'));return;}if(viewName==='engines'){node.append(el('strong','Separate unapproved challenger evidence'),el('span',`Market session ${data.return_engines?.assessment?.market_session||'unavailable'} · incumbents and registered client allocations unchanged.`));return;}const key=viewName==='growth'?'Growth_Resilience_reference':viewName==='training'?$('trained-strategy').value:viewName==='macro'?labState.strategy:null;const c=data.portfolio_contracts?.[key];const scenario=viewName==='macro'?labState.result:null;if(scenario&&scenario.result_id!==data.allocation_lab?.results?.[labState.strategy]?.latest_model?.result_id){node.append(el('strong',`${human(scenario.strategy)} · selected scenario`),el('span',`Valuation ${scenario.market_session} · scenario ${scenario.result_id}`),el('small','This calculation identity is also printed in its PDF. Scenario weights differ from the registered current-allocation contract.'));return;}if(c){node.append(el('strong',`${human(c.portfolio_key)} · ${c.policy_version}`),el('span',`Valuation ${c.valuation_session} · model ${c.model_run_id} · contract ${c.contract_id.slice(0,16)}`),el('small',`${human(c.performance_basis)}. Costs: 15 bps on actual risky-asset dollars traded; zero unverified cash yield.`));}else{node.append(el('strong','Archived investor illustration'),el('span',`Saved portfolio ${plan().id} · valuation ${plan().price_session}. Separate from the current strategic benchmark and macro strategy accounts.`));}}
 
@@ -158,25 +160,39 @@ function renderDynamic(){const b=data.dynamic_portfolio;if(!b){text('dynamic-sta
 $('dynamic-search').addEventListener('input',renderDynamic);$('dynamic-chart-metric').addEventListener('change',renderDynamic);$('dynamic-pdf').addEventListener('click',async()=>{const b=data.dynamic_portfolio;if(!b)return;const token=labToken();if(!token){const a=el('a');a.href=b.pdf;a.download=b.pdf;a.click();return;}try{const response=await fetch('/api/portfolio-pdf',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},body:JSON.stringify({profile_id:b.snapshot.contract.contract_id})});if(!response.ok)throw Error('Verified report unavailable');const blob=await response.blob();download(b.pdf,blob,'application/pdf');}catch(e){text('dynamic-status',e.message);}});renderDynamic();
 
 // Local diagnostics never replace the sealed financial payload.
+if(typeof pilotResearchPayload==='undefined'){
 Object.entries(titles).forEach(([key,label])=>{const o=el('option',label);o.value=key;$('section-jump').append(o);});
 $('section-jump').value=document.querySelector('.nav.active')?.dataset.view||'overview';
 $('section-jump').addEventListener('change',event=>view(event.target.value));
+}
 text('terminal-session',`MARKET DATA / ${data.training?.market_session||plan().price_session} · DAILY CLOSE`);
 function clock(){const n=new Date();text('workspace-clock',new Intl.DateTimeFormat(undefined,{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZoneName:'short'}).format(n));}clock();setInterval(clock,1000);
 $('theme-toggle').addEventListener('click',()=>{const dark=document.body.classList.toggle('night');$('theme-toggle').setAttribute('aria-pressed',String(dark));text('theme-toggle',dark?'Day mode':'Night mode');});
+function renderOperationsPipeline(pipeline, target) {
+ if(!target)return;
+ target.replaceChildren();
+ const summary=el('p',`Pipeline ${human(pipeline?.status)}${pipeline?.stage ? ' · ' + human(pipeline.stage) : ''}`);
+ const last=el('p',pipeline?.finished_at ? `Last finished ${new Date(pipeline.finished_at).toLocaleString()}` : 'No completed run recorded.','small muted');
+ target.append(summary,last);
+ for(const [name,stage] of Object.entries(pipeline?.stages||{})){
+  const elapsed=Number.isFinite(stage.duration_seconds) ? ` · ${stage.duration_seconds.toFixed(2)} s` : '';
+  pair(target,human(name),human(stage.status)+elapsed);
+ }
+}
 let observationsBusy=false;
 async function refreshObservations(){
  if(observationsBusy)return;
  if(!labToken()){text('observations-status','Saved file view: runtime monitoring requires the authenticated local service. No live status is available in this file.');$('observations-refresh').disabled=true;return;}
  observationsBusy=true;$('observations-refresh').disabled=true;
  try{const response=await fetch('/api/observations',{headers:{Authorization:`Bearer ${labToken()}`}});if(!response.ok)throw Error('Observation service unavailable');const r=await response.json(),p=r.prospective||{},f=p.forecast_outcomes||{};
- $('observations-summary').replaceChildren();[['Scheduler heartbeat',r.scheduler?.heartbeat_recent?'Recent check':'Missing / delayed'],['Eligible market session',r.expected_session],['Decision observations',p.observed_decision_sessions??'Unavailable'],['Forward return sessions',p.return_sessions??'Unavailable']].forEach(([label,value])=>{const n=el('div',undefined,'macro-card');n.append(el('span',label),el('strong',String(value)));$('observations-summary').append(n);});
+ $('observations-summary').replaceChildren();[['Scheduler heartbeat',r.scheduler?.heartbeat_recent?'Recent check':'Missing / delayed'],['Current eligible session',r.current_expected_session||r.expected_session],['Decision observations',p.observed_decision_sessions??'Unavailable'],['Forward return sessions',p.return_sessions??'Unavailable']].forEach(([label,value])=>{const n=el('div',undefined,'macro-card');n.append(el('span',label),el('strong',String(value)));$('observations-summary').append(n);});
  text('observations-status',`${human(r.scheduler?.status||'unavailable')} · scheduler checked ${r.scheduler?.checked_at?new Date(r.scheduler.checked_at).toLocaleString():'not available'} · diagnostics read ${new Date(r.checked_at).toLocaleString()}. Observation session ${p.last_session||'unavailable'}.`);
  $('observations-rows').replaceChildren();Object.entries({...p.metrics,...r.cohorts?.institutional?.metrics,...r.cohorts?.dynamic?.metrics}).forEach(([name,m])=>{const tr=el('tr');[human(name),m.return_sessions?pct(m.total_return):'Not yet observed',m.return_sessions?pct(m.maximum_drawdown):'Not yet observed',m.return_sessions,pct(m.cost_as_initial_capital,3)].forEach(v=>tr.append(el('td',String(v))));$('observations-rows').append(tr);});
+ renderOperationsPipeline(r.pipeline,$('operations-pipeline'));
  $('observations-forecast').replaceChildren();[['Registered forecasts',f.registered],['Matured forecasts',f.matured],['Model Brier · lower is better',f.model_brier],['Baseline Brier',f.baseline_brier]].forEach(([k,v])=>pair($('observations-forecast'),k,v==null?'Not available':String(v)));
  }catch(error){text('observations-status',`${error.message}. Any retained values are from the previous read; they have not been refreshed.`);}finally{observationsBusy=false;$('observations-refresh').disabled=false;}
 }
-$('observations-refresh').addEventListener('click',refreshObservations);refreshObservations();setInterval(()=>{if(!document.hidden)refreshObservations();},60000);
+$('observations-refresh').addEventListener('click',refreshObservations);if(typeof pilotResearchPayload==='undefined')refreshObservations();setInterval(()=>{if(!document.hidden&&!document.querySelector('[data-panel="observations"]').hidden)refreshObservations();},60000);
 
 let dashboardBusy=false;
 async function refreshDashboard(){
@@ -192,7 +208,7 @@ async function refreshDashboard(){
  finally{dashboardBusy=false;}
 }
 refreshDashboard();setInterval(refreshDashboard,60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshDashboard();refreshObservations();refreshNews();}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshDashboard();if(!document.querySelector('[data-panel="observations"]').hidden)refreshObservations();if(!document.querySelector('[data-panel="news"]').hidden)refreshNews();}});
 
 function installChartInspector(canvas,values,labels,formatter){
  let readout=canvas.nextElementSibling;if(!readout?.classList.contains('series-readout')){readout=el('p','Hover or use arrow keys to inspect dated values.','series-readout small muted');readout.setAttribute('aria-live','polite');canvas.after(readout);}

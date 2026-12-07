@@ -60,3 +60,32 @@ def test_stale_series_remain_unavailable_with_original_date(key, stamp):
     item = as_known(data, stamp, key)
     assert item["value"] is None and item["status"] == "STALE"
     assert item["observation_date"] == "2026-01-01"
+
+
+def test_snapshot_prefers_sealed_prepared_monitor_and_rejects_tampering(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    import macro_monitor
+    from strategy_integrity import file_hash
+    from strategy_receipts import atomic_json
+
+    market = "2026-11-25"
+    prepared = tmp_path / "macro-monitor.json"
+    result = {"market_session": market, "rows": []}
+    atomic_json(prepared, {
+        "source_sha256": file_hash(Path(macro_monitor.__file__)),
+        "result": result,
+    })
+    atomic_json(tmp_path / "snapshot-manifest.json", {
+        "market_session": market, "files": {prepared.name: file_hash(prepared)},
+    })
+
+    def unexpected_rebuild(*args):
+        pytest.fail("A sealed monitor from the installed source should be reused")
+
+    monkeypatch.setattr(macro_monitor, "build", unexpected_rebuild)
+    assert macro_monitor.snapshot_payload(tmp_path) == result
+
+    atomic_json(prepared, {"source_sha256": "replaced", "result": result})
+    with pytest.raises(ValueError, match="evidence mismatch"):
+        macro_monitor.snapshot_payload(tmp_path)

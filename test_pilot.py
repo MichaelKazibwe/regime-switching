@@ -296,3 +296,29 @@ def test_overloaded_server_returns_bounded_service_unavailable():
     server.process_request(request,('127.0.0.1',0))
     assert request.sent.startswith(b'HTTP/1.1 503') and b'Retry-After: 1' in request.sent
     assert request.closed
+
+
+def test_dashboard_status_completes_while_scenario_is_running(service, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+
+    pilot, request = service
+    cookie, csrf = sign_in(request)
+    entered, release = threading.Event(), threading.Event()
+
+    def calculate(body):
+        entered.set()
+        if not release.wait(5):
+            raise RuntimeError("Scenario did not get released")
+        return {"result_id": body["id"]}
+
+    monkeypatch.setattr(pilot.application, "calculate", calculate)
+    with ThreadPoolExecutor() as pool:
+        scenario = pool.submit(request, "/api/reallocate", {"id": "test"}, cookie=cookie, csrf=csrf)
+        try:
+            assert entered.wait(5)
+            status = pool.submit(request, "/api/dashboard-status", cookie=cookie)
+            assert status.result(timeout=3)[0] == 200
+            assert not scenario.done()
+        finally:
+            release.set()
+        assert scenario.result(timeout=3)[0] == 200

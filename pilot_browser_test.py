@@ -83,6 +83,8 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
             if os.environ.get("PILOT_REQUIRE_DAILY") == "1":
                 page.clock.install()
             errors = []
+            dashboard_requests = []
+            page.on("request", lambda request: dashboard_requests.append(request.url) if request.url.endswith("/api/dashboard") else None)
             benchmark_requests = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.on("request", lambda request: benchmark_requests.append(request.url) if request.url.endswith('/api/benchmark') else None)
@@ -91,7 +93,7 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                 groups = {'decision-home':'home', 'weekly':'portfolios', 'dynamic':'portfolios',
                           'growth':'portfolios', 'proposal-analysis':'analysis', 'benchmark':'analysis',
                           'macro':'analysis', 'news':'intelligence', 'overview':'research',
-                          'portfolio':'research', 'engines':'research', 'performance':'research', 'risk':'research'}
+                          'portfolio':'research', 'engines':'research', 'performance':'research', 'risk':'research', 'observations':'research'}
                 page.locator(f'[data-hub="{groups[section]}"]').click()
                 page.locator(f'[data-view="{section}"]').click()
             page.goto(origin + "/login")
@@ -101,6 +103,8 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
             page.get_by_role("button", name="Sign in", exact=True).click()
             expect(page.locator('#workspace-search')).to_be_visible(timeout=90000)
             expect(page.locator("#pilot-account")).to_contain_text("alice@example.test", timeout=90000)
+            expect(page.locator('[data-panel="decision-home"]')).to_be_visible()
+            assert not dashboard_requests, "Home should load without the research payload"
             if os.environ.get("PILOT_REQUIRE_DAILY") == "1":
                 navigate('weekly')
                 def daily_status(route):
@@ -126,6 +130,8 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                 expect(page.locator('#macro-alpha-probabilities tr')).to_have_count(4)
                 expect(page.locator('#macro-alpha-inputs tr')).to_have_count(4)
                 expect(page.locator('#macro-alpha-outcomes')).to_contain_text('pending' if alpha.get('monitoring') else 'Prospective receipt unavailable')
+            navigate("overview")
+            assert dashboard_requests, "Opening research should load the research payload"
             sections = page.locator("[data-view]").evaluate_all("nodes=>nodes.map(n=>n.dataset.view)")
             visited = []
             navigation_ms = []
@@ -305,9 +311,11 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
             page.locator('#workspace-search-input').fill('risk')
             page.locator('.command-result').first.click()
             expect(page.locator('[data-panel="risk"]')).to_be_visible()
-            for merged in ['observations', 'assumptions']:
+            for merged in ['assumptions']:
                 page.locator(f'[data-merged="{merged}"] > summary').click()
                 expect(page.locator(f'[data-merged="{merged}"]')).to_have_attribute('open', '')
+            navigate('observations')
+            expect(page.locator('#observations-status')).not_to_have_text('Connect the private local service to read scheduler and observation status.')
             navigate('benchmark')
             page.screenshot(path=str(root / f"{name}-benchmark-desktop.png"), full_page=True)
             navigate('portfolio')
@@ -394,7 +402,7 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                    browsers=evidence, execution_enabled=False,
                    source_hashes={p: file_hash(p) for p in ["pilot_server.py", "pilot_auth.py", "pilot_browser_test.py",
                                                            "pilot/bootstrap.js", "pilot/login.js", "pilot/benchmark.js", "pilot/pilot.css",
-                                                           "pilot/workspace.js", "pilot/weekly.js", "pilot/macro-monitor.js",
+                                                           "pilot/workspace.js", "pilot/home.js", "pilot/workspace-views.js", "pilot/weekly.js", "pilot/macro-monitor.js",
                                                            "portfolio_workspace.py", "pilot/decision-workspace.js",
                                                            "pilot/decision-workspace.html", "pilot/decision-workspace.css",
                                                            "pilot/weekly.html", "pilot/macro-monitor.html", "dashboard/investor.js",

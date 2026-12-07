@@ -36,19 +36,52 @@ def encode(data):
     return json.dumps(data, allow_nan=False).encode()
 
 
+def file_stamp(path):
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return None
+    return info.st_dev, info.st_ino, info.st_mode, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
 def shell():
-    script = (PILOT_ASSETS / "bootstrap.js").read_text() + "\n" + (ASSETS / "investor.js").read_text()
-    script += ("\n" + (PILOT_ASSETS / "benchmark.js").read_text()
-               + "\n" + (PILOT_ASSETS / "weekly.js").read_text()
-               + "\n" + (PILOT_ASSETS / "macro-monitor.js").read_text()
-               + "\n" + (PILOT_ASSETS / "workspace.js").read_text()
-               + "\n" + (PILOT_ASSETS / "decision-workspace.js").read_text()
-               + "\n}catch(error){document.getElementById('source-description').textContent='Workspace unavailable. Please sign in again or contact the operator.';}})();")
+    research = "\n".join((PILOT_ASSETS / name).read_text() for name in (
+        "benchmark.js", "weekly.js", "macro-monitor.js", "workspace.js",
+    ))
+    script = "\n".join([
+        (PILOT_ASSETS / "bootstrap.js").read_text(),
+        (PILOT_ASSETS / "workspace-views.js").read_text(),
+        "function initializeResearch(pilotResearchPayload, initialWorkspaceView) {",
+        (ASSETS / "investor.js").read_text(),
+        research,
+        """return {view, search: openWorkspaceSearch, instrument(symbol) {
+            document.getElementById('asset-search').value = symbol;
+            renderAssets();
+            assetDetail(symbol);
+        }, async review(horizon) {
+            document.getElementById('weekly-horizon').value = horizon;
+            weeklyResearch = null;
+            await renderWeeklyResearch();
+            document.getElementById('weekly-review-submit').closest('article').scrollIntoView({
+                block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+            });
+        }}; }""",
+        (PILOT_ASSETS / "home.js").read_text(),
+        (PILOT_ASSETS / "decision-workspace.js").read_text(),
+        """} catch(error) {
+            document.getElementById('decision-status').textContent = 'Workspace unavailable. Please sign in again.';
+        }})();""",
+    ])
     digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
     html = (ASSETS / "investor.html").read_text()
+    html = html.replace("<body>", "<body data-home-shell>", 1)
     html = html.replace('</nav>', '<button class="nav" data-view="benchmark">Cycle benchmark</button><button class="nav" data-view="weekly">Weekly portfolios</button></nav>', 1)
     html = html.replace('</aside>', '<div id="pilot-account" class="small"></div><button id="pilot-logout" class="button">Sign out</button></aside>', 1)
     html = html.replace('</nav>', '<button class="nav" data-view="decision-home">Home</button><button class="nav" data-view="proposal-analysis">Proposal analysis</button></nav>', 1)
+    html = html.replace('<div id="observations-summary" class="macro-grid"></div>',
+                        '<div id="observations-summary" class="macro-grid"></div>'
+                        '<article class="panel"><h2>Data publication pipeline</h2>'
+                        '<div id="operations-pipeline" class="metric-list">Awaiting operational status.</div></article>', 1)
     html = html.replace('</main>', (PILOT_ASSETS / "decision-workspace.html").read_text() + '</main>', 1)
     html = html.replace('</main>', (PILOT_ASSETS / "benchmark.html").read_text() + '</main>', 1)
     html = html.replace('</main>', (PILOT_ASSETS / "weekly.html").read_text() + '</main>', 1)
@@ -92,32 +125,62 @@ class Pilot:
         self.daily_checked = 0.
         self.snapshot_root = None
         self.macro_monitor_cache = None
+        self.macro_monitor_lock = threading.Lock()
+        self.refresh_lock = threading.Lock()
+        self.scenario_lock = threading.Lock()
+        self.weekly_lock = threading.Lock()
+        self.weekly_cache = None
+        self.workspace_cache = None
+
+    def evidence_root(self, revision):
+        return Path(self.daily_root) / revision if self.daily_root and revision else self.snapshot_root
 
     def macro_monitor_payload(self):
-        key = (self.application.payload["training"]["run_id"], self.daily_revision)
-        if self.macro_monitor_cache is None or self.macro_monitor_cache[0] != key:
-            from macro_monitor import build
-            root = Path(self.daily_root) / self.daily_revision if self.daily_root and self.daily_revision else self.snapshot_root
-            if root is None:
-                raise ValueError("Portable daily macro evidence unavailable")
-            launch = strict_json(root / "launch.json")
-            self.macro_monitor_cache = (key, build(root / launch["capture"], root / launch["training_report"]))
-        return {**self.macro_monitor_cache[1], "macro_alpha": self.macro_alpha_payload(), "stale": self.application.payload["training"]["market_session"] != str(usable_session(datetime.now(timezone.utc)).date()),
-                "update_error": self.application.refresh_error}
+        app, revision = self.current()
+        key = (app.payload["training"]["run_id"], revision)
+        with self.macro_monitor_lock:
+            if self.macro_monitor_cache is None or self.macro_monitor_cache[0] != key:
+                from macro_monitor import snapshot_payload
+
+                root = self.evidence_root(revision)
+                if root is None:
+                    raise ValueError("Portable daily macro evidence unavailable")
+                self.macro_monitor_cache = key, snapshot_payload(root)
+            result = self.macro_monitor_cache[1]
+        return {**result, "macro_alpha": self.macro_alpha_payload(revision), "stale": app.payload["training"]["market_session"] != str(usable_session(datetime.now(timezone.utc)).date()),
+                "update_error": app.refresh_error}
+
+    def current(self):
+        with self.application.lock:
+            return copy(self.application), self.daily_revision
 
     def refresh(self):
-        if not self.daily_root:
-            self.application.refresh()
+        if not self.refresh_lock.acquire(blocking=False):
             return
-        now = time.monotonic()
-        if now - self.daily_checked < 60:
-            return
-        self.daily_checked = now
         try:
-            from pilot_daily import refresh
-            self.daily_revision = refresh(self.application, self.daily_root, self.state, self.daily_revision)
-        except (OSError, ValueError, KeyError, TypeError):
-            self.application.refresh_error = "Daily update unavailable or invalid; retaining the last verified snapshot."
+            if self.daily_root and time.monotonic() - self.daily_checked < 60:
+                return
+            candidate, active_revision = self.current()
+            previous_payload = candidate.payload
+            revision = active_revision
+            if self.daily_root:
+                self.daily_checked = time.monotonic()
+                try:
+                    from pilot_daily import refresh
+                    revision = refresh(candidate, self.daily_root, self.state, active_revision)
+                except (OSError, ValueError, KeyError, TypeError):
+                    candidate.refresh_error = "Daily update unavailable or invalid; retaining the last verified snapshot."
+            else:
+                candidate.refresh()
+            with self.application.lock:
+                if candidate.payload is not previous_payload:
+                    from pilot_daily import FIELDS
+                    for field in FIELDS:
+                        setattr(self.application, field, getattr(candidate, field))
+                self.application.refresh_error = candidate.refresh_error
+                self.daily_revision = revision
+        finally:
+            self.refresh_lock.release()
 
     def peer_identity(self, peer, forwarded):
         if self.trusted_proxy and forwarded:
@@ -141,10 +204,9 @@ class Pilot:
                 self.rate.popitem(last=False)
             return count < limit
 
-    def user_application(self, session):
+    def user_application(self, session, app, revision):
         key = session["user_id"]
-        app = self.application
-        version = app.payload["training"]["run_id"]
+        version = (app.payload["training"]["run_id"], revision)
         cached = self.users.get(key)
         if cached is None or cached[0] != version:
             personal = copy(app)
@@ -157,19 +219,61 @@ class Pilot:
             self.users.popitem(last=False)
         return self.users[key][1]
 
+    def verified_weekly(self, root):
+        from weekly_portfolios import SOURCES, published
+
+        pointer = root / "latest.json"
+        revision = strict_json(pointer)["research_id"]
+        if not isinstance(revision, str) or len(revision) != 64 or any(c not in "0123456789abcdef" for c in revision):
+            raise ValueError("Invalid weekly research revision")
+        directory = root / revision
+        if directory.is_symlink():
+            raise ValueError("Symlink weekly release rejected")
+        artifacts = ("manifest.json", "recommendations.json", "dashboard-report.pdf")
+        paths = (pointer, directory, *(directory / name for name in artifacts), *map(Path, sorted(SOURCES)))
+        key = (root, revision, tuple(file_stamp(path) for path in paths))
+        if self.weekly_cache is None or self.weekly_cache[0] != key:
+            verified_directory, data = published(root)
+            if verified_directory != directory or tuple(file_stamp(path) for path in paths) != key[2]:
+                raise ValueError("Weekly publication changed during verification")
+            manifest = strict_json(directory / "manifest.json")
+            if tuple(file_stamp(path) for path in paths) != key[2]:
+                raise ValueError("Weekly manifest changed during verification")
+            self.weekly_cache = key, data, manifest
+        return directory, self.weekly_cache[1], self.weekly_cache[2], key
+
     def workspace_payload(self, session):
-        from weekly_portfolios import published, weekly_session
-        from portfolio_workspace import workspace
+        from weekly_portfolios import weekly_session
+        from portfolio_workspace import archive_directories, workspace
         from review_workflow import history
+
+        app, revision = self.current()
         root = Path(os.environ.get("PILOT_WEEKLY_ROOT", "var/weekly-portfolios/published"))
-        directory, research = published(root)
-        manifest = strict_json(directory/"manifest.json")
-        market_session = self.application.payload["training"]["market_session"]
-        result = workspace(research, manifest["source_hashes"], market_session, archive_root=root)
-        result["stale"] = (
-            research["market_session"] != weekly_session(datetime.now(timezone.utc))
-            or market_session != str(usable_session(datetime.now(timezone.utc)).date()))
-        result["update_error"] = self.application.refresh_error
+        market_session = app.payload["training"]["market_session"]
+        with self.weekly_lock:
+            _, research, manifest, weekly_key = self.verified_weekly(root)
+            archive = archive_directories(root)
+            paths = list(archive)
+            paths.extend(entry / name for entry in archive if not entry.is_symlink()
+                         for name in ("manifest.json", "recommendations.json", "dashboard-report.pdf"))
+            archive_key = tuple((path, file_stamp(path)) for path in paths)
+            key = (weekly_key, market_session, archive_key)
+            if self.workspace_cache is None or self.workspace_cache[0] != key:
+                context = workspace(research, manifest["source_hashes"], market_session, archive_root=root)
+                if archive_directories(root) != archive or tuple((path, file_stamp(path)) for path in paths) != archive_key:
+                    raise ValueError("Weekly archive changed during verification")
+                self.workspace_cache = key, context
+            result = dict(self.workspace_cache[1])
+        now = datetime.now(timezone.utc)
+        expected = str(usable_session(now).date())
+        expected_week = weekly_session(now)
+        result["stale"] = research["market_session"] != expected_week or market_session != expected
+        result["update_error"] = app.refresh_error
+        result["publication"] = dict(
+            market_session=market_session, expected_market_session=expected,
+            weekly_session=research["market_session"], expected_weekly_session=expected_week,
+            revision=revision or app.payload["training"]["run_id"], pipeline=self.pipeline_status(),
+        )
         reviews = history(self.state/"reviews"/session["user_id"], reviewer=session["user_id"])
         result["review_history"] = [
             {k:r[k] for k in ("review_id", "recommendation_id", "recommendation_revision",
@@ -177,8 +281,27 @@ class Pilot:
         result["role"] = session["role"]
         return result
 
-    def macro_alpha_payload(self):
-        root = Path(self.daily_root) / self.daily_revision if self.daily_root and self.daily_revision else self.snapshot_root
+    def telemetry_path(self):
+        configured = os.environ.get("PILOT_TELEMETRY_ROOT")
+        if configured:
+            return Path(configured) / "current.json"
+        if self.daily_root:
+            return Path(self.daily_root) / "telemetry.json"
+        return None
+
+    def pipeline_status(self):
+        from dashboard_runtime import pipeline_summary
+
+        try:
+            telemetry = self.telemetry_path()
+            if telemetry:
+                return pipeline_summary(strict_json(telemetry).get("pipeline"))
+            return pipeline_summary(strict_json(Path("var/pilot-pipeline/heartbeat.json")))
+        except (OSError, ValueError, TypeError, AttributeError):
+            return pipeline_summary(None)
+
+    def macro_alpha_payload(self, revision):
+        root = self.evidence_root(revision)
         if not root or not (root / 'macro-alpha.json').is_file():
             return dict(status='UNAVAILABLE', monitoring_enabled=True, execution_enabled=False)
         data = strict_json(root / 'macro-alpha.json')
@@ -190,8 +313,8 @@ class Pilot:
             raise ValueError('Macro alpha evidence mismatch')
         return {**data, 'stale': forecast['market_session'] != str(usable_session(datetime.now(timezone.utc)).date())}
 
-    def benchmark_payload(self):
-        root = Path(self.daily_root) / self.daily_revision if self.daily_root and self.daily_revision else self.snapshot_root
+    def benchmark_payload(self, revision):
+        root = self.evidence_root(revision)
         benchmark = root / "benchmark.json" if root and (root / "benchmark.json").is_file() else self.benchmark
         if benchmark is None or not benchmark.is_file():
             return dict(status="UNAVAILABLE", reason="No source-bound cycle benchmark is installed")
@@ -348,73 +471,85 @@ def handler(pilot):
                 self.json({"error": "Change your temporary password first"}, 403)
                 return
             try:
-                app = pilot.application
+                app, revision = pilot.current()
                 if self.path == "/":
                     self.send(shell(), kind="text/html; charset=utf-8")
                 elif self.path == "/api/news":
                     self.json(app.news.get())
                 elif self.path == "/api/workspace":
-                    with app.lock:
-                        pilot.refresh()
-                        self.json(pilot.workspace_payload(session))
+                    pilot.refresh()
+                    self.json(pilot.workspace_payload(session))
                 elif self.path == "/api/observations":
                     from dashboard_runtime import runtime, age_runtime
-                    with app.lock:
-                        pilot.refresh()
-                        source = Path(pilot.daily_root) / pilot.daily_revision / "monitoring-runtime.json" if pilot.daily_root and pilot.daily_revision else None
-                        telemetry = Path(os.environ['PILOT_TELEMETRY_ROOT']) / 'current.json' if os.environ.get('PILOT_TELEMETRY_ROOT') else Path(pilot.daily_root)/'telemetry.json' if pilot.daily_root else None
-                        if telemetry and telemetry.is_file():
-                            source = telemetry
-                        self.json({**age_runtime(strict_json(source) if source and source.is_file() else runtime()), "macro_alpha": pilot.macro_alpha_payload()})
+                    pilot.refresh()
+                    app, revision = pilot.current()
+                    source = pilot.evidence_root(revision)
+                    source = source / "monitoring-runtime.json" if source else None
+                    telemetry = pilot.telemetry_path()
+                    if telemetry and telemetry.is_file():
+                        source = telemetry
+                    self.json({**age_runtime(strict_json(source) if source and source.is_file() else runtime()), "macro_alpha": pilot.macro_alpha_payload(revision)})
                 elif self.path == "/api/benchmark":
-                    self.json({**pilot.benchmark_payload(), "macro_alpha": pilot.macro_alpha_payload()})
+                    self.json({**pilot.benchmark_payload(revision), "macro_alpha": pilot.macro_alpha_payload(revision)})
                 elif self.path == '/api/forecast-calibration':
-                    root=Path(pilot.daily_root)/pilot.daily_revision if pilot.daily_root and pilot.daily_revision else pilot.snapshot_root
+                    root = pilot.evidence_root(revision)
                     source=root/'forecast-coverage.json' if root else None
                     self.json(strict_json(source) if source and source.is_file() else dict(status='WAITING_FOR_ISSUED_FORECASTS',calibrated_intervals_established=False))
                 elif self.path == "/api/instrument-capabilities":
                     from global_asset_registry import capability_matrix
                     self.json(capability_matrix())
                 elif self.path == "/api/macro-alpha":
-                    with app.lock:
-                        pilot.refresh()
-                        self.json(pilot.macro_alpha_payload())
+                    pilot.refresh()
+                    self.json(pilot.macro_alpha_payload(pilot.current()[1]))
                 elif self.path == "/api/macro-monitor":
-                    with app.lock:
-                        pilot.refresh()
-                        self.json(pilot.macro_monitor_payload())
+                    pilot.refresh()
+                    self.json(pilot.macro_monitor_payload())
                 elif self.path in {"/api/weekly", "/api/weekly/pdf"}:
-                    from weekly_portfolios import published, weekly_session
+                    from weekly_portfolios import weekly_session
+
                     root = Path(os.environ.get("PILOT_WEEKLY_ROOT", "var/weekly-portfolios/published"))
                     if not (root / "latest.json").is_file():
                         self.json(dict(status="UNAVAILABLE", reason="No verified weekly research is installed"), 503)
+                        return
+                    with pilot.weekly_lock:
+                        directory, verified, manifest, _ = pilot.verified_weekly(root)
+                    if self.path.endswith("/pdf"):
+                        pdf = (directory / "dashboard-report.pdf").read_bytes()
+                        if hashlib.sha256(pdf).hexdigest() != manifest["files"]["dashboard-report.pdf"]:
+                            raise ValueError("Weekly report changed during delivery")
+                        self.send(pdf, kind="application/pdf")
                     else:
-                        root, weekly = published(root)
-                        weekly["stale"] = weekly["market_session"] != weekly_session(datetime.now(timezone.utc))
                         from strategy_integrity import fingerprint
                         from portfolio_workspace import review_target
-                        weekly['review_revisions'] = {k:fingerprint(review_target(weekly,k)) for k in weekly['candidates']}
-                        if self.path.endswith("/pdf"):
-                            self.send((root / "dashboard-report.pdf").read_bytes(), kind="application/pdf")
-                        else:
-                            self.json({**weekly, "macro_alpha": pilot.macro_alpha_payload()})
+
+                        self.json({
+                            **verified,
+                            "stale": verified["market_session"] != weekly_session(datetime.now(timezone.utc)),
+                            "review_revisions": {
+                                key: fingerprint(review_target(verified, key))
+                                for key in verified["candidates"]
+                            },
+                            "macro_alpha": pilot.macro_alpha_payload(revision),
+                        })
                 elif self.path in {"/api/dashboard", "/api/dashboard-status", "/readyz"}:
-                    with app.lock:
-                        pilot.refresh()
+                    pilot.refresh()
+                    app, revision = pilot.current()
+                    if self.path == "/api/dashboard":
+                        self.json({**app.payload, "macro_alpha": pilot.macro_alpha_payload(revision)})
+                    else:
                         market_session = app.payload["training"]["market_session"]
-                        stale = market_session != str(usable_session(datetime.now(timezone.utc)).date())
-                        if self.path == "/api/dashboard":
-                            self.json({**app.payload, "macro_alpha": pilot.macro_alpha_payload()})
-                        else:
-                            readiness = None
-                            if self.path == '/readyz':
-                                from pilot_readiness import inspect_features
-                                root = Path(pilot.daily_root) / pilot.daily_revision if pilot.daily_root and pilot.daily_revision else pilot.snapshot_root
-                                readiness = inspect_features(root, weekly_root=os.environ.get('PILOT_WEEKLY_ROOT'), benchmark=pilot.benchmark)
-                            self.json(dict(version=app.payload["training"]["run_id"],
-                                           market_session=market_session, stale=stale,
-                                           error=app.refresh_error, readiness=readiness, execution_enabled=False),
-                                      503 if self.path == "/readyz" and (stale or app.refresh_error or not readiness['ready']) else 200)
+                        expected = str(usable_session(datetime.now(timezone.utc)).date())
+                        stale = market_session != expected
+                        readiness = None
+                        if self.path == '/readyz':
+                            from pilot_readiness import inspect_features
+                            root = pilot.evidence_root(revision)
+                            readiness = inspect_features(root, weekly_root=os.environ.get('PILOT_WEEKLY_ROOT'), benchmark=pilot.benchmark)
+                        self.json(dict(version=app.payload["training"]["run_id"],
+                                       market_session=market_session, stale=stale,
+                                       error=app.refresh_error, readiness=readiness, execution_enabled=False,
+                                       expected_market_session=expected, pipeline=pilot.pipeline_status()),
+                                  503 if self.path == "/readyz" and (stale or app.refresh_error or not readiness['ready']) else 200)
                 else:
                     self.json({"error": "Not found"}, 404)
             except Exception:
@@ -486,13 +621,13 @@ def handler(pilot):
                 if self.path == "/api/reallocate" and session["role"] != "tester":
                     self.json({"error": "This account has read-only access"}, 403)
                     return
-                app = pilot.application
-                if not app.lock.acquire(blocking=False):
+                if not pilot.scenario_lock.acquire(blocking=False):
                     self.json({"error": "A calculation is active; retry shortly"}, 409)
                     return
                 try:
                     pilot.refresh()
-                    personal = pilot.user_application(session)
+                    app, revision = pilot.current()
+                    personal = pilot.user_application(session, app, revision)
                     if self.path == "/api/reallocate":
                         self.json(personal.calculate(body))
                     elif self.path == "/api/scenario-pdf":
@@ -508,7 +643,7 @@ def handler(pilot):
                             raise ValueError("Only profile_id is accepted")
                         self.send(personal.portfolio_pdf(body["profile_id"]), kind="application/pdf")
                 finally:
-                    app.lock.release()
+                    pilot.scenario_lock.release()
             except PermissionError:
                 self.json({"error": "Invalid credentials or temporary login limit"}, 401)
             except (ValueError, TypeError, KeyError, json.JSONDecodeError):

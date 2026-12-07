@@ -10,6 +10,24 @@ from strategy_training_data import usable_session
 from forward_cohort import database as cohort_database
 
 
+def pipeline_summary(evidence):
+    """Expose timing and status without internal paths or exception text."""
+    if not isinstance(evidence, dict):
+        return {"status": "UNAVAILABLE", "stages": {}}
+    stages = {}
+    for name in ("collection", "bootstrap", "benchmark", "alpha_training", "daily", "weekly"):
+        value = evidence.get("stages", {}).get(name)
+        if isinstance(value, dict):
+            stages[name] = {key: value[key] for key in ("status", "duration_seconds") if key in value}
+    return {
+        "status": evidence.get("status", "UNAVAILABLE"),
+        "stage": evidence.get("stage"),
+        "finished_at": evidence.get("finished_at"),
+        "duration_seconds": evidence.get("duration_seconds"),
+        "stages": stages,
+    }
+
+
 def runtime(root=Path("var"), *, now=None):
     now = now or datetime.now(timezone.utc)
     root = Path(root)
@@ -19,6 +37,10 @@ def runtime(root=Path("var"), *, now=None):
         execution_enabled=False,
         promotion_enabled=False,
     )
+    try:
+        result["pipeline"] = pipeline_summary(strict_json(root / "pilot-pipeline/heartbeat.json"))
+    except (OSError, ValueError, TypeError, AttributeError):
+        result["pipeline"] = pipeline_summary(None)
     try:
         tick = strict_json(root / "local-observation-scheduler/heartbeat.json")
         age = (now - datetime.fromisoformat(tick["checked_at"])).total_seconds()
@@ -69,7 +91,8 @@ def age_runtime(evidence, *, now=None):
     from copy import deepcopy
     now = now or datetime.now(timezone.utc)
     result = deepcopy(evidence)
-    result['served_at'] = now.isoformat()
+    result["served_at"] = now.isoformat()
+    result["current_expected_session"] = str(usable_session(now).date())
     scheduler = result.setdefault('scheduler', {})
     try:
         stamp = datetime.fromisoformat(scheduler['checked_at'])

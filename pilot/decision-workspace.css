@@ -26,3 +26,24 @@ body[data-current-view="decision-home"] #download-plan,body[data-current-view="d
 #weekly-holdings .weekly-rationale{margin:0;padding:0;border:0}
 #weekly-holdings .weekly-rationale summary{font-size:11px;color:var(--accent)}
 #weekly-holdings .weekly-rationale p{min-width:220px;margin:10px 0;line-height:1.5}
+
+[data-home-shell] .controls,
+[data-home-shell] .kpi-grid,
+[data-home-shell] .source-banner,
+[data-home-shell] #download-plan {
+  display: none;
+}
+
+[data-home-shell]:not([data-current-view]) [data-panel] {
+  display: none;
+}
+
+.workspace-subnav [hidden],
+[data-home-shell] #portfolio-identity {
+  display: none;
+}
+
+#workspace h1:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: .2em;
+}

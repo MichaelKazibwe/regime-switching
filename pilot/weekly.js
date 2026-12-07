@@ -1,6 +1,5 @@
 const weeklyPct=(value,digits=1)=>Number.isFinite(value)?`${(value*100).toFixed(digits)}%`:'Unavailable';
 let weeklyResearch=null,weeklyLoading=false,weeklyFetchedAt=0,weeklyRefreshError=null;
-const weeklyOption=el('option','Weekly portfolios');weeklyOption.value='weekly';$('section-jump').append(weeklyOption);
 const weeklyOriginalIdentity=renderPortfolioIdentity;renderPortfolioIdentity=function(name){if(name!=='weekly'){weeklyOriginalIdentity(name);return;}const node=$('portfolio-identity');node.replaceChildren(el('strong','Weekly portfolio candidates · review required'),el('span','Separate research candidates. No client approval or trading authority.'));};
 async function renderWeeklyResearch(){
   if((!weeklyResearch||Date.now()-weeklyFetchedAt>60000)&&!weeklyLoading){weeklyLoading=true;try{const response=await fetch('/api/weekly',{signal:AbortSignal.timeout(15000)});if(!response.ok)throw Error('Weekly evidence unavailable');weeklyResearch=await response.json();weeklyFetchedAt=Date.now();weeklyRefreshError=null;}catch(_){weeklyRefreshError='Refresh failed · retained published snapshot';text('weekly-status','Verified weekly research is unavailable. The operator must complete the weekly data job.');}finally{weeklyLoading=false;}}

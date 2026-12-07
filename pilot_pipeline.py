@@ -4,6 +4,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 import fcntl
 import os
+import logging
+import subprocess
+from time import perf_counter
 
 from pilot_collect import collect
 from pilot_daily import tick as daily
@@ -98,6 +101,7 @@ def run(root=Path.cwd()):
             stages={},
             execution_enabled=False,
         )
+        started = perf_counter()
         try:
             for name, action in [
                 ("collection", lambda: collect(root)),
@@ -114,7 +118,14 @@ def run(root=Path.cwd()):
                 ),
             ]:
                 result["stage"] = name
-                result["stages"][name] = action()
+                atomic_json(state / "heartbeat.json", result)
+                stage_started = perf_counter()
+                try:
+                    stage = action()
+                except Exception:
+                    result["stages"][name] = dict(status="FAILED", duration_seconds=round(perf_counter() - stage_started, 3))
+                    raise
+                result["stages"][name] = {**stage, "duration_seconds": round(perf_counter() - stage_started, 3)}
                 if result["stages"][name].get("status") in {
                     "FAILED",
                     "RETRY_LIMIT_REACHED",
@@ -135,11 +146,19 @@ def run(root=Path.cwd()):
             raise
         finally:
             result["finished_at"] = datetime.now(timezone.utc).isoformat()
+            result["duration_seconds"] = round(perf_counter() - started, 3)
             atomic_json(state / "heartbeat.json", result)
             target = Path(
                 os.environ.get("PILOT_TELEMETRY_ROOT", root / "var/pilot-telemetry")
             )
-            atomic_json(target / "current.json", runtime(root / "var"))
+            evidence = runtime(root / "var")
+            atomic_json(target / "current.json", evidence)
+            if not os.environ.get("PILOT_TELEMETRY_ROOT"):
+                from research_publisher import publish_runtime
+                try:
+                    publish_runtime(evidence)
+                except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
+                    logging.exception("Could not publish pipeline telemetry to the pilot")
         return result
 
 

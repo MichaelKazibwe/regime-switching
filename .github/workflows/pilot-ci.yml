@@ -33,6 +33,9 @@ jobs:
         run: |
           python -m ruff check .
           node --check pilot/login.js
+          node --check pilot/bootstrap.js
+          node --check pilot/home.js
+          node --check pilot/workspace-views.js
           node --check pilot/benchmark.js
           node --check pilot/workspace.js
           node --check pilot/decision-workspace.js
