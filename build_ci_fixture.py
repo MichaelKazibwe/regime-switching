@@ -213,6 +213,7 @@ def build(destination, *, resume=False):
             allow_dirty=True,
             pointer=pointer,
             benchmark=work / "var/cycle-benchmark/fixture/benchmark.json",
+            runtime_source=work,
         )
         from research_publisher import filesystem_publish
 

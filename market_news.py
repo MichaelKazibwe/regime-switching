@@ -142,12 +142,16 @@ def fetch_news():
 
 
 class NewsCache:
-    def __init__(self, initial=None):
+    def __init__(self, initial=None, *, synthetic=False):
         self.lock = threading.Lock()
         self.value = initial
         self.updated = None
+        self.synthetic = synthetic
 
     def get(self):
+        if self.synthetic:
+            return dict(status="SYNTHETIC_QA", headlines=[], fetched_at=None,
+                        limitations=["External headline feeds are disabled for synthetic fixtures."])
         with self.lock:
             if self.updated is None or time.monotonic() - self.updated >= 300:
                 fresh = fetch_news()

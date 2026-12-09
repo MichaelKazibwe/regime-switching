@@ -35,6 +35,9 @@ def collect(root=Path('/runtime'), local=Path('/usr/local')):
         for path in (local/'lib/python3.12/lib-dynload').glob(stem+'.*.so'):
             path.unlink()
     shutil.copytree(local, root/'usr/local', symlinks=True)
+    # CPython uses the SQLite library. The application never invokes the
+    # standalone recovery shell, so keep it out of the shipped runtime.
+    (root/'usr/local/bin/sqlite3').unlink()
     # Installation stays in the build/QA stages, never in the application image.
     for path in (root/'usr/local/bin').glob('pip*'):
         path.unlink()

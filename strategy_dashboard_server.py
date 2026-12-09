@@ -55,7 +55,8 @@ def read_payload(document):
 class Application:
     def __init__(self, document, capture, training, output):
         captured = json.loads(Path(capture).read_text())
-        if captured.get('synthetic_fixture') and os.environ.get('PILOT_ALLOW_SYNTHETIC_QA') != '1':
+        self.synthetic = bool(captured.get('synthetic_fixture'))
+        if self.synthetic and os.environ.get('PILOT_ALLOW_SYNTHETIC_QA') != '1':
             raise ValueError('Synthetic research snapshots cannot serve a normal pilot')
         self.dashboard_root = Path(document).resolve().parent
         self.payload = read_payload(document)
@@ -82,7 +83,7 @@ class Application:
         self.output.mkdir(parents=True, exist_ok=True, mode=0o700)
         from market_news import NewsCache
 
-        self.news = NewsCache(self.payload.get("news"))
+        self.news = NewsCache(self.payload.get("news"), synthetic=self.synthetic)
         self.lock = threading.Lock()
         self.results = OrderedDict()
         self.live_pointer = Path("var/dashboard-live/latest.json")
@@ -111,6 +112,8 @@ class Application:
             candidate = Application(
                 document, bundle["capture"], bundle["training_report"], self.output
             )
+            if candidate.synthetic != self.synthetic:
+                raise ValueError("Synthetic and provider-backed snapshots cannot replace one another")
             for name in ("dashboard_root", "document", "payload", "lab", "results"):
                 setattr(self, name, getattr(candidate, name))
             self.refresh_error = None

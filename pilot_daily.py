@@ -53,6 +53,8 @@ def refresh(application, root, state, active_revision):
         application.refresh_error = None
         return revision
     updated = candidate(directory, state)
+    if updated.synthetic != application.synthetic:
+        raise ValueError("Synthetic and provider-backed snapshots cannot replace one another")
     if updated.payload["training"]["market_session"] < application.payload["training"]["market_session"]:
         raise ValueError("Daily market-session rollback rejected")
     replacement = {field: getattr(updated, field) for field in FIELDS}

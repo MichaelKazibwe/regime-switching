@@ -76,6 +76,18 @@ def test_news_refresh_failure_preserves_dated_snapshot_and_ttl():
         assert cache.get() == result and fetch.call_count == 1
 
 
+def test_synthetic_news_never_reads_provider_data(monkeypatch):
+    import market_news
+
+    def forbidden():
+        raise AssertionError("Synthetic data must never fetch external news")
+
+    monkeypatch.setattr(market_news, "fetch_news", forbidden)
+    cache = market_news.NewsCache({"headlines": [{"title": "Provider content"}]}, synthetic=True)
+    assert cache.get()["headlines"] == []
+    assert cache.get()["status"] == "SYNTHETIC_QA"
+
+
 def test_news_endpoint_requires_authentication_and_uses_cache():
     from io import BytesIO
     from types import SimpleNamespace

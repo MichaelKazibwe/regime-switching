@@ -176,6 +176,7 @@ def run(app_image, browser_image, fixture, output):
 import ctypes,json,ssl,hashlib,contextlib,io
 from pathlib import Path
 from deploy.runtime.verify_native_tls import verify
+assert not Path('/usr/local/bin/sqlite3').exists(), 'Unused SQLite shell shipped'
 handshakes=io.StringIO()
 with contextlib.redirect_stdout(handshakes):verify()
 receipt=json.loads(Path('/usr/local/share/regime/openssl-build.json').read_text())

@@ -7,6 +7,23 @@ const homeSubnav = document.createElement('nav');
 homeSubnav.className = 'workspace-subnav';
 homeSubnav.setAttribute('aria-label', 'Workspace views');
 const workspaceMain = document.getElementById('workspace');
+for (const table of workspaceMain.querySelectorAll('table')) {
+  const wrapper = table.parentElement;
+  const heading = table.closest('article, section')?.querySelector('h2, h3');
+  const name = table.getAttribute('aria-label') || wrapper.getAttribute('aria-label') ||
+    heading?.textContent.trim();
+  if (name && !table.caption && !table.hasAttribute('aria-labelledby')) {
+    table.setAttribute('aria-label', name);
+  }
+  for (const header of table.querySelectorAll('thead th')) {
+    if (!header.hasAttribute('scope')) header.scope = header.colSpan > 1 ? 'colgroup' : 'col';
+  }
+  if (name && wrapper.matches('.table-scroll, .table-wrap')) {
+    wrapper.setAttribute('role', 'region');
+    wrapper.setAttribute('aria-label', name);
+    wrapper.tabIndex = 0;
+  }
+}
 document.querySelector('.topbar').after(homeSubnav);
 workspaceMain.append(workspaceMain.querySelector('footer'));
 const homeHealth = document.createElement('p');

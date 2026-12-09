@@ -216,8 +216,10 @@ def seed_runtime(source_root, runtime, input_root):
     return capture["price_session"]
 
 
-def stage(root, destination, *, allow_dirty=False, pointer=None, benchmark=None, source_only=False):
+def stage(root, destination, *, allow_dirty=False, pointer=None, benchmark=None,
+          source_only=False, runtime_source=None):
     root, destination = Path(root).resolve(), Path(destination).resolve()
+    runtime_source = Path(runtime_source).resolve() if runtime_source is not None else root
     if destination.exists():
         raise ValueError("Use a new release destination")
     revision = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, check=True,
@@ -260,8 +262,8 @@ def stage(root, destination, *, allow_dirty=False, pointer=None, benchmark=None,
     verify_context(image)
     runtime = destination / "runtime"
     if not source_only:
-        snapshot(root, runtime / "pilot-input", pointer, benchmark)
-        seed_runtime(root, runtime, runtime / "pilot-input")
+        snapshot(runtime_source, runtime / "pilot-input", pointer, benchmark)
+        seed_runtime(runtime_source, runtime, runtime / "pilot-input")
     for name in ["compose.pilot.yaml", "deploy/pilot/Caddyfile", "deploy/pilot/pilot.env.example",
                  "deploy/pilot/market.env.example", "deploy/pilot/regime-pilot-validation.service",
                  "deploy/pilot/regime-pilot-validation.timer"]:

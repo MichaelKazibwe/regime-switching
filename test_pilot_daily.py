@@ -19,7 +19,7 @@ def test_revision_rejects_traversal_and_manifest_mismatch(tmp_path, monkeypatch)
 
 
 def test_atomic_refresh_preserves_state_on_failure_and_rejects_rollback(monkeypatch):
-    app = SimpleNamespace(payload={"training": {"market_session": "2026-11-13"}}, document="original")
+    app = SimpleNamespace(payload={"training": {"market_session": "2026-11-13"}}, document="original", synthetic=False)
     monkeypatch.setattr(pilot_daily, "revision_directory", lambda _: ("new", Path("snapshot")))
     def invalid(*_):
         raise ValueError("Bad PDF binding")
@@ -27,16 +27,21 @@ def test_atomic_refresh_preserves_state_on_failure_and_rejects_rollback(monkeypa
     with pytest.raises(ValueError, match="PDF"):
         pilot_daily.refresh(app, "daily", "state", None)
     assert app.document == "original"
-    monkeypatch.setattr(pilot_daily, "candidate", lambda *_: SimpleNamespace(payload={"training": {"market_session": "2026-11-12"}}))
+    monkeypatch.setattr(pilot_daily, "candidate", lambda *_: SimpleNamespace(payload={"training": {"market_session": "2026-11-12"}}, synthetic=False))
     with pytest.raises(ValueError, match="rollback"):
+        pilot_daily.refresh(app, "daily", "state", None)
+    assert app.document == "original"
+    monkeypatch.setattr(pilot_daily, "candidate", lambda *_: SimpleNamespace(
+        payload={"training": {"market_session": "2026-11-14"}}, synthetic=True))
+    with pytest.raises(ValueError, match="Synthetic"):
         pilot_daily.refresh(app, "daily", "state", None)
     assert app.document == "original"
 
 
 def test_refresh_swaps_all_bindings_and_deduplicates(monkeypatch):
-    updated = SimpleNamespace(**{field: field for field in pilot_daily.FIELDS})
+    updated = SimpleNamespace(**{field: field for field in pilot_daily.FIELDS}, synthetic=False)
     updated.payload = {"training": {"market_session": "2026-11-16"}}
-    app = SimpleNamespace(payload={"training": {"market_session": "2026-11-13"}})
+    app = SimpleNamespace(payload={"training": {"market_session": "2026-11-13"}}, synthetic=False)
     monkeypatch.setattr(pilot_daily, "revision_directory", lambda _: ("new", Path("snapshot")))
     calls = []
     def build(*args):
