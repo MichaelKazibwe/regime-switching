@@ -134,6 +134,10 @@ def test_watchdog_rejects_fresh_heartbeat_when_core_job_invalid(tmp_path, monkey
             "live-observation-cycle/latest.json",
             dict(status="PASSED_SHADOW_ONLY", market_session="2026-10-30"),
         ),
+        (
+            "weekly-portfolios/latest.json",
+            dict(status="COMPLETED_REVIEW_ONLY", market_session="2026-10-30", finished_at=now.isoformat()),
+        ),
     ]:
         path = tmp_path / directory
         path.parent.mkdir(parents=True)
@@ -141,13 +145,13 @@ def test_watchdog_rejects_fresh_heartbeat_when_core_job_invalid(tmp_path, monkey
     monkeypatch.setattr(
         monitor,
         "health",
-        lambda *_: dict(status="ALERT_REQUIRED", expected_session="2026-10-30"),
+        lambda *_: dict(status="ALERT_REQUIRED", expected_session="2026-10-30", reason="job_failed"),
     )
     assert monitor.check(tmp_path, now=now)["status"] == "ALERT_REQUIRED"
     monkeypatch.setattr(
         monitor,
         "health",
-        lambda *_: dict(status="PENDING_SHADOW_JOB", expected_session="2026-11-02"),
+        lambda *_: dict(status="PENDING_SHADOW_JOB", expected_session="2026-11-02", reason="run_in_progress"),
     )
     assert monitor.check(tmp_path, now=now)["status"] == "PENDING_SHADOW_JOB"
 

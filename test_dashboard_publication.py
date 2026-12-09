@@ -6,6 +6,7 @@ from strategy_dashboard_server import Application
 
 def test_invalid_publication_keeps_previous_financial_state(tmp_path):
     app = object.__new__(Application)
+    app.synthetic = False
     app.document = tmp_path / "old.html"
     app.payload = {"training": {"run_id": "previous"}}
     app.live_pointer = tmp_path / "latest.json"
@@ -25,6 +26,7 @@ def test_refresh_replaces_complete_application_state(tmp_path, monkeypatch):
     from strategy_integrity import file_hash
 
     app = object.__new__(Application)
+    app.synthetic = False
     app.document = tmp_path / "old.html"
     app.output = tmp_path / "pdfs"
     app.live_pointer = tmp_path / "latest.json"
@@ -43,6 +45,7 @@ def test_refresh_replaces_complete_application_state(tmp_path, monkeypatch):
         )
     )
     candidate = SimpleNamespace(
+        synthetic=False,
         document=document,
         dashboard_root=tmp_path,
         payload={"new": True},
