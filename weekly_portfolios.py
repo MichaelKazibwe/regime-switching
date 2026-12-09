@@ -204,19 +204,33 @@ def allocate(history, policy, *, return_estimator="uncertainty_shrink", previous
         except ValueError:
             return False
         return True
-    fit = minimize(utility, np.zeros(len(h.columns)), method="SLSQP", jac=True,
-                   bounds=[(0., .20)] * len(h.columns),
-                   constraints={"type": "ineq", "fun": constrained_residual, "jac":constrained_jac},
-                   options=dict(maxiter=500, ftol=1e-10))
-    # A cash solution can contain solver dust with an arbitrary relative risk
-    # share. Apply the existing empty-support policy before checking that share:
-    # no sub-threshold positions are published as an invested portfolio.
-    weights = np.asarray(fit.x, float)
-    if (fit.success and np.isfinite(weights).all() and np.min(weights) >= -1e-9
-            and not (weights >= .0025).any()):
-        weights = np.zeros_like(weights)
-    if not fit.success or not feasible(weights):
-        raise ValueError(f"Constrained allocation failed: {fit.message}")
+    bounds = [(0., .20)] * len(h.columns)
+    constraints = {"type": "ineq", "fun": constrained_residual, "jac": constrained_jac}
+    solver_options = dict(maxiter=500, ftol=1e-10)
+    cash = np.zeros(len(h.columns))
+    # The quadratic risk constraints have zero derivative at cash. Retry
+    # from nonzero weights if SLSQP cannot find a valid step from that origin.
+    inverse_volatility = 1 / np.sqrt(np.diag(cov))
+    retry_seeds = [prior, .25 * inverse_volatility / inverse_volatility.sum(),
+                   np.full(len(h.columns), .25 / len(h.columns))]
+    weights = None
+    failures = []
+    for seed in [cash, *retry_seeds]:
+        if failures and not np.any(seed):
+            continue
+        fit = minimize(utility, seed, method="SLSQP", jac=True, bounds=bounds,
+                       constraints=constraints, options=solver_options)
+        candidate = np.asarray(fit.x, float)
+        # Near-zero solutions can have arbitrary relative risk shares.
+        if (fit.success and np.isfinite(candidate).all() and np.min(candidate) >= -1e-9
+                and not (candidate >= .0025).any()):
+            candidate = cash
+        if fit.success and feasible(candidate):
+            weights = candidate
+            break
+        failures.append(str(fit.message) if not fit.success else "independent feasibility check failed")
+    if weights is None:
+        raise ValueError(f"Constrained allocation failed: {'; '.join(failures)}")
     weights = np.maximum(weights, 0.)
     # Re-solve on the selected support, rather than renormalizing and breaking
     # diversification constraints. Unselected capital remains available to cash.
@@ -226,8 +240,7 @@ def allocate(history, policy, *, return_estimator="uncertainty_shrink", previous
     elif not selected.all():
         sparse = minimize(utility, weights * selected, method="SLSQP", jac=True,
             bounds=[(0., .20 if use else 0.) for use in selected],
-            constraints={"type":"ineq", "fun":constrained_residual, "jac":constrained_jac},
-            options=dict(maxiter=500, ftol=1e-10))
+            constraints=constraints, options=solver_options)
         if sparse.success and feasible(sparse.x):
             weights = np.maximum(sparse.x, 0.)
         # Sparsity is optional. Keep the independently feasible dense optimum

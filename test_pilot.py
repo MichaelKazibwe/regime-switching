@@ -142,6 +142,33 @@ def sign_in(request, name="alice@example.test"):
     return cookie, json.loads(body)["csrf"]
 
 
+def test_live_ui_revision_matches_the_document_and_changes_with_assets(service, monkeypatch, tmp_path):
+    import re
+    import shutil
+    import pilot_server
+
+    pilot, request = service
+    cookie, _ = sign_in(request)
+    assert request("/api/ui-revision", cookie=cookie)[0] == 404
+    pilot.live_ui = True
+    assert request("/api/ui-revision")[0] == 401
+    assets = tmp_path / "pilot-ui"
+    shutil.copytree(pilot_server.PILOT_ASSETS, assets)
+    monkeypatch.setattr(pilot_server, "PILOT_ASSETS", assets)
+
+    def published():
+        status, _, page = request("/", cookie=cookie)
+        assert status == 200
+        token = re.search(rb'name="pilot-ui-revision" content="([a-f0-9]{64})"', page)[1].decode()
+        assert json.loads(request("/api/ui-revision", cookie=cookie)[2])["revision"] == token
+        return token
+
+    first = published()
+    css = assets / "decision-workspace.css"
+    css.write_text(css.read_text() + "\n/* Live preview revision test */\n")
+    assert first != published()
+
+
 def test_weekly_routes_require_login_and_verified_artifacts(service, monkeypatch, tmp_path):
     _, request = service
     monkeypatch.setenv("PILOT_WEEKLY_ROOT", str(tmp_path / "weekly"))

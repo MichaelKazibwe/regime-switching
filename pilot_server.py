@@ -44,7 +44,7 @@ def file_stamp(path):
     return info.st_dev, info.st_ino, info.st_mode, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
-def shell():
+def shell(*, live_ui=False):
     research = "\n".join((PILOT_ASSETS / name).read_text() for name in (
         "benchmark.js", "weekly.js", "macro-monitor.js", "workspace.js",
     ))
@@ -91,11 +91,15 @@ def shell():
     html = html.replace('</main>', (PILOT_ASSETS / "benchmark.html").read_text() + '</main>', 1)
     html = html.replace('</main>', (PILOT_ASSETS / "weekly.html").read_text() + '</main>', 1)
     html = html.replace('</main>', (PILOT_ASSETS / "macro-monitor.html").read_text() + '</main>', 1)
-    return (html.replace("default-src 'none';", "default-src 'none'; connect-src 'self';")
+    document = (html.replace("default-src 'none';", "default-src 'none'; connect-src 'self';")
             .replace("__SCRIPT_HASH__", digest).replace("__STYLE__", (ASSETS / "investor.css").read_text()
                      + "\n" + (PILOT_ASSETS / "pilot.css").read_text()
                      + "\n" + (PILOT_ASSETS / "decision-workspace.css").read_text())
             .replace("__SCRIPT__", script).replace("__DATA__", "{}").encode())
+    if not live_ui:
+        return document
+    revision = hashlib.sha256(document).hexdigest().encode()
+    return document.replace(b"</head>", b'<meta name="pilot-ui-revision" content="'+revision+b'"></head>', 1)
 
 
 def auth_page(change=False):
@@ -129,6 +133,7 @@ class Pilot:
         self.daily_revision = None
         self.daily_checked = 0.
         self.snapshot_root = None
+        self.live_ui = False
         self.macro_monitor_cache = None
         self.macro_monitor_lock = threading.Lock()
         self.recession_lock = threading.Lock()
@@ -543,7 +548,9 @@ def handler(pilot):
             try:
                 app, revision = pilot.current()
                 if self.path == "/":
-                    self.send(shell(), kind="text/html; charset=utf-8")
+                    self.send(shell(live_ui=pilot.live_ui), kind="text/html; charset=utf-8")
+                elif self.path == "/api/ui-revision" and pilot.live_ui:
+                    self.json({"revision": hashlib.sha256(shell()).hexdigest()})
                 elif self.path.startswith("/api/strategy-experiment/"):
                     status, payload = pilot.strategy_experiment(self.path.rsplit("/", 1)[-1])
                     self.json(payload, status)
@@ -808,10 +815,13 @@ def main():
     parser.add_argument("--port", type=int, default=8780)
     parser.add_argument("--benchmark", type=Path)
     parser.add_argument("--insecure-local", action="store_true")
+    parser.add_argument("--live-ui", action="store_true", help="Refresh browser tabs when loopback preview assets change")
     args = parser.parse_args()
     if (not args.origin or not 1 <= args.port <= 65535
             or (args.insecure_local and args.bind not in {"127.0.0.1", "localhost"})):
         parser.error("Origin/port required; insecure tests must bind only to loopback")
+    if args.live_ui and not args.insecure_local:
+        parser.error("--live-ui requires --insecure-local")
     os.umask(0o077)
     args.state.mkdir(parents=True, exist_ok=True, mode=0o700)
     owner = open(args.state / "service.lock", "a+")
@@ -844,6 +854,7 @@ def main():
     pilot = Pilot(application, args.state, args.origin, insecure_local=args.insecure_local,
                   benchmark=args.benchmark, trusted_proxy=os.environ.get("PILOT_TRUSTED_PROXY"))
     pilot.snapshot_root = args.snapshot.parent if (args.snapshot.parent / "snapshot-manifest.json").is_file() else None
+    pilot.live_ui = args.live_ui
     server = BoundedServer((args.bind, args.port), handler(pilot))
     def stop(*_):
         threading.Thread(target=server.shutdown, daemon=True).start()

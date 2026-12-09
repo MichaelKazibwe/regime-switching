@@ -69,12 +69,23 @@ def collect(root=Path('/runtime'), local=Path('/usr/local')):
             if result.returncode:
                 raise ValueError('OS library lacks package provenance: '+str(source))
             packages.update(row.split(': /')[0] for row in result.stdout.splitlines())
+    # Distroless also supplies libc files that aren't direct ldd dependencies
+    # (including conversion modules). Overlay the patched package's libraries
+    # and its inherited metadata together.
+    libc = next(package for package in packages if package.split(':', 1)[0] == 'libc6')
+    libc_paths = subprocess.check_output(['dpkg-query', '-L', libc], text=True, timeout=30)
+    for path in map(Path, libc_paths.splitlines()):
+        if str(path).startswith(('/usr/lib/', '/usr/lib64/', '/lib/', '/lib64/')) and path.is_file():
+            copy_native(path, root)
     for package in sorted(packages):
         metadata = subprocess.run(['dpkg-query', '-s', package], check=True, text=True, capture_output=True, timeout=30).stdout
-        path = root/'var/lib/dpkg/status.d'/package.replace(':', '_')
+        name = package.split(':', 1)[0]
+        metadata_name = name if package == libc else package.replace(':', '_')
+        path = root/'var/lib/dpkg/status.d'/metadata_name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(metadata)
-        name = package.split(':', 1)[0]
+        if package == libc:
+            shutil.copy2(Path('/var/lib/dpkg/info')/(libc+'.md5sums'), path.parent/'libc6.md5sums')
         copyright_file = Path('/usr/share/doc')/name/'copyright'
         if copyright_file.is_file():
             target = root/'usr/local/share/regime/licenses'/name/'copyright'
