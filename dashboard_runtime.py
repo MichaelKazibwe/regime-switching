@@ -15,10 +15,13 @@ def pipeline_summary(evidence):
     if not isinstance(evidence, dict):
         return {"status": "UNAVAILABLE", "stages": {}}
     stages = {}
-    for name in ("collection", "bootstrap", "benchmark", "alpha_training", "daily", "weekly"):
+    for name in ("collection", "bootstrap", "benchmark", "alpha_training", "daily", "weekly", "strategy_experiment"):
         value = evidence.get("stages", {}).get(name)
         if isinstance(value, dict):
             stages[name] = {key: value[key] for key in ("status", "duration_seconds") if key in value}
+            if name == "strategy_experiment":
+                stages[name].update({key: value[key] for key in ("scored", "outstanding")
+                                     if type(value.get(key)) is int and value[key] >= 0})
     return {
         "status": evidence.get("status", "UNAVAILABLE"),
         "stage": evidence.get("stage"),

@@ -11,7 +11,10 @@ view = function(requested) {
   if (workspaceAliases[requested]) document.querySelector(`[data-merged="${requested}"]`).open = true;
   if (name === 'benchmark') renderPilotBenchmark();
   if (name === 'macro') renderMacroMonitor();
-  if (name === 'weekly') renderWeeklyResearch();
+  if (name === 'weekly') {
+    reviewQueueRevision = null;
+    renderWeeklyResearch();
+  }
   if (name === 'observations') refreshObservations();
   if (name === 'news') refreshNews();
   if (['decision-home', 'proposal-analysis', 'weekly', 'macro', 'benchmark'].includes(name)) {

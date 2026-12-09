@@ -9,6 +9,9 @@ from pathlib import Path
 import math
 
 from strategy_integrity import fingerprint, strict_json
+from portfolio_resilience import resilience
+from portfolio_policy_comparison import comparison as compare_policy
+from portfolio_holdings_diagnostics import fx_illustration
 from research_publisher import historical_weekly_session
 
 
@@ -65,8 +68,15 @@ def context(research, horizon, source_hashes, market_session):
         execution_enabled=False,
     )
     basis["context_id"] = fingerprint(basis)
+    exposure = candidate.get("economic_exposures", dict(
+        status="NOT_SUPPLIED", covered_risky_fraction=None, execution_qualified=False))
     return dict(
         context=basis, title=candidate["policy"]["label"], horizon=horizon,
+        mandate=dict(
+            status="RESEARCH_POLICY", cash_floor=candidate["policy"].get("cash"),
+            equity_ceiling=candidate["policy"].get("equity"),
+            approved_client_mandate=False,
+        ),
         review_revision=fingerprint(review_target(research, horizon)),
         allocations=candidate["allocations"], weights=weights,
         asset_count=sum(w > 0 for s, w in weights.items() if s != "USD_CASH"),
@@ -75,8 +85,8 @@ def context(research, horizon, source_hashes, market_session):
         replay=dict(kind="CAUSAL_RESEARCH_REPLAY", **candidate["replay"]),
         projections=dict(kind="UNCALIBRATED_CONDITIONAL_SCENARIOS", periods=candidate["projections"]),
         shocks=candidate["declared_shocks"], strategy_mix=candidate.get("strategy_mix"),
-        exposure_evidence=candidate.get("economic_exposures", dict(
-            status="NOT_SUPPLIED", covered_risky_fraction=None, execution_qualified=False)),
+        exposure_evidence=exposure,
+        fx_illustration=fx_illustration(exposure, 1. - weights.get("USD_CASH", 0.)),
         account_performance=None,
         limitations=research["limitations"], methodology=research["methodology"],
     )
@@ -153,6 +163,12 @@ def workspace(research, source_hashes, market_session, *, archive_root=None):
                     break
             if rejected and value["comparison"]["status"] == "NO_COMPARABLE_PRIOR_VERSION":
                 value["comparison"]["status"] = "PRIOR_EVIDENCE_UNAVAILABLE"
+    if "aggregate" in portfolios:
+        portfolios["aggregate"]["policy_comparison"] = compare_policy(
+            portfolios["aggregate"], research["candidates"]["aggregate"].get("baseline_60_40") or {},
+        )
+    for proposal in portfolios.values():
+        proposal["resilience"] = resilience(proposal)
     return dict(
         schema_version=1, status="RESEARCH_WORKSPACE", revision=research["research_id"],
         default_horizon="aggregate" if "aggregate" in portfolios else next(iter(portfolios)),

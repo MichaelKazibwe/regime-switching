@@ -93,9 +93,9 @@ async function pilotView(name, focus = true) {
   await loadingResearch;
 }
 
-async function pilotReview(horizon) {
+async function pilotReview(horizon, revision) {
   await pilotView('weekly');
-  if (research) await research.review(horizon);
+  if (research) await research.review(horizon, revision);
 }
 
 for (const group of workspaceGroups) {

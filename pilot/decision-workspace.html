@@ -4,25 +4,198 @@
     <summary id="decision-publication">Data publication status</summary>
     <ul id="decision-pipeline"></ul>
   </details>
-  <div class="decision-context">
-    <div><span class="eyebrow">SELECTED RESEARCH PORTFOLIO</span><h2 id="decision-title">Current proposal</h2><p id="decision-dates" class="muted"></p></div>
-    <div class="field"><label for="decision-portfolio">Portfolio</label><select id="decision-portfolio"></select></div>
-  </div>
+  <section class="panel decision-queue" aria-labelledby="decision-queue-heading">
+    <div class="decision-heading">
+      <div><h2 id="decision-queue-heading">Proposal review queue</h2><p id="decision-queue-status" class="muted" role="status">Loading verified proposals…</p></div>
+      <button id="decision-queue-refresh" type="button" class="button quiet">Refresh queue</button>
+    </div>
+    <div class="field"><label for="decision-queue-filter">Review status</label><select id="decision-queue-filter"><option value="all">All proposals</option><option value="pending">Awaiting your review</option><option value="reviewed">Your recorded decisions</option></select></div>
+    <div id="decision-queue-items" class="decision-queue-items"></div>
+  </section>
+  <section id="decision-brief" class="panel" aria-labelledby="decision-title" hidden>
+    <div class="decision-context">
+      <div><h2 id="decision-title" tabindex="-1">Current proposal</h2><p id="decision-dates" class="muted"></p></div>
+      <div class="decision-brief-controls">
+        <div class="field"><label for="decision-portfolio">Portfolio</label><select id="decision-portfolio"></select></div>
+        <div class="field"><label for="decision-audience">Review perspective</label><select id="decision-audience"><option value="analyst">Investment analyst</option><option value="firm">Investment firm</option><option value="government">Public institution</option><option value="investor">Private investor</option></select></div>
+      </div>
+    </div>
+    <dl id="decision-brief-facts" class="decision-brief-facts"></dl>
+    <div class="decision-brief-perspective"><h3 id="decision-perspective-title"></h3><div id="decision-perspective"></div>
+      <div id="audience-analyst" hidden>
+        <div id="audience-replay"></div>
+        <div class="decision-queue-actions">
+          <button type="button" class="button quiet" id="audience-risk">View risk contributions</button>
+          <button type="button" class="button quiet" id="audience-experiment">Open strategy experiment</button>
+        </div>
+      </div>
+      <div id="audience-firm" hidden>
+        <h4>Check proposed weights against your limits</h4>
+        <div class="audience-fields">
+          <div class="field"><label for="firm-cash-floor">Minimum uninvested cash (%)</label><input id="firm-cash-floor" type="number" min="0" max="100" step="any"></div>
+          <div class="field"><label for="firm-equity-cap">Maximum equity weight (%)</label><input id="firm-equity-cap" type="number" min="0" max="100" step="any"></div>
+        </div>
+        <ul id="audience-firm-results" aria-live="polite"></ul>
+      </div>
+      <div id="audience-government" hidden>
+        <h4>Check cash against scheduled payments</h4>
+        <p>Use a single USD payment window. The calculation counts uninvested cash only and assumes the proposed weights are in place throughout the window.</p>
+        <div class="audience-fields">
+          <div class="field"><label for="public-portfolio-value">Illustrative portfolio value (USD)</label><input id="public-portfolio-value" type="number" min="1" max="1000000000" step="1"></div>
+          <div class="field"><label for="public-obligations">Payments due in the window (USD)</label><input id="public-obligations" type="number" min="0" max="1000000000" step="1"></div>
+          <div class="field"><label for="public-window">Payment window</label><select id="public-window"><option value="30">Next 30 days</option><option value="90">Next 90 days</option><option value="365">Next 12 months</option></select></div>
+        </div>
+        <p id="audience-public-result" role="status"></p>
+        <button type="button" class="button quiet" id="audience-oversight">View oversight evidence</button>
+      </div>
+      <div id="decision-capital-field" hidden>
+        <div class="audience-fields">
+          <div class="field"><label for="decision-capital">Illustration amount (USD)</label><input id="decision-capital" type="number" min="1" max="1000000000" step="1" value="10000"></div>
+          <div class="field"><label for="investor-cash-need">Cash needed (USD)</label><input id="investor-cash-need" type="number" min="0" max="1000000000" step="1"></div>
+          <div class="field"><label for="investor-loss-budget">Loss you can absorb (USD)</label><input id="investor-loss-budget" type="number" min="0" max="1000000000" step="1"></div>
+          <div class="field"><label for="investor-scenario">Stress scenario</label><select id="investor-scenario"></select></div>
+        </div>
+        <p id="decision-dollar-stress" role="status"></p>
+        <ul id="audience-investor-results" aria-live="polite"></ul>
+      </div>
+      <p class="small muted" id="audience-input-note" hidden>Example inputs apply to the selected proposal in this tab and are cleared when you reload.</p>
+    </div>
+    <div class="decision-queue-actions">
+      <button id="decision-review" type="button" class="button">Review this proposal</button>
+      <button class="button quiet" id="decision-analyze" type="button">Open proposal analysis</button>
+      <button class="button quiet" id="decision-resilience-open" type="button">Recession &amp; resilience</button>
+      <span id="decision-brief-pdf"></span>
+    </div>
+    <p id="decision-resilience-summary" class="small"></p>
+    <p id="decision-brief-pdf-status" role="status" class="small muted"></p>
+    <details class="decision-evidence"><summary>Allocation rationale and risk attribution</summary><div id="decision-attribution"></div></details>
+    <details class="decision-evidence"><summary>Sources, assumptions and revision</summary><div id="decision-evidence"></div></details>
+  </section>
   <div id="decision-metrics" class="decision-metrics"></div>
-  <div class="decision-columns">
-    <article class="panel decision-allocation"><div class="decision-heading"><div><h2>Your allocation at a glance</h2><p class="muted">Proposed capital, including uninvested cash</p></div><button class="button quiet" id="decision-analyze">Explore risk →</button></div><div class="decision-chart-layout"><svg id="decision-allocation-chart" viewBox="0 0 220 220" role="img" aria-label="Selected proposal capital allocation"></svg><div id="decision-allocation-legend"></div></div><p id="decision-account-note" class="small muted">This proposal has no linked account performance. Historical research and conditional scenarios are available in Analysis.</p></article>
-    <article class="panel"><div class="decision-heading"><h2>What needs your attention</h2><span class="decision-state">Research only</span></div><div id="decision-attention"></div><button id="decision-review" class="button">Review this proposal →</button></article>
+  <div>
+    <article class="panel decision-allocation"><div class="decision-heading"><div><h2>Your allocation at a glance</h2><p class="muted">Proposed capital, including uninvested cash</p></div></div><div class="decision-chart-layout"><svg id="decision-allocation-chart" viewBox="0 0 220 220" role="img" aria-label="Selected proposal capital allocation"></svg><div id="decision-allocation-legend"></div></div><p id="decision-account-note" class="small muted">This proposal has no linked account performance. Historical research and conditional scenarios are available in Analysis.</p></article>
   </div>
   <article class="panel"><div class="decision-heading"><div><h2>What changed?</h2><p class="muted">Comparable proposal targets, not actual trades</p></div><span id="decision-change-date" class="small muted"></span></div><div id="decision-changes"></div></article>
-  <details class="decision-evidence"><summary>Data, assumptions and review evidence</summary><div id="decision-evidence"></div></details>
 </section>
 <section class="view decision-view" data-panel="proposal-analysis" hidden>
   <p id="decision-analysis-status" role="status" aria-live="polite"></p>
   <div class="decision-context"><div><span class="eyebrow">SAME SELECTED PORTFOLIO</span><h2 id="decision-analysis-title">Portfolio analysis</h2><p id="decision-analysis-dates" class="muted"></p></div><button id="decision-analysis-home" class="button quiet">Back to Home</button></div>
+  <section id="resilience" class="panel" aria-labelledby="resilience-title" hidden>
+    <h2 id="resilience-title" tabindex="-1">Recession &amp; resilience</h2>
+    <p id="resilience-version" class="muted"></p>
+    <div class="field"><label for="resilience-audience">Review perspective</label><select id="resilience-audience"><option value="analyst">Investment analyst</option><option value="firm">Investment firm</option><option value="government">Public institution</option><option value="investor">Private investor</option></select></div>
+    <section id="resilience-analyst" aria-labelledby="resilience-analyst-title">
+      <h3 id="resilience-analyst-title">Forecast validation and stress attribution</h3>
+      <div id="resilience-validation"></div>
+      <div class="field"><label for="resilience-attribution-scenario">Stress for attribution</label><select id="resilience-attribution-scenario"></select></div>
+      <ul id="resilience-attribution"></ul>
+      <p class="small">Sensitivity to a recession probability range requires qualified probabilities and validated return paths.</p>
+    </section>
+    <section id="resilience-government" aria-labelledby="resilience-government-title" hidden>
+      <h3 id="resilience-government-title">Cash coverage by payment date</h3>
+      <p>Enter payments and eligible maturities on or after the proposal price date. Uninvested USD cash comes from the proposal. Entered proceeds are illustrative, reduced by the entered haircut, and available only for later-dated payments in the same currency.</p>
+      <div id="resilience-payments"></div>
+      <button id="resilience-add-payment" class="button quiet" type="button">Add scheduled payment</button>
+      <button id="resilience-add-maturity" class="button quiet" type="button">Add eligible maturity</button>
+      <p id="resilience-funding-status" role="status"></p>
+      <ul id="resilience-funding"></ul>
+      <button id="resilience-oversight-export" class="button quiet" type="button" disabled>Download oversight evidence</button>
+    </section>
+    <section id="resilience-investor" aria-labelledby="resilience-investor-title" hidden>
+      <h3 id="resilience-investor-title">What this means for your money</h3>
+      <div class="field"><label for="resilience-withdrawal-date">When you need cash</label><input id="resilience-withdrawal-date" type="date"></div>
+      <p id="resilience-investor-summary" role="status"></p>
+    </section>
+    <section aria-labelledby="resilience-outlook-title">
+      <h3 id="resilience-outlook-title">Recession outlook</h3>
+      <p id="resilience-probabilities">Checking recession forecast qualification…</p>
+      <p id="resilience-calibration" class="small"></p>
+      <p id="resilience-inputs" class="small" role="status"></p>
+    </section>
+    <section aria-labelledby="resilience-impact-title">
+      <h3 id="resilience-impact-title">Portfolio impact</h3>
+      <p>Illustrative terminal shocks use the same asset-class assumptions for every allocation. Forward-looking recession loss, expected shortfall and interim drawdown require validated probability and return paths. Historical loss and drawdown use observed weekly prices.</p>
+      <div class="table-scroll" role="region" aria-label="Portfolio stress comparison" tabindex="0">
+        <table><thead><tr><th scope="col">Named stress</th><th scope="col">Current proposal</th><th scope="col">60% SPY / 40% IEF reference</th><th scope="col">Illustrated candidate after costs</th></tr></thead><tbody id="resilience-scenarios"></tbody></table>
+      </div>
+      <p id="resilience-paths" class="small"></p>
+      <details class="decision-evidence"><summary>Asset-class shock assumptions</summary><ul id="resilience-shocks"></ul></details>
+    </section>
+    <section aria-labelledby="resilience-weighting-title">
+      <h3 id="resilience-weighting-title">Weighting decision</h3>
+      <p>Find the minimum-turnover combination of individual sales that meets both entered limits and the modeled cash and equity limits. Position weights cannot increase. Cash and loss limits use starting value. Candidate weights use value after the initial cost.</p>
+      <div class="audience-fields">
+        <div class="field"><label for="resilience-capital">Portfolio value (USD)</label><input id="resilience-capital" type="number" min="1" max="1000000000" step="1" value="10000"></div>
+        <div class="field"><label for="resilience-cash">Cash needed (USD)</label><input id="resilience-cash" type="number" min="0" max="1000000000" step="1"></div>
+        <div class="field"><label for="resilience-loss">Maximum named-stress loss (USD)</label><input id="resilience-loss" type="number" min="0" max="1000000000" step="1"></div>
+        <div class="field"><label for="resilience-fee">Illustrative sale cost</label><select id="resilience-fee"><option value="0">0 bps</option><option value="15" selected>15 bps</option><option value="30">30 bps</option><option value="60">60 bps</option></select></div>
+      </div>
+      <div id="resilience-firm" hidden>
+        <h4>Illustrative mandate limits</h4>
+        <div class="audience-fields">
+          <div class="field"><label for="resilience-max-equity">Maximum equity weight (%)</label><input id="resilience-max-equity" type="number" min="0" max="100" step="any"></div>
+          <div class="field"><label for="resilience-max-position">Maximum risky position (%)</label><input id="resilience-max-position" type="number" min="0" max="100" step="any"></div>
+          <div class="field"><label for="resilience-max-turnover">Maximum risky turnover (%)</label><input id="resilience-max-turnover" type="number" min="0" max="100" step="any"></div>
+          <div class="field"><label for="resilience-max-drawdown">Historical drawdown review threshold (%)</label><input id="resilience-max-drawdown" type="number" min="0" max="100" step="any"></div>
+        </div>
+        <ul id="resilience-exceptions" aria-live="polite"></ul>
+        <p>Historical drawdown is checked on the current portfolio. Candidate drawdown and underlying issuer limits require separate evidence.</p>
+      </div>
+      <button id="resilience-calculate" type="button" class="button quiet">Calculate candidate</button>
+      <p id="resilience-decision" role="status"></p>
+      <p class="small muted">Illustrative research. Cash earns zero in the named shocks. Taxes, currency-specific liabilities and account fees require separate evidence.</p>
+      <fieldset id="resilience-signoff" hidden>
+        <legend>Record a research decision for this candidate</legend>
+        <div class="field"><label for="resilience-review-decision">Decision</label><select id="resilience-review-decision"><option value="CHANGES_REQUESTED">Request changes</option><option value="ACCEPTED_FOR_RESEARCH">Accept for research</option><option value="REJECTED">Reject</option></select></div>
+        <div class="field"><label for="resilience-review-rationale">Review rationale</label><textarea id="resilience-review-rationale" minlength="10" maxlength="2000"></textarea></div>
+        <button id="resilience-record" class="button quiet" type="button">Record candidate decision</button>
+        <p id="resilience-record-status" role="status"></p>
+      </fieldset>
+      <details id="resilience-allocation" class="decision-evidence" hidden><summary>Current and candidate weights</summary><ul id="resilience-weights"></ul></details>
+    </section>
+  </section>
   <div class="decision-columns">
     <article class="panel"><h2>Where the risk sits</h2><p class="small muted">Signed contributions to modeled variance. Negative shares may hedge risk; these are not loss limits.</p><div id="decision-risk-bars"></div></article>
     <article class="panel"><h2>Stress the proposal</h2><p class="small muted">Declared hypothetical shocks; not market predictions.</p><div id="decision-stresses"></div><h3>Underlying exposure coverage</h3><p id="decision-coverage"></p></article>
   </div>
   <article class="panel"><div class="decision-heading"><div><h2>Conditional outlook</h2><p class="small muted">Resampled scenarios after modeled turnover costs; not calibrated forecasts.</p></div><div class="field"><label for="decision-period">Projection period</label><select id="decision-period"><option value="4">Month · 4 weeks</option><option value="13">Quarter · 13 weeks</option><option value="52" selected>Year · 52 weeks</option><option value="156">3 years · 156 weeks</option></select></div></div><div id="decision-projection" class="decision-metrics"></div><p id="decision-projection-note" class="small muted"></p></article>
+  <article id="proposal-mandate-details" class="panel" aria-labelledby="proposal-mandate-title">
+    <h2 id="proposal-mandate-title">Research mandate and exposures</h2>
+    <p id="proposal-mandate-description" class="muted"></p>
+    <div id="proposal-exposure-summary"></div>
+  </article>
+  <article id="policy-comparison" class="panel" hidden aria-labelledby="policy-comparison-title">
+    <div class="decision-heading"><div><h2 id="policy-comparison-title">Mandate and benchmark</h2><p id="policy-mandate" class="muted"></p><p id="policy-version" class="small muted"></p></div><button id="policy-evidence-export" class="button quiet" type="button">Export comparison evidence</button></div>
+    <p>Policy reference: 60% SPY and 40% IEF. Illustrative USD research mandate.</p>
+    <div class="decision-columns">
+      <section><h3>Historical replay at 15 bps</h3><div id="policy-replay"></div></section>
+      <section><h3>Largest weight differences</h3><div id="policy-differences"></div></section>
+    </div>
+    <h3>One-time transition and stress</h3>
+    <div class="decision-columns">
+      <div class="field"><label for="policy-cost">Cost per dollar traded</label><select id="policy-cost"><option value="0">0 bps</option><option value="15" selected>15 bps</option><option value="30">30 bps</option><option value="60">60 bps</option></select></div>
+      <div class="field"><label for="policy-capital">Illustration amount (USD)</label><input id="policy-capital" type="number" min="1" max="1000000000" step="1" value="100000"></div>
+    </div>
+    <p id="policy-cost-note" class="small muted" role="status"></p>
+    <div class="table-scroll" role="region" aria-label="Policy and proposal stress results" tabindex="0"><table><thead><tr><th scope="col">Hypothetical shock</th><th scope="col">Policy return</th><th scope="col">Proposal net return</th><th scope="col">Difference in USD</th></tr></thead><tbody id="policy-scenarios"></tbody></table></div>
+    <p class="small muted">Illustrates a switch from the policy portfolio before an instantaneous shock. The policy incurs no transition charge. Assumes zero cash yield and excludes tax, FX conversion and subsequent trading. Historical results use a separate weekly replay.</p>
+    <div class="field"><label for="policy-audience">Review perspective</label><select id="policy-audience"><option value="analyst">Investment analyst</option><option value="firm">Investment firm</option><option value="government">Public institution</option><option value="investor">Private investor</option></select></div>
+    <p id="policy-audience-note" class="small muted"></p>
+  </article>
+  <article id="strategy-experiment-panel" class="panel" aria-labelledby="strategy-experiment-title">
+    <div class="decision-heading"><h2 id="strategy-experiment-title">Regime signal experiment</h2><button id="strategy-experiment-load" class="button quiet" type="button">Run comparison</button></div>
+    <p>Three research strategies use the same SPY, IEF and cash universe, dates and costs. The regime overlay is an experimental rule separate from the published aggregate allocation.</p>
+    <p id="strategy-experiment-status" role="status" class="muted"></p>
+    <div id="strategy-experiment-output" hidden>
+      <div class="decision-columns">
+        <div class="field"><label for="strategy-experiment-run">Risk window, delay and cost case</label><select id="strategy-experiment-run"></select></div>
+      </div>
+      <p id="strategy-experiment-assumptions" class="small muted"></p>
+      <div class="table-scroll" role="region" aria-label="Strategy performance comparison" tabindex="0"><table><thead><tr><th scope="col">Strategy</th><th scope="col">Net return</th><th scope="col">Max drawdown</th><th scope="col">Annualized volatility</th><th scope="col">Risky trading per initial dollar</th><th scope="col">Costs per initial dollar</th></tr></thead><tbody id="strategy-experiment-rows"></tbody></table></div>
+      <p id="strategy-experiment-difference"></p>
+      <div id="strategy-experiment-overlap"></div>
+      <button id="strategy-experiment-export" class="button quiet" type="button">Export experiment</button>
+    </div>
+  </article>
   <details class="decision-evidence"><summary>Historical replay and full methodology</summary><div id="decision-history"></div></details>
 </section>

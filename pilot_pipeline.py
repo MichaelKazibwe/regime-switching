@@ -134,6 +134,20 @@ def run(root=Path.cwd()):
                     raise RuntimeError(
                         "Research stage failed or exhausted retries: " + name
                     )
+            snapshot = result["stages"].get("daily", {}).get("directory")
+            weekly_directory = result["stages"].get("weekly", {}).get("directory")
+            if snapshot and weekly_directory:
+                from portfolio_prospective_experiment import track
+
+                stage_started = perf_counter()
+                try:
+                    tracking = track(snapshot, weekly_directory, root / "var/portfolio-prospective-experiments")
+                except (OSError, ValueError, KeyError, TypeError):
+                    logging.exception("Prospective strategy evidence could not be updated")
+                    tracking = dict(status="UNAVAILABLE_OR_UNVERIFIED")
+                result["stages"]["strategy_experiment"] = {
+                    **tracking, "duration_seconds": round(perf_counter() - stage_started, 3),
+                }
             waiting = [
                 name
                 for name, value in result["stages"].items()

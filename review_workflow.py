@@ -28,6 +28,14 @@ def history(root, *, reviewer, limit=100, now=None):
             decision=row["decision"], rationale=row["rationale"],
         ))
         stamp = datetime.fromisoformat(row["recorded_at"])
+        attachment = row.get("attached_recommendation")
+        if row["recommendation_id"].startswith("resilience:") and attachment is None:
+            raise ValueError("Candidate review evidence missing")
+        if attachment is not None and (
+            fingerprint(attachment) != row["recommendation_revision"]
+            or attachment["recommendation_id"] != row["recommendation_id"]
+        ):
+            raise ValueError("Attached recommendation integrity mismatch")
         if (row["reviewer"] != reviewer or identity != row["review_id"] or path.stem != identity
                 or row["execution_enabled"] is not False
                 or row["public_recommendation_approval"] is not False
@@ -83,6 +91,8 @@ def record_decision(
                 execution_enabled=False,
                 public_recommendation_approval=False,
             )
+            if "resilience_evidence" in recommendation:
+                expected["attached_recommendation"] = recommendation
             if set(existing) != set(expected) | {"recorded_at"} or any(
                 type(existing[k]) is not type(v) or existing[k] != v
                 for k, v in expected.items()
@@ -105,5 +115,7 @@ def record_decision(
             execution_enabled=False,
             public_recommendation_approval=False,
         )
+        if "resilience_evidence" in recommendation:
+            result["attached_recommendation"] = recommendation
         atomic_json(path, result, exclusive=True)
         return result

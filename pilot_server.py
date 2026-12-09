@@ -58,10 +58,15 @@ def shell():
             document.getElementById('asset-search').value = symbol;
             renderAssets();
             assetDetail(symbol);
-        }, async review(horizon) {
+        }, async review(horizon, revision) {
             document.getElementById('weekly-horizon').value = horizon;
-            weeklyResearch = null;
-            await renderWeeklyResearch();
+            reviewQueueRevision = revision;
+            text('weekly-review-status', '');
+            await renderWeeklyResearch(true);
+            if (revision && (weeklyRefreshError || weeklyResearch?.research_id !== revision)) {
+                text('weekly-review-status', 'The proposal revision changed. Return to Home and refresh the review queue.');
+                return;
+            }
             document.getElementById('weekly-review-submit').closest('article').scrollIntoView({
                 block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
             });
@@ -126,17 +131,20 @@ class Pilot:
         self.snapshot_root = None
         self.macro_monitor_cache = None
         self.macro_monitor_lock = threading.Lock()
+        self.recession_lock = threading.Lock()
+        self.recession_cache = None
         self.refresh_lock = threading.Lock()
         self.scenario_lock = threading.Lock()
         self.weekly_lock = threading.Lock()
         self.weekly_cache = None
         self.workspace_cache = None
+        self.experiment_lock = threading.Lock()
+        self.experiment_cache = None
 
     def evidence_root(self, revision):
         return Path(self.daily_root) / revision if self.daily_root and revision else self.snapshot_root
 
-    def macro_monitor_payload(self):
-        app, revision = self.current()
+    def verified_macro_monitor(self, app, revision):
         key = (app.payload["training"]["run_id"], revision)
         with self.macro_monitor_lock:
             if self.macro_monitor_cache is None or self.macro_monitor_cache[0] != key:
@@ -146,7 +154,11 @@ class Pilot:
                 if root is None:
                     raise ValueError("Portable daily macro evidence unavailable")
                 self.macro_monitor_cache = key, snapshot_payload(root)
-            result = self.macro_monitor_cache[1]
+            return self.macro_monitor_cache[1]
+
+    def macro_monitor_payload(self):
+        app, revision = self.current()
+        result = self.verified_macro_monitor(app, revision)
         return {**result, "macro_alpha": self.macro_alpha_payload(revision), "stale": app.payload["training"]["market_session"] != str(usable_session(datetime.now(timezone.utc)).date()),
                 "update_error": app.refresh_error}
 
@@ -280,6 +292,64 @@ class Pilot:
                               "decision", "rationale", "recorded_at")} for r in reviews]
         result["role"] = session["role"]
         return result
+
+    def recession_evidence(self, root, workspace, cutoff_stamp):
+        from portfolio_recession_model import evidence
+
+        if root is None:
+            return None
+        files = ("snapshot-manifest.json", "launch.json", "market/DGS10.csv", "market/DGS3MO.csv",
+                 "market/UNRATE.csv", "market/prices.csv")
+        with self.recession_lock:
+            stamps = tuple(file_stamp(root / name) for name in files)
+            key = root, workspace["revision"], workspace["publication"]["market_session"], stamps, cutoff_stamp
+            if self.recession_cache is None or self.recession_cache[0] != key:
+                result = evidence(root, workspace["publication"]["weekly_session"], workspace["portfolios"], cutoff_stamp)
+                if (result["market_session"] != workspace["publication"]["market_session"]
+                        or tuple(file_stamp(root / name) for name in files) != stamps):
+                    raise ValueError("Recession evidence changed during verification")
+                self.recession_cache = key, result
+            return self.recession_cache[1]
+
+    def strategy_experiment(self, research_id):
+        from portfolio_strategy_experiment import from_snapshot
+        from portfolio_holdings_diagnostics import publication_holdings
+        from portfolio_mandate_sensitivity import evaluate_mandates
+
+        _, revision = self.current()
+        root = self.evidence_root(revision)
+        weekly_root = Path(os.environ.get("PILOT_WEEKLY_ROOT", "var/weekly-portfolios/published"))
+        with self.weekly_lock:
+            _, research, _, weekly_key = self.verified_weekly(weekly_root)
+        if research_id != research["research_id"]:
+            return 409, {"error": "The weekly revision changed. Refresh Home and reopen the experiment."}
+        if root is None:
+            return 503, {"error": "No sealed market and regime snapshot is available."}
+        files = ("snapshot-manifest.json", "launch.json", "market/capture.json",
+                 "market/prices.csv", "training/training-report.json", "training/features.json",
+                 "extension/capture.json", "extension/XLV-adjusted.csv")
+        with self.experiment_lock:
+            key = (root, weekly_key, tuple(file_stamp(root / name) for name in files))
+            if self.experiment_cache is None or self.experiment_cache[0] != key:
+                try:
+                    result = from_snapshot(root, research["market_session"])
+                except (OSError, ValueError, KeyError, TypeError):
+                    return 503, {"error": "The sealed inputs do not cover a complete, aligned experiment window."}
+                try:
+                    stability = evaluate_mandates(root, research)
+                except (OSError, ValueError, KeyError, TypeError):
+                    stability = {"status": "UNAVAILABLE_OR_UNVERIFIED"}
+                if tuple(file_stamp(root / name) for name in files) != key[2]:
+                    return 503, {"error": "Experiment inputs changed during verification. Try again shortly."}
+                self.experiment_cache = key, result, stability
+            _, result, stability = self.experiment_cache
+        try:
+            holdings = publication_holdings(research, os.environ.get("PILOT_LOOKTHROUGH_ROOT"))
+        except (OSError, ValueError, KeyError, TypeError):
+            holdings = {"status": "UNAVAILABLE_OR_UNVERIFIED"}
+        tracking = self.pipeline_status().get("stages", {}).get("strategy_experiment", {})
+        return 200, {**result, "research_id": research_id, "holdings_diagnostics": holdings,
+                     "prospective_tracking": tracking, "mandate_sensitivity": stability}
 
     def telemetry_path(self):
         configured = os.environ.get("PILOT_TELEMETRY_ROOT")
@@ -474,8 +544,42 @@ def handler(pilot):
                 app, revision = pilot.current()
                 if self.path == "/":
                     self.send(shell(), kind="text/html; charset=utf-8")
+                elif self.path.startswith("/api/strategy-experiment/"):
+                    status, payload = pilot.strategy_experiment(self.path.rsplit("/", 1)[-1])
+                    self.json(payload, status)
                 elif self.path == "/api/news":
                     self.json(app.news.get())
+                elif self.path == "/api/resilience-outlook":
+                    from portfolio_resilience import outlook
+
+                    pilot.refresh()
+                    app, revision = pilot.current()
+                    market_session = app.payload["training"]["market_session"]
+                    try:
+                        monitor = pilot.verified_macro_monitor(app, revision)
+                    except (ValueError, KeyError, OSError):
+                        monitor = None
+                    if monitor and monitor["market_session"] != market_session:
+                        monitor = None
+                    output = outlook(monitor, market_session)
+                    root = pilot.evidence_root(revision)
+                    if root and monitor:
+                        try:
+                            workspace = pilot.workspace_payload(session)
+                            if workspace["publication"]["market_session"] == market_session:
+                                output["research"] = pilot.recession_evidence(root, workspace, output["observation_cutoff"])
+                        except (OSError, ValueError, KeyError, TypeError):
+                            output["research"] = None
+                    if output.get("research"):
+                        entry = output["research"]["forecast"]["diagnostics"]
+                        estimates = [entry[str(h)]["qualified_estimate"] for h in (0, 3, 6, 12)]
+                        current, *future = estimates
+                        output["current_probability"] = current
+                        if all(v is not None for v in future) and future == sorted(future):
+                            output["overlap_probability"] = dict(zip(("3", "6", "12"), future, strict=True))
+                        if current is not None or any(v is not None for v in output["overlap_probability"].values()):
+                            output["status"] = "QUALIFIED_POINT_ESTIMATES"
+                    self.json(output)
                 elif self.path == "/api/workspace":
                     pilot.refresh()
                     self.json(pilot.workspace_payload(session))
@@ -504,7 +608,7 @@ def handler(pilot):
                 elif self.path == "/api/macro-monitor":
                     pilot.refresh()
                     self.json(pilot.macro_monitor_payload())
-                elif self.path in {"/api/weekly", "/api/weekly/pdf"}:
+                elif self.path in {"/api/weekly", "/api/weekly/pdf"} or self.path.startswith("/api/weekly/pdf/"):
                     from weekly_portfolios import weekly_session
 
                     root = Path(os.environ.get("PILOT_WEEKLY_ROOT", "var/weekly-portfolios/published"))
@@ -513,7 +617,10 @@ def handler(pilot):
                         return
                     with pilot.weekly_lock:
                         directory, verified, manifest, _ = pilot.verified_weekly(root)
-                    if self.path.endswith("/pdf"):
+                    if self.path != "/api/weekly":
+                        if self.path not in {"/api/weekly/pdf", f"/api/weekly/pdf/{verified['research_id']}"}:
+                            self.json({"error": "Report revision changed. Refresh Home to get the matching report."}, 409)
+                            return
                         pdf = (directory / "dashboard-report.pdf").read_bytes()
                         if hashlib.sha256(pdf).hexdigest() != manifest["files"]["dashboard-report.pdf"]:
                             raise ValueError("Weekly report changed during delivery")
@@ -597,6 +704,43 @@ def handler(pilot):
                     return
                 if session["must_change"]:
                     self.json({"error": "Change your temporary password first"}, 403)
+                    return
+                if self.path in {"/api/resilience-candidate", "/api/resilience-review"}:
+                    from portfolio_resilience_optimizer import solve
+
+                    reviewing = self.path == "/api/resilience-review"
+                    if reviewing and session["role"] != "tester":
+                        self.json({"error": "Research reviewer role required"}, 403)
+                        return
+                    fields = {"horizon", "result_id", "capital", "cash", "loss", "cost_bps"}
+                    decision_fields = {"candidate_id", "decision", "rationale"} if reviewing else set()
+                    if not fields | decision_fields <= set(body) or set(body) - fields - decision_fields - {"limits"}:
+                        raise ValueError("Exact candidate inputs required")
+                    pilot.refresh()
+                    proposal = pilot.workspace_payload(session)["portfolios"].get(body["horizon"])
+                    if not proposal or proposal["resilience"]["result_id"] != body["result_id"]:
+                        self.json({"error": "Portfolio evidence changed. Refresh Home and try again."}, 409)
+                        return
+                    result = solve(proposal, body["capital"], body["cash"], body["loss"], body["cost_bps"],
+                                   body.get("limits"))
+                    if reviewing:
+                        from review_workflow import record_decision
+                        from strategy_integrity import fingerprint
+
+                        if result.get("candidate_id") != body["candidate_id"] or result["status"] != "FEASIBLE":
+                            self.json({"error": "Candidate evidence changed. Calculate it again before recording a decision."}, 409)
+                            return
+                        target = dict(recommendation_id="resilience:"+result["candidate_id"],
+                                      mandate={"model": proposal["mandate"], "inputs": {
+                                          k: body[k] for k in sorted(fields | {"limits"}) if k in body}},
+                                      as_of=proposal["context"]["price_as_of"],
+                                      release={"release_id": proposal["context"]["revision"]},
+                                      allocation=result["weights"],
+                                      resilience_evidence={"candidate": result, "stress": proposal["resilience"]})
+                        result = record_decision(pilot.state/"reviews"/session["user_id"], target,
+                                                 reviewer=session["user_id"], decision=body["decision"],
+                                                 rationale=body["rationale"], expected_revision=fingerprint(target))
+                    self.json(result)
                     return
                 if self.path == '/api/review':
                     if session['role'] != 'tester':

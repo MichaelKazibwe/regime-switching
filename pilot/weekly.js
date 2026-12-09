@@ -1,9 +1,31 @@
 const weeklyPct=(value,digits=1)=>Number.isFinite(value)?`${(value*100).toFixed(digits)}%`:'Unavailable';
-let weeklyResearch=null,weeklyLoading=false,weeklyFetchedAt=0,weeklyRefreshError=null;
+let weeklyResearch=null,weeklyRequest=null,weeklyFetchedAt=0,weeklyRefreshError=null,reviewQueueRevision=null;
 const weeklyOriginalIdentity=renderPortfolioIdentity;renderPortfolioIdentity=function(name){if(name!=='weekly'){weeklyOriginalIdentity(name);return;}const node=$('portfolio-identity');node.replaceChildren(el('strong','Weekly portfolio candidates · review required'),el('span','Separate research candidates. No client approval or trading authority.'));};
-async function renderWeeklyResearch(){
-  if((!weeklyResearch||Date.now()-weeklyFetchedAt>60000)&&!weeklyLoading){weeklyLoading=true;try{const response=await fetch('/api/weekly',{signal:AbortSignal.timeout(15000)});if(!response.ok)throw Error('Weekly evidence unavailable');weeklyResearch=await response.json();weeklyFetchedAt=Date.now();weeklyRefreshError=null;}catch(_){weeklyRefreshError='Refresh failed · retained published snapshot';text('weekly-status','Verified weekly research is unavailable. The operator must complete the weekly data job.');}finally{weeklyLoading=false;}}
+async function renderWeeklyResearch(force=false){
+  if (force === true || !weeklyResearch || Date.now()-weeklyFetchedAt > 60000) {
+    $('weekly-review-submit').disabled = true;
+    $('weekly-pdf').disabled = true;
+    weeklyRequest ??= (async () => {
+      try {
+        const response = await fetch('/api/weekly', {signal: AbortSignal.timeout(15000)});
+        if (!response.ok) throw Error('Weekly evidence unavailable');
+        weeklyResearch = await response.json();
+        weeklyFetchedAt = Date.now();
+        weeklyRefreshError = null;
+      } catch (_) {
+        weeklyRefreshError = 'Refresh failed · retained published snapshot';
+        text('weekly-status', 'Verified weekly research is unavailable. The operator must complete the weekly data job.');
+      } finally {
+        weeklyRequest = null;
+      }
+    })();
+    await weeklyRequest;
+  }
   if(!weeklyResearch)return;
+  const mismatchedReview=reviewQueueRevision && (weeklyRefreshError || weeklyResearch.research_id!==reviewQueueRevision);
+  $('weekly-review-submit').disabled=pilotSession.role!=='tester'||Boolean(mismatchedReview);
+  $('weekly-pdf').disabled=Boolean(mismatchedReview);
+  if(mismatchedReview)text('weekly-review-status','The proposal could not be matched to the review queue. Return to Home and refresh.');
   const research=weeklyResearch,candidate=research.candidates[$('weekly-horizon').value],amount=Number($('weekly-capital').value);
   if(!Number.isFinite(amount)||amount<100||amount>100000000){text('weekly-status','Enter an illustration amount between USD 100 and 100,000,000.');return;}
   text('weekly-status',`${weeklyRefreshError?weeklyRefreshError+' · ':''}${research.stale?'STALE · ':''}Week closed ${research.market_session} · ${research.weekly_observations} weekly observations · Review required · No orders`);
@@ -18,10 +40,10 @@ async function renderWeeklyResearch(){
   const method=$('weekly-method');method.replaceChildren(el('p',research.methodology));for(const warning of research.limitations)method.append(el('p',warning,'small muted'));method.append(el('p',`Research ID ${research.research_id}`,'small muted'));
 }
 $('weekly-horizon').addEventListener('change',renderWeeklyResearch);$('weekly-capital').addEventListener('input',renderWeeklyResearch);
-$('weekly-pdf').addEventListener('click',async()=>{try{const response=await fetch('/api/weekly/pdf');if(!response.ok)throw Error();const url=URL.createObjectURL(await response.blob()),a=el('a');a.href=url;a.download='weekly-portfolio-research.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(_){text('weekly-status','Verified PDF unavailable. Retry after the weekly job completes.');}});
+$('weekly-pdf').addEventListener('click',async()=>{if(!weeklyResearch)return;try{const response=await fetch('/api/weekly/pdf/'+weeklyResearch.research_id);if(!response.ok)throw Error();const url=URL.createObjectURL(await response.blob()),a=el('a');a.href=url;a.download='weekly-portfolio-research.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(_){text('weekly-status','Verified PDF unavailable. Retry after the weekly job completes.');}});
 $('weekly-json').addEventListener('click',()=>{if(!weeklyResearch)return;const url=URL.createObjectURL(new Blob([JSON.stringify(weeklyResearch,null,2)],{type:'application/json'})),a=el('a');a.href=url;a.download='weekly-portfolio-research.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 
-$('weekly-review-submit').addEventListener('click',async()=>{if(!weeklyResearch)return;try{const response=await fetch('/api/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({research_id:weeklyResearch.research_id,horizon:$('weekly-horizon').value,decision:$('weekly-review-decision').value,rationale:$('weekly-review-rationale').value,expected_revision:weeklyResearch.review_revisions[$('weekly-horizon').value]})});const result=await response.json();if(!response.ok)throw Error(result.error||'Review unavailable');text('weekly-review-status',`Recorded ${human(result.decision)} · review ${result.review_id.slice(0,12)} · execution disabled`);document.dispatchEvent(new CustomEvent('regime:review-recorded'));}catch(error){text('weekly-review-status',error.message||'Review unavailable; refresh the candidate before retrying.');}});
+$('weekly-review-submit').addEventListener('click',async()=>{if(!weeklyResearch||(reviewQueueRevision&&(weeklyRefreshError||weeklyResearch.research_id!==reviewQueueRevision)))return;try{const response=await fetch('/api/review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({research_id:weeklyResearch.research_id,horizon:$('weekly-horizon').value,decision:$('weekly-review-decision').value,rationale:$('weekly-review-rationale').value,expected_revision:weeklyResearch.review_revisions[$('weekly-horizon').value]})});const result=await response.json();if(!response.ok)throw Error(result.error||'Review unavailable');text('weekly-review-status',`Recorded ${human(result.decision)} · review ${result.review_id.slice(0,12)} · execution disabled`);document.dispatchEvent(new CustomEvent('regime:review-recorded'));}catch(error){text('weekly-review-status',error.message||'Review unavailable; refresh the candidate before retrying.');}});
 if(typeof pilotSession!=='undefined'&&pilotSession.role!=='tester'){$('weekly-review-submit').disabled=true;$('weekly-review-rationale').disabled=true;$('weekly-review-decision').disabled=true;}
 
 setInterval(()=>{if(!document.hidden&&location.hash==='#weekly')renderWeeklyResearch();},60000);

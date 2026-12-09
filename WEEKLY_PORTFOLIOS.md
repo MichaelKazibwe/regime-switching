@@ -43,3 +43,19 @@ Before adopting a candidate, review product access, jurisdiction, tax, liquidity
 ## Validation
 
 Numerical tests cover concentration and cash constraints, holiday and early-close eligibility, no forward-filling, deterministic projections, exact self-financing entry cost, traversal rejection, complete source manifests and tampered identities. HTTP tests cover authentication and unavailable/tampered evidence. Browser acceptance checks all horizons against saved JSON, amount scaling, desktop/mobile layouts and actual PDF downloads, in addition to the existing dashboard checks. PDF pages are rendered and visually inspected.
+
+## Regime signal and mandate checks
+
+Open **Proposal analysis → Regime signal experiment** to run the fixed USD policy, its volatility-controlled version, and the same risk control with a preset regime overlay. The matched historical replay uses sealed adjusted closes and as-known regime features. The three protocols use 26- or 52-week volatility windows, one- or two-week execution delays, and the same nine combinations of timing and cost assumptions. A missing regime signal leaves the overlay at the risk-controlled allocation.
+
+The cost cases include an execution surcharge and a cash-yield sensitivity. Account tax and FX conversion costs require account-specific evidence. The proposal view reports documented economic exposures, the uncovered share, and issuer overlap and duration where reviewed, revision-matched holdings and duration records exist. A standalone FX shock requires reconciled currency weights across all risky capital.
+
+The mandate stability check refits each candidate using 52- and 78-week estimation windows under its existing research constraints. The comparison reports how much capital and which weights would change. Each refit remains research evidence.
+
+After daily and weekly publication, the pipeline registers one fixed four-week forward decision per completed weekly close and scores mature registrations with sealed adjusted closes. It preserves the original issue if the same weekly publication is regenerated. The registry is stored under `var/portfolio-prospective-experiments`. The operator can inspect or score an individual issue with:
+
+```sh
+python portfolio_prospective_experiment.py --snapshot PATH_TO_PORTABLE_SNAPSHOT --score PATH_TO_REGISTRATION_JSON
+```
+
+The retrospective experiment evaluates a fixed research protocol on reused historical observations. Independent validation and genuinely matured forward results remain separate review requirements.

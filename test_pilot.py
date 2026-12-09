@@ -180,8 +180,12 @@ def test_macro_monitor_requires_auth_and_source_bound_inputs(service):
     _, request = service
     assert request("/api/macro-alpha")[0] == 401
     assert request("/api/macro-monitor")[0] == 401
+    assert request("/api/resilience-outlook")[0] == 401
     cookie, _ = sign_in(request, "viewer@example.test")
     assert request("/api/macro-monitor", cookie=cookie)[0] == 503
+    status, _, outlook = request("/api/resilience-outlook", cookie=cookie)
+    assert status == 200
+    assert json.loads(outlook)["current_probability"] is None
 
 
 def test_http_origin_cookie_csrf_and_logout(service):

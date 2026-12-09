@@ -33,7 +33,7 @@ jobs:
         run: |
           python -m ruff check .
           node --check pilot/login.js
-          node --check pilot/bootstrap.js
+          python -c 'from pilot_server import shell; print(shell().decode().rsplit("<script>", 1)[1].split("</script>", 1)[0])' | node --check
           node --check pilot/home.js
           node --check pilot/workspace-views.js
           node --check pilot/benchmark.js

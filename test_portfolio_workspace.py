@@ -104,3 +104,31 @@ def test_holdings_evidence_rejects_changed_sources_future_reviews_and_implicit_l
     source.write_text('modified source')
     with pytest.raises(ValueError,match='checksum'):
         reviewed_evidence(tmp_path,cutoff)
+
+
+def test_policy_comparison_binds_revision_and_stresses_both_portfolios():
+    from portfolio_policy_comparison import comparison
+
+    replay = dict(weeks=52, timing="following weekly close", total_return=.05, max_drawdown=-.1,
+                  annualized_volatility=.12, risky_dollars_traded_per_initial_dollar=1.5)
+    proposal = dict(
+        context=dict(revision="release", context_id="context", price_as_of="2026-11-20", currency="USD"),
+        review_revision="review", weights={"SPY": .40, "IEF": .40, "USD_CASH": .20},
+        allocations=[dict(symbol=s, weight=w, bucket=b) for s,w,b in (
+            ("SPY", .40, "equity"), ("IEF", .40, "government"), ("USD_CASH", .20, "cash"),
+        )],
+        replay=replay, exposure_evidence={"status": "NOT_SUPPLIED"},
+    )
+    result = comparison(proposal, replay)
+    assert result["review_revision"] == "review"
+    assert result["replay"]["weeks"] == 52
+    before, _, _, high = result["cost_cases"]
+    assert before["scenarios"][0]["proposal_net"] == pytest.approx(-.10)
+    assert before["scenarios"][0]["policy_net"] == pytest.approx(-.16)
+    assert high["entry_cost"] > 0
+    assert high["scenarios"][0]["proposal_net"] < before["scenarios"][0]["proposal_net"]
+    assert high["scenarios"][0]["policy_net"] == before["scenarios"][0]["policy_net"]
+    proposal["allocations"][0].pop("bucket")
+    unavailable = comparison(proposal, {**replay, "weeks": 51})
+    assert unavailable["replay"] is None
+    assert unavailable["cost_cases"] == []
