@@ -1,6 +1,7 @@
 """Prospective weekly-portfolio interval coverage, anchored after genuine issuance."""
 
 from datetime import datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -68,6 +69,12 @@ def issue(research, root, *, now=None):
     return records
 
 
+@lru_cache(maxsize=128)
+def weekly_closes(start, end):
+    sessions = mcal.get_calendar("NYSE").schedule(start, end)
+    return sessions.groupby(sessions.index.to_period("W-FRI")).tail(1)
+
+
 def realized(record, prices, *, as_of):
     stamp = pd.Timestamp(as_of)
     if stamp.tzinfo is None:
@@ -81,10 +88,9 @@ def realized(record, prices, *, as_of):
         return dict(status="UNSCORABLE_MISSING_HOLDINGS")
     selected = prices[held]
     # A partial current week must never be mistaken for a completed outcome.
-    schedule = mcal.get_calendar("NYSE").schedule(
+    expected = weekly_closes(
         record["first_execution_close"], (stamp + pd.Timedelta(days=7)).date()
     )
-    expected = schedule.groupby(schedule.index.to_period("W-FRI")).tail(1)
     complete = expected.loc[expected.market_close <= stamp]
     last = selected.reindex(complete.index)
     h = record["horizon_weeks"]

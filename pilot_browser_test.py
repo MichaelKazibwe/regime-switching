@@ -195,6 +195,10 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                 page.locator('#resilience-cash').fill('0')
                 page.locator('#resilience-calculate').click()
                 expect(page.locator('#resilience-decision')).to_contain_text('Current weights meet both limits')
+                summary = page.locator('#resilience-decision-summary')
+                expect(summary).to_contain_text('Starting capital')
+                expect(summary).to_contain_text('Post-cost portfolio value')
+                expect(summary).to_contain_text('Worst named stress')
                 page.locator('#resilience-audience').select_option('analyst')
                 expect(page.locator('#resilience-attribution li')).to_have_count(len(next(iter(aggregate['resilience']['shocks'].values()))))
                 page.locator('#resilience-audience').select_option('government')
@@ -333,7 +337,7 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
                 page.screenshot(path=str(root / f'{name}-macro-mobile.png'), full_page=True)
                 page.set_viewport_size(dict(width=1440, height=1000))
-                navigate('benchmark')
+            navigate('benchmark')
             expect(page.locator("#benchmark-note")).to_contain_text("Research reference", timeout=90000)
             expect(page.locator("#portfolio-identity")).to_contain_text("Cycle-diversified")
             expect(page.locator("#benchmark-weights tr")).to_have_count(len(page.request.get(origin + "/api/benchmark").json()["latest"]["weights"]) + 1)
@@ -436,12 +440,26 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
             page.screenshot(path=str(root / f"{name}-benchmark-mobile.png"), full_page=True)
             navigate("macro")
             expect(page.locator("#lab-strategy")).to_be_visible()
+            busy_requests = []
+            def busy_once(route):
+                busy_requests.append(route.request.post_data_json)
+                route.fulfill(status=409, json={"error": "A calculation is active; retry shortly"})
+            page.route("**/api/reallocate", busy_once, times=1)
             for i in range(4):
                 page.locator(f"#lab-prob-{i}").fill("25")
+            expect(page.locator("#lab-retry")).to_be_visible()
+            expect(page.locator("#lab-pdf")).to_be_disabled()
+            with page.expect_request(lambda request: request.url.endswith('/api/reallocate')) as retry:
+                page.locator("#lab-retry").click()
+            assert retry.value.post_data_json == busy_requests[0]
+            expect(page.locator("#lab-retry")).to_be_hidden()
             try:
                 expect(page.locator("#lab-preset")).to_have_value("custom", timeout=90000)
             except AssertionError as error:
                 raise AssertionError(page.locator('#lab-status').inner_text()) from error
+            page.route("**/api/scenario-pdf", busy_once, times=1)
+            page.locator("#lab-pdf").click()
+            expect(page.locator("#lab-status")).to_contain_text("report service is busy")
             with page.expect_download() as event:
                 with page.expect_response(lambda response: response.url.endswith('/api/scenario-pdf')) as pdf_response:
                     page.locator("#lab-pdf").click()
@@ -467,7 +485,7 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
             assert len(benchmark_requests) == 1
             evidence[name] = dict(sections=visited, viewport_desktop=[1440, 1000], viewport_mobile=[390, 844],
                                   benchmark_scenarios=len(report["scenarios"]), page_errors=errors,
-                                  logout_revoked=True, viewer_controls_disabled=True,
+                                  logout_revoked=True, viewer_controls_disabled=True, scenario_busy_retry=True,
                                   scenario_metric_cases=len(report['scenarios']),
                                   grouped_navigation=True, command_search=True,
                                   fixed_reference_preserved=True, illustration_scaling=True,

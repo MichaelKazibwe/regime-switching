@@ -4,7 +4,7 @@ const data=typeof pilotResearchPayload==='undefined'
   : pilotResearchPayload;
 const $=id=>document.getElementById(id);
 const state={index:0,capital:0,window:0,sort:'weight',descending:true,asset:null,hover:0};
-const labState={strategy:'economic_balance',preset:'latest_model',result:null,request:0,timer:null};
+const labState={strategy:'economic_balance',preset:'latest_model',result:null,request:0,timer:null,downloadPending:false};
 const palette=['#177b68','#7da68e','#a5b8c6','#b99857','#8a809b','#b77c63','#b8c0bb','#566e7d'];
 const groups={equity:'Equities',government:'Government bonds',inflation:'Inflation-linked bonds',credit:'Corporate credit',real_assets:'Real assets',alternative:'Managed futures',composite:'Composite benchmark',cash:'Uninvested cash'};
 const titles={observations:'Live observation monitor',dynamic:'Dynamic portfolio',engines:'Institutional-method return engines',growth:'Growth & Resilience',news:'Market & policy news',overview:'Portfolio overview',portfolio:'Your investment universe',scenarios:'Scenario explorer',risk:'Risk & readiness',assumptions:'Plan details',macro:'Macro intelligence',performance:'Performance & macro',training:'Trained strategies'};
@@ -118,17 +118,77 @@ function renderTraining(){const t=data.training;$('training-rows').replaceChildr
  [...t.strategies,...t.benchmarks].forEach(r=>{const tr=el('tr');tr.append(el('td',human(r.name)),el('td',pct(r.metrics.total_return)),el('td',pct(r.metrics.volatility)),el('td',pct(r.metrics.max_drawdown)),el('td',pct(r.metrics.mean_cash)),el('td',r.rejections??'Reference'));$('training-rows').append(tr);});const select=$('trained-strategy'),previous=select.value;select.replaceChildren();t.strategies.forEach(r=>{const o=el('option',human(r.name));o.value=r.name;select.append(o);});if([...select.options].some(o=>o.value===previous))select.value=previous;drawTraining();t.limitations.forEach(note=>$('training-limitations').append(el('li',note)));}
 function drawTraining(){const r=data.training?.strategies.find(s=>s.name===$('trained-strategy').value);if(!r)return;seriesChart('training-equity',r.history.map(p=>p[1]),r.history.map(p=>p[0]),'#177b68',v=>`${v.toFixed(3)}×`);seriesChart('training-drawdown',r.history.map(p=>p[2]),r.history.map(p=>p[0]),'#b77c63');text('training-candidate',`Latest target status: ${human(r.candidate.status)}. Carried evaluation-account drawdown ${pct(r.candidate.drawdown)}; cash lock ${r.candidate.cash_locked?'active':'inactive'}. Latest refit is a different model from the frozen evaluation model.`);}
 function labToken(){return document.querySelector('meta[name="strategy-api-token"]')?.content;}
-function renderAllocationLab(){labState.request++;clearTimeout(labState.timer);const lab=data.allocation_lab;if(!lab){text('lab-source','No current strategy allocation bundle attached.');text('lab-status','Supply a completed training/capture bundle to calculate allocations.');$('lab-pdf').disabled=true;return;}text('lab-source',`Observed markets through ${lab.market_session}. Hypothetical evaluation accounts; current client portfolio and mandates are unchanged. Forecast tilts retain the configured 20% cap.`);const strategy=$('lab-strategy'),preset=$('lab-preset');strategy.replaceChildren();preset.replaceChildren();Object.keys(lab.results).forEach(name=>{const o=el('option',human(name));o.value=name;strategy.append(o);});lab.presets.forEach(p=>{const o=el('option',p.label);o.value=p.id;preset.append(o);});strategy.value=labState.strategy;preset.value=labState.preset;if(!strategy.value)strategy.value=Object.keys(lab.results)[0];if(!preset.value)preset.value=lab.presets[0].id;labState.strategy=strategy.value;labState.preset=preset.value;const p=lab.presets.find(p=>p.id===labState.preset);$('lab-probabilities').replaceChildren();lab.regimes.forEach((r,i)=>{const field=el('div',undefined,'field'),label=el('label',cleanLabel(r));label.htmlFor=`lab-prob-${i}`;const input=el('input');input.id=`lab-prob-${i}`;input.type='number';input.min='0';input.max='100';input.step='.1';input.value=(p.weights[r]*100).toFixed(2);input.disabled=!labToken();input.addEventListener('input',queueLabCalculation);field.append(label,input,el('small','Scenario weight · normalized to 100%'));$('lab-probabilities').append(field);});$('lab-quarters').disabled=!labToken();text('lab-service-note',labToken()?'Local computation service connected. Supplied weights automatically recalculate constrained candidate weights and scenarios; no order or client-state updates.':'Snapshot mode: supplied forecast presets automatically switch to their computed allocations and simulations. Custom forecast inputs require the local strategy service.');labState.result=lab.results[labState.strategy][labState.preset];drawLabResult();}
+function renderAllocationLab(){labState.request++;clearTimeout(labState.timer);$('lab-retry').hidden=true;const lab=data.allocation_lab;if(!lab){text('lab-source','No current strategy allocation bundle attached.');text('lab-status','Supply a completed training/capture bundle to calculate allocations.');$('lab-pdf').disabled=true;return;}text('lab-source',`Observed markets through ${lab.market_session}. Hypothetical evaluation accounts; current client portfolio and mandates are unchanged. Forecast tilts retain the configured 20% cap.`);const strategy=$('lab-strategy'),preset=$('lab-preset');strategy.replaceChildren();preset.replaceChildren();Object.keys(lab.results).forEach(name=>{const o=el('option',human(name));o.value=name;strategy.append(o);});lab.presets.forEach(p=>{const o=el('option',p.label);o.value=p.id;preset.append(o);});strategy.value=labState.strategy;preset.value=labState.preset;if(!strategy.value)strategy.value=Object.keys(lab.results)[0];if(!preset.value)preset.value=lab.presets[0].id;labState.strategy=strategy.value;labState.preset=preset.value;const p=lab.presets.find(p=>p.id===labState.preset);$('lab-probabilities').replaceChildren();lab.regimes.forEach((r,i)=>{const field=el('div',undefined,'field'),label=el('label',cleanLabel(r));label.htmlFor=`lab-prob-${i}`;const input=el('input');input.id=`lab-prob-${i}`;input.type='number';input.min='0';input.max='100';input.step='.1';input.value=(p.weights[r]*100).toFixed(2);input.disabled=!labToken();input.addEventListener('input',queueLabCalculation);field.append(label,input,el('small','Scenario weight · normalized to 100%'));$('lab-probabilities').append(field);});$('lab-quarters').disabled=!labToken();text('lab-service-note',labToken()?'Local computation service connected. Supplied weights automatically recalculate constrained candidate weights and scenarios; no order or client-state updates.':'Snapshot mode: supplied forecast presets automatically switch to their computed allocations and simulations. Custom forecast inputs require the local strategy service.');labState.result=lab.results[labState.strategy][labState.preset];drawLabResult();}
 function drawLabResult(){if(document.querySelector('[data-view].active')?.dataset.view==='macro')renderPortfolioIdentity('macro');const r=labState.result;$('lab-risk-summary').replaceChildren();$('lab-weights').replaceChildren();$('lab-risk-budgets').replaceChildren();$('lab-simulation-metrics').replaceChildren();$('lab-assumptions').replaceChildren();if(!r||!r.weights){text('lab-status',r?.reason||'Allocation is unavailable or blocked.');$('lab-pdf').disabled=true;blankChart('lab-risk-chart','No feasible allocation.');blankChart('lab-scenario-chart','No scenario distribution.');return;}$('lab-pdf').disabled=false;text('lab-status',`${human(r.strategy)} · ${r.mode==='latest_model'?'Validation-gated forecast':'Hypothetical supplied macro scenario'} · reconciled capital and risk · no investor promotion.`);[['Forecast annual volatility',pct(r.forecast_annual_volatility)],['Uninvested cash',pct(r.cash)],['Current account drawdown',pct(r.account.drawdown)],['Risk-budget residual',Number(r.risk_budget_error).toExponential(2)]].forEach(([label,value])=>{const card=el('div',undefined,'indicator-card');card.append(el('span',label,'small muted'),el('strong',value));$('lab-risk-summary').append(card);});
  [...data.catalogue.map(i=>i.symbol),'USD_CASH'].forEach(symbol=>{const w=symbol==='USD_CASH'?r.cash:r.weights[symbol]||0,tr=el('tr'),role=r.roles[symbol]||'No role supplied',status=symbol==='USD_CASH'?'Liquidity':w>1e-8?'Allocated in this candidate':symbol==='ALLW'?'Benchmark only':'Not allocated in this fixed strategy';tr.append(el('td',symbol),el('td',`${role} ${status}.`),el('td',pct(w,2)),el('td',pct(r.risk_contributions[symbol],2)));$('lab-weights').append(tr);});
  barsChart('lab-risk-chart',Object.entries(r.risk_contributions).filter(([,v])=>Number.isFinite(v)&&Math.abs(v)>1e-6).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,12));['Equities','Nominal bonds','Inflation-linked bonds','Gold','Commodities'].forEach((name,i)=>pair($('lab-risk-budgets'),`${name} · requested / feasible sleeve risk`,`${pct(r.requested_risk_budgets?.[i])} / ${pct(r.feasible_risk_budgets?.[i])}`));
  const s=r.simulation;if(s?.status==='CONDITIONAL_RESEARCH_SCENARIOS'){[['Median horizon return',s.median_return],['5th-percentile return',s.p05_return],['95th-percentile drawdown',s.p95_max_drawdown],['Terminal loss frequency',s.terminal_loss_frequency],['Median annualized volatility',s.median_annualized_volatility],['Horizon expected shortfall · 95%',s.horizon_es95_loss]].forEach(([label,v])=>{const card=el('div',undefined,'indicator-card');card.append(el('span',label,'small muted'),el('strong',pct(v)));$('lab-simulation-metrics').append(card);});const median=[1,...s.fan[1]],lo=[1,...s.fan[0]],hi=[1,...s.fan[2]],labels=median.map((_,i)=>`${(i/63).toFixed(1)}q`);seriesChart('lab-scenario-chart',median,labels,'#177b68',v=>`${v.toFixed(2)}×`,[lo,hi]);text('lab-simulation-note',`${s.paths} conditional paths · ${s.quarters} quarters · horizon VaR 95% ${pct(s.horizon_var95_loss)} · scenario frequency of >5% drawdown ${pct(s.five_percent_drawdown_exceedance)}. These are conditional research estimates, not calibrated probabilities.`);s.assumptions.forEach(note=>$('lab-assumptions').append(el('li',note)));}else{blankChart('lab-scenario-chart','Insufficient regime-specific history.');text('lab-simulation-note',`Simulation blocked: ${human(s?.status)}. No source distribution has been invented.`);}
  $('lab-assumptions').append(el('li','Capital weights and signed Euler variance shares have different meanings. Cash has no stochastic variance under the explicit zero-yield assumption. No future-price or return guarantee.'));
  const offline=data.allocation_lab.pdf_links?.[`${labState.strategy}:${labState.preset}`];$('lab-pdf').textContent=labToken()||offline?'Download selected strategy PDF':'Print selected scenario / save as PDF';}
-function queueLabCalculation(){if(!labToken())return;++labState.request;$('lab-pdf').disabled=true;clearTimeout(labState.timer);text('lab-status','Recalculating constrained weights and conditional scenarios…');labState.timer=setTimeout(calculateLab,700);}
+function queueLabCalculation(){if(!labToken())return;++labState.request;$('lab-retry').hidden=true;$('lab-pdf').disabled=true;clearTimeout(labState.timer);text('lab-status','Recalculating constrained weights and conditional scenarios…');labState.timer=setTimeout(calculateLab,700);}
 function parseScenarioPercentages(values){if(values.some(v=>String(v).trim()===''||!Number.isFinite(Number(v))||Number(v)<0||Number(v)>100))throw new Error('Enter each forecast weight between 0 and 100; blank values are not zero.');const total=values.reduce((sum,v)=>sum+Number(v),0);if(total<=0)throw new Error('Forecast weights need a positive total.');return values.map(v=>Number(v)/total);}
-async function calculateLab(){let normalized;try{normalized=parseScenarioPercentages(data.allocation_lab.regimes.map((_,i)=>$(`lab-prob-${i}`).value));}catch(error){text('lab-status',error.message+' Previous result remains a dated snapshot.');$('lab-pdf').disabled=true;return;}const forecast_weights=Object.fromEntries(data.allocation_lab.regimes.map((r,i)=>[r,normalized[i]]));const request=++labState.request;try{const response=await fetch('/api/reallocate',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${labToken()}`},body:JSON.stringify({strategy:labState.strategy,forecast_weights,quarters:Number($('lab-quarters').value),mode:'user_scenario'})});const result=await response.json();if(!response.ok)throw new Error(result.error||'Calculation blocked');if(request!==labState.request)return;labState.result=result;const select=$('lab-preset');let custom=[...select.options].find(o=>o.value==='custom');if(!custom){custom=el('option','Custom supplied forecast');custom.value='custom';custom.disabled=true;select.append(custom);}select.value='custom';drawLabResult();}catch(error){if(request===labState.request)text('lab-status',`Calculation blocked: ${error.message}. Previous result remains a dated snapshot.`);}}
-async function downloadLabPdf(){const token=labToken(),r=labState.result;if(!r)return;if(token){try{const response=await fetch('/api/scenario-pdf',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},body:JSON.stringify({result_id:r.result_id})});if(!response.ok)throw new Error('Report unavailable; recalculate this scenario first.');const blob=await response.blob(),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='macro-driven-strategy-report.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}catch(error){text('lab-status',error.message);}return;}const link=data.allocation_lab.pdf_links?.[`${labState.strategy}:${labState.preset}`];if(link){const a=el('a');a.href=link;a.download='macro-driven-strategy-report.pdf';a.click();}else window.print();}
+async function calculateLab(){
+ $('lab-retry').hidden=true;
+ $('lab-pdf').disabled=true;
+ let normalized;
+ try{normalized=parseScenarioPercentages(data.allocation_lab.regimes.map((_,i)=>$(`lab-prob-${i}`).value));}
+ catch(error){text('lab-status',error.message+' Previous result remains a dated snapshot.');return;}
+ const forecast_weights=Object.fromEntries(data.allocation_lab.regimes.map((r,i)=>[r,normalized[i]]));
+ const request=++labState.request;
+ text('lab-status','Recalculating constrained weights and conditional scenarios…');
+ try{
+  const response=await fetch('/api/reallocate',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${labToken()}`},body:JSON.stringify({strategy:labState.strategy,forecast_weights,quarters:Number($('lab-quarters').value),mode:'user_scenario'}),signal:AbortSignal.timeout(30000)});
+  if(request!==labState.request)return;
+  if(response.status===409||response.status===503){
+   text('lab-status','The calculation service is busy. Retry with your current inputs. The previous result remains a dated snapshot.');
+   $('lab-retry').hidden=false;
+   return;
+  }
+  const result=await response.json();
+  if(request!==labState.request)return;
+  if(!response.ok)throw new Error(result.error||'Calculation unavailable');
+  labState.result=result;
+  const select=$('lab-preset');
+  let custom=[...select.options].find(o=>o.value==='custom');
+  if(!custom){custom=el('option','Custom supplied forecast');custom.value='custom';custom.disabled=true;select.append(custom);}
+  select.value='custom';
+  drawLabResult();
+ }catch(error){
+  if(request!==labState.request)return;
+  text('lab-status',`Calculation unavailable. ${error.message}. The previous result remains a dated snapshot.`);
+ }
+}
+async function downloadLabPdf(){
+ const token=labToken(),r=labState.result;
+ if(!r||$('lab-pdf').disabled||labState.downloadPending)return;
+ if(token){
+  const revision=labState.request;
+  labState.downloadPending=true;
+  $('lab-pdf').disabled=true;
+  try{
+   const response=await fetch('/api/scenario-pdf',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${token}`},body:JSON.stringify({result_id:r.result_id}),signal:AbortSignal.timeout(30000)});
+   if(revision!==labState.request)return;
+   if(response.status===409||response.status===503){text('lab-status','The report service is busy. Select Download again to retry this scenario.');return;}
+   if(!response.ok)throw new Error(response.status===400?'This scenario report is unavailable. Recalculate to create a current report.':'Could not download the report. Try again.');
+   const blob=await response.blob();
+   if(revision!==labState.request)return;
+   const url=URL.createObjectURL(blob),a=el('a');
+   a.href=url;
+   a.download='macro-driven-strategy-report.pdf';
+   a.click();
+   setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }catch(error){if(revision===labState.request)text('lab-status',error.message);}
+  finally{
+   labState.downloadPending=false;
+   if(revision===labState.request)$('lab-pdf').disabled=false;
+  }
+  return;
+ }
+ const link=data.allocation_lab.pdf_links?.[`${labState.strategy}:${labState.preset}`];
+ if(link){const a=el('a');a.href=link;a.download='macro-driven-strategy-report.pdf';a.click();}
+ else window.print();
+}
+$('lab-retry').addEventListener('click',calculateLab);
 $('trained-strategy').addEventListener('change',()=>{drawTraining();renderPortfolioIdentity('training');});$('lab-strategy').addEventListener('change',()=>{labState.strategy=$('lab-strategy').value;renderPortfolioIdentity('macro');renderAllocationLab();});$('lab-preset').addEventListener('change',()=>{labState.preset=$('lab-preset').value;renderAllocationLab();});$('lab-quarters').addEventListener('change',queueLabCalculation);$('lab-pdf').addEventListener('click',downloadLabPdf);
 
 

@@ -853,6 +853,25 @@ const decisionWorkspace=(()=>{
     }
     if (invalidFirmLimits()) message = 'Enter percentages between 0 and 100 for mandate limits.';
     text('resilience-decision',message);
+    const summary = $('resilience-decision-summary');
+    summary.hidden = !candidate.weights;
+    summary.replaceChildren();
+    if (candidate.weights) {
+      const worst = Math.min(...candidate.returns);
+      const worstStress = data.scenarios[candidate.returns.indexOf(worst)].name;
+      const metrics = [
+        ['Starting capital', usd.format(capital)],
+        ['Cash required', usd.format(cash)],
+        ['Post-cost portfolio value', usd.format(capital - candidate.cost_dollars)],
+        ['Post-cost cash', usd.format(candidate.cash_dollars)],
+        ['Worst named stress · ' + worstStress, pct(worst,2) + ' · ' + usd.format(capital*worst)],
+      ];
+      for (const [label,value] of metrics) {
+        const row = el('div');
+        row.append(el('dt',label),el('dd',value));
+        summary.append(row);
+      }
+    }
     const rows = $('resilience-scenarios');
     rows.replaceChildren();
     for (const [index,scenario] of data.scenarios.entries()) {

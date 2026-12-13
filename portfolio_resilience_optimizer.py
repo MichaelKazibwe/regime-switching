@@ -69,7 +69,10 @@ def solve(proposal, capital, cash_required, loss_budget, cost_bps, limits_overri
         if "max_position" in overrides:
             limit(basis(j)-overrides["max_position"]*nav,0.,row["symbol"]+" entered position cap")
     stress_rows = []
-    for name,shock in data["shocks"].items():
+    # The scenario table preserves display order across canonical JSON round trips.
+    for scenario in data["scenarios"]:
+        name = scenario["name"]
+        shock = data["shocks"][name]
         adverse = np.r_[0.,[-shock[r["bucket"]] for r in rows],np.zeros(n)] + fee*turnover
         stress_rows.append(adverse)
         limit(adverse,loss_budget/capital,name)

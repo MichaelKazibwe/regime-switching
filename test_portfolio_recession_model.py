@@ -1,3 +1,5 @@
+import json
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -5,6 +7,7 @@ import pytest
 from portfolio_recession_model import average_tail, episode_ids, fit_predict, historical_paths
 from portfolio_resilience import resilience
 from portfolio_resilience_optimizer import solve
+from strategy_integrity import canonical
 
 
 def test_episode_labels_exclude_the_peak_and_include_trough():
@@ -46,6 +49,14 @@ def test_stress_optimizer_sells_risky_holding_selectively_and_reconciles_costs()
     assert result["weights"]["SPY"] < result["weights"]["IEF"]
     assert sum(result["weights"].values()) == pytest.approx(1)
     assert min(result["returns"]) >= -.11-1e-8
+    restored = json.loads(canonical(proposal))
+    assert solve(restored,10000,0,1100,15) == result
+    nav_fraction = 1 - result["cost_dollars"]/10000
+    for scenario, actual in zip(proposal["resilience"]["scenarios"],result["returns"],strict=True):
+        shocks = proposal["resilience"]["shocks"][scenario["name"]]
+        expected = nav_fraction * sum(result["weights"][row["symbol"]]*shocks[row["bucket"]]
+                                      for row in proposal["allocations"]) - result["cost_dollars"]/10000
+        assert actual == pytest.approx(expected)
     assert result["cost_dollars"] == pytest.approx(result["turnover"]*10000*.0015)
     assert solve(proposal,10000,10001,10000,15)["status"] == "INFEASIBLE"
     assert solve(proposal,10000,0,0,15)["minimum_loss_dollars"] > 0
