@@ -102,13 +102,21 @@ def aggregate_fit(history):
         # concentration violation inside an absolute numerical tolerance.
         weights = weights / max(float(weights.sum()), 1e-9)
         return (.35*(weights @ cov @ weights)-weights*(cov @ weights))/max(float(np.diag(cov).max()),1e-8)
-    fit = minimize(utility, np.full(len(keys)+1, 1/(len(keys)+1)), method="SLSQP",
-                   bounds=[(0., 1.)]*(len(keys)+1),
-                   constraints=[{"type":"eq", "fun":lambda x:x.sum()-1},
-                                {"type":"ineq", "fun":risk_residual}],
-                   options=dict(maxiter=300, ftol=1e-10))
-    if not fit.success or not np.isfinite(fit.x).all() or abs(fit.x.sum()-1)>1e-7:
-        raise ValueError("Adaptive aggregate strategy solve failed")
+    count = len(keys) + 1
+    constraints = [{"type":"eq", "fun":lambda x:x.sum()-1},
+                   {"type":"ineq", "fun":risk_residual}]
+    initial = np.full(count, 1/count)
+    # A nonsmooth objective can defeat SLSQP's line search even when the
+    # individual sleeves provide feasible optimization starts.
+    for seed in [initial, *np.eye(count)[:-1]]:
+        fit = minimize(utility, seed, method="SLSQP",
+                       bounds=[(0., 1.)]*count, constraints=constraints,
+                       options=dict(maxiter=300, ftol=1e-10))
+        if (fit.success and np.isfinite(fit.x).all() and abs(fit.x.sum()-1) <= 1e-7
+                and min(risk_residual(fit.x)) >= -1e-9):
+            break
+    else:
+        raise ValueError(f"Adaptive aggregate strategy solve failed: {fit.message}")
     mix = np.maximum(fit.x, 0.)
     mix /= mix.sum()
     if np.max(sleeves @ mix) < .0025:

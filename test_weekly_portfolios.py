@@ -241,6 +241,27 @@ def test_aggregate_mix_is_data_derived_and_reconciles_to_underlying_holdings():
     assert not np.allclose(list(mix.values()), list(other[3].values()))
 
 
+def test_aggregate_retries_failed_solver_without_relaxing_risk(monkeypatch):
+    from types import SimpleNamespace
+    import weekly_portfolios as module
+
+    minimize = module.minimize
+    starts = []
+
+    def fail_first_aggregate(fun, seed, **kwargs):
+        if isinstance(kwargs["constraints"], list):
+            starts.append(seed)
+            if len(starts) == 1:
+                return SimpleNamespace(success=False, message="line search")
+        return minimize(fun, seed, **kwargs)
+
+    monkeypatch.setattr(module, "minimize", fail_first_aggregate)
+    weights, cov, _, mix = module.aggregate_fit(history())
+    assert len(starts) >= 2
+    assert sum(mix.values()) == pytest.approx(1)
+    module.verify_risk_concentration(weights, cov)
+
+
 def test_variable_asset_support_and_sampling_uncertainty():
     h = history()
     a = allocate(h, POLICIES['medium'])[0]
