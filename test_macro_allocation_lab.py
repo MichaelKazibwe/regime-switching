@@ -189,4 +189,20 @@ def test_conditional_paths_preserve_existing_cash_lock_and_peak(lab):
     )
     assert r["median_return"] == pytest.approx(0)
     assert r["terminal_loss_frequency"] == 0
+    assert r["terminal_loss_path_count"] == 0
+    assert r["mean_loss_when_negative"] is None
     assert r["p95_max_drawdown"] == pytest.approx(0.041)
+
+
+def test_terminal_loss_count_and_conditional_severity_reconcile(lab):
+    lab["sample_history"].loc[:, :] = -0.001
+    weights = {s: 0.0 for s in DIVERSIFIED_ASSETS}
+    weights["SPY"] = 0.20
+    outcome = simulate_candidate(
+        lab, weights, 0.80, dict(zip(REGIMES, [0.25] * 4)),
+        lab["accounts"]["economic_balance"], quarters=1, paths=100,
+    )
+    assert outcome["terminal_loss_path_count"] == 100
+    assert outcome["terminal_loss_frequency"] == 1
+    assert outcome["mean_loss_when_negative"] == pytest.approx(-outcome["median_return"])
+    assert outcome["horizon_es95_loss"] == pytest.approx(outcome["mean_loss_when_negative"])

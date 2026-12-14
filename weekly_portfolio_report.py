@@ -5,6 +5,8 @@ from reportlab.lib import colors
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Table, TableStyle, PageBreak
 
+from tagged_pdf import TaggedCanvas, TaggedParagraph, tag_table
+
 
 def report_pdf(data, output):
     styles = getSampleStyleSheet()
@@ -12,7 +14,7 @@ def report_pdf(data, output):
     styles["BodyText"].leading = 12
     story = []
     def paragraph(text, style="BodyText"):
-        item = Paragraph(escape(str(text)), styles[style])
+        item = TaggedParagraph(escape(str(text)), styles[style])
         item.spaceAfter = 5
         story.append(item)
     def table(rows, widths):
@@ -23,7 +25,7 @@ def report_pdf(data, output):
             ("TOPPADDING", (0, 0), (-1, -1), 5),
             ("LINEBELOW", (0, 0), (-1, -1), .3, colors.HexColor("#dddde5"))]))
         t.spaceAfter = 14
-        story.append(t)
+        story.append(tag_table(t))
     def pct(value):
         return "Unavailable" if value is None else f"{value:.2%}"
     paragraph("Weekly portfolio research", "Title")
@@ -39,13 +41,21 @@ def report_pdf(data, output):
     paragraph(f"Observed sample: {data['first_week']} to {data['market_session']}; {data['weekly_observations']} weekly returns.")
     paragraph("Eligible symbols: " + ", ".join(data["eligible_symbols"]))
     paragraph("Excluded for insufficient complete history: " + (", ".join(data["excluded_insufficient_history"]) or "None"))
-    for candidate in data["candidates"].values():
+    mandate_review = {
+        "short": "Near-term funding review. Compare dated withdrawals and settlement needs with cash and a Treasury-bill ladder.",
+        "medium": "One-year funding review. Measure the shortfall versus the funding target and compare a policy with similar risk after costs.",
+        "long": "Long-term growth review. Test recovery time and joint losses in duration, real assets and equity before allocating more to shared risks.",
+        "aggregate": "Combined mandate review. Compare with fixed proportions of the same sleeves after matching cash, risk and trading costs.",
+    }
+    for horizon, candidate in data["candidates"].items():
         story.append(PageBreak())
         paragraph(candidate["policy"]["label"].replace("·", "-"), "Title")
+        paragraph(mandate_review[horizon])
         if candidate.get("strategy_mix"):
             paragraph("Data-optimized strategy proportions", "Heading2")
             table([["Horizon sleeve", "Weight"]] + [[name, pct(weight)] for name, weight in candidate["strategy_mix"].items()], [360, 140])
             paragraph(candidate["strategy_note"])
+            paragraph("Cash in the holdings table includes cash held inside each sleeve. The separate reserve row shows only the cash sleeve selected directly by the blend.")
         paragraph(f"Selected risky assets: {candidate.get('asset_count', 'See allocation table')}. Weights refresh from completed market data.")
         paragraph("Capital allocation and signed variance contributions", "Heading2")
         table([["Asset / exposure", "Weight", "Risk share", "Bucket"]] + [
@@ -64,12 +74,22 @@ def report_pdf(data, output):
                   f"{pct(replay['annualized_volatility'])}; weekly-close drawdown {pct(replay['max_drawdown'])}. {replay['timing']}. {replay['note']}.")
         baseline = candidate["baseline_60_40"]
         paragraph(f"Same-period 60% SPY / 40% IEF reference: return {pct(baseline['total_return'])}; "
-                  f"weekly-close drawdown {pct(baseline['max_drawdown'])}; same next-close fills and costs. "
+                  f"weekly-close drawdown {pct(baseline['max_drawdown'])}; same next-close fills, costs and zero cash yield. "
                   "This historical comparison does not establish future outperformance.")
+        if candidate.get("mandate_benchmarks"):
+            benchmarks = candidate["mandate_benchmarks"]
+            paragraph("Dated cash and mandate benchmarks", "Heading2")
+            paragraph(benchmarks["method"])
+            for line in benchmarks["display_lines"]:
+                paragraph(line)
         stress = candidate["historical_static_stress"]
         paragraph(f"Worst observed fixed-weight 13-week block ending {stress['end']}: {pct(stress['return_13w'])}. {stress['note']}.")
         for name, loss in candidate["declared_shocks"].items():
             paragraph(f"Declared hypothetical {name.lower()}: {pct(loss)} before fees. Shocks are assumptions, not predictions.")
+        if candidate.get("mandate_checks"):
+            paragraph("Portfolio mandate checks", "Heading2")
+            for line in candidate["mandate_checks"]["display_lines"]:
+                paragraph(line)
         paragraph("Why these holdings", "Heading2")
         for row in candidate["allocations"]:
             paragraph(f"{row['symbol']} - {row['justification']}")
@@ -132,6 +152,16 @@ def report_pdf(data, output):
         for name,reason in alpha['missing_components'].items():
             paragraph(f"Excluded {name}: {reason}")
         paragraph('Research monitoring only. Portfolio alpha activation, risk controls and execution gates are unchanged.')
+    if data.get("strategy_controls"):
+        paragraph("Strategy controls and research evidence", "Heading2")
+        for name,row in data["strategy_controls"].items():
+            paragraph(name.replace("_"," ").title(), "Heading2")
+            paragraph(f"{row['role']}. Primary control: {row['primary_control'].replace('_',' ')}. {row['rule']}")
+            if row["details"]:
+                for line in row["details"]:
+                    paragraph(line)
+            else:
+                paragraph("Source-matched challenge evidence is unavailable for this weekly snapshot.")
     paragraph("Before adopting a candidate, review holding period, liquidity needs, tax, product availability, "
               "currency exposure, overlapping underlying holdings, concentration and ability to bear loss. "
               "This report records research only; it does not record client approval.")
@@ -142,9 +172,10 @@ def report_pdf(data, output):
               "Existing scenario-specific saved-plan PDFs and cycle-lab downloadable evidence retain their separate complete records. "
               "News is dated third-party context and is not used to optimize these weekly allocations.")
     def footer(canvas, doc):
-        canvas.setFont("Helvetica", 8)
-        canvas.setFillColor(colors.HexColor("#615878"))
-        canvas.drawString(48, 27, f"Weekly research | {data['market_session']} | Review required")
-        canvas.drawRightString(548, 27, str(doc.page))
+        with canvas.artifact():
+            canvas.setFont("Helvetica", 8)
+            canvas.setFillColor(colors.HexColor("#615878"))
+            canvas.drawString(48, 27, f"Weekly research | {data['market_session']} | Review required")
+            canvas.drawRightString(548, 27, str(doc.page))
     SimpleDocTemplate(str(output), pagesize=(596, 842), rightMargin=48, leftMargin=48,
-                      topMargin=45, bottomMargin=48, title="Weekly portfolio research").build(story, onFirstPage=footer, onLaterPages=footer)
+                      topMargin=45, bottomMargin=48, title="Weekly portfolio research").build(story, onFirstPage=footer, onLaterPages=footer, canvasmaker=TaggedCanvas)

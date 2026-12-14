@@ -93,7 +93,12 @@
     </section>
     <section id="resilience-government" aria-labelledby="resilience-government-title" hidden>
       <h3 id="resilience-government-title">Cash coverage by payment date</h3>
-      <p>Enter payments and eligible maturities on or after the proposal price date. Uninvested USD cash comes from the proposal. Entered proceeds are illustrative, reduced by the entered haircut, and available only for later-dated payments in the same currency.</p>
+      <p>Enter verified opening balances, reserves, payments and eligible proceeds by currency. Use the date proceeds can settle into the account. Proceeds are credited after payments due on the same day.</p>
+      <div class="field"><label for="resilience-funding-reserve">Minimum USD reserve to keep available</label><input id="resilience-funding-reserve" type="number" min="0" max="1000000000" step="0.01" value="0"></div>
+      <div class="field"><label for="resilience-funding-delay">Stress delay in calendar days</label><input id="resilience-funding-delay" type="number" min="0" max="30" step="1" value="2"></div>
+      <div class="field"><label for="resilience-funding-extra">Unexpected USD withdrawal</label><input id="resilience-funding-extra" type="number" min="0" max="1000000000" step="0.01" value="0"></div>
+      <div class="field"><label for="resilience-funding-extra-date">Unexpected withdrawal date</label><input id="resilience-funding-extra-date" type="date"></div>
+      <button id="resilience-add-balance" class="button quiet" type="button">Add opening cash balance and reserve</button>
       <div id="resilience-payments"></div>
       <button id="resilience-add-payment" class="button quiet" type="button">Add scheduled payment</button>
       <button id="resilience-add-maturity" class="button quiet" type="button">Add eligible maturity</button>

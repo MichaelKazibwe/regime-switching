@@ -167,6 +167,7 @@ def seal_dashboard(document, payload, pdf_bindings, main_pdf=None):
                 "strategy_dashboard_server.py",
                 "macro_allocation_lab.py",
                 "macro_lab_pdf.py",
+                "tagged_pdf.py",
                 "investor_pdf.py",
                 "scheduled_strategy_validation.py",
                 "strategy_healthcheck.py",

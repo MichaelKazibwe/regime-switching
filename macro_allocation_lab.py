@@ -242,6 +242,7 @@ def simulate_candidate(
         curves[:, day] = nav
     terminal = nav - 1
     threshold = np.quantile(terminal, 0.05)
+    losing_paths = terminal[terminal < 0]
     daily = np.diff(
         np.concatenate([np.ones((paths, 1)), curves], axis=1), axis=1
     ) / np.concatenate([np.ones((paths, 1)), curves[:, :-1]], axis=1)
@@ -251,13 +252,15 @@ def simulate_candidate(
         "paths": paths,
         "seed": seed,
         "median_return": float(np.median(terminal)),
-        "p05_return": float(np.quantile(terminal, 0.05)),
+        "p05_return": float(threshold),
         "p95_return": float(np.quantile(terminal, 0.95)),
         "median_annualized_volatility": float(
             np.median(daily.std(axis=1, ddof=1) * np.sqrt(252))
         ),
         "p95_max_drawdown": float(np.quantile(-maximum, 0.95)),
-        "terminal_loss_frequency": float(np.mean(terminal < 0)),
+        "terminal_loss_frequency": len(losing_paths) / paths,
+        "terminal_loss_path_count": len(losing_paths),
+        "mean_loss_when_negative": -float(losing_paths.mean()) if len(losing_paths) else None,
         "horizon_var95_loss": max(0, -float(threshold)),
         "horizon_es95_loss": max(0, -float(terminal[terminal <= threshold].mean())),
         "five_percent_drawdown_exceedance": float(np.mean(maximum < -0.05)),

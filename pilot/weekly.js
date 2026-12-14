@@ -36,7 +36,33 @@ async function renderWeeklyResearch(force=false){
   const bars=$('weekly-bars');bars.replaceChildren();for(const [group,weight] of Object.entries(candidate.group_weights)){const row=el('div',undefined,'weekly-bar-row'),meter=el('progress');meter.max=1;meter.value=weight;meter.setAttribute('aria-label',`${human(group)} ${weeklyPct(weight,1)}`);row.append(el('span',human(group)),meter,el('strong',weeklyPct(weight,1)));bars.append(row);}
   const holdings=$('weekly-holdings');holdings.replaceChildren();for(const row of candidate.allocations){const tr=el('tr');for(const value of [row.symbol,weeklyPct(row.weight,2),`$${(amount*row.weight).toLocaleString(undefined,{maximumFractionDigits:0})}`,weeklyPct(row.risk_share,2),row.region])tr.append(el('td',value));const rationale=el('td'),details=el('details',undefined,'weekly-rationale');details.append(el('summary','Why this asset'),el('p',row.justification));rationale.append(details);tr.append(rationale);holdings.append(tr);}
   const projections=$('weekly-projections');projections.replaceChildren();for(const [key,label] of [['4','Month · 4 weeks'],['13','Quarter · 13 weeks'],['52','Year · 52 weeks'],['156','3 years · 156 weeks']]){const p=candidate.projections[key],tr=el('tr');for(const value of [label,weeklyPct(p.p05_return,2),weeklyPct(p.median_return,2),weeklyPct(p.p95_return,2),`$${(amount*(1+p.median_return)).toLocaleString(undefined,{maximumFractionDigits:0})}`,weeklyPct(p.loss_frequency,1),weeklyPct(p.p95_drawdown,2)])tr.append(el('td',value));projections.append(tr);}
-  const evidence=$('weekly-evidence'),r=candidate.replay;evidence.replaceChildren();evidence.append(el('p',`Causal replay · ${r.weeks} weeks · return ${weeklyPct(r.total_return,2)} · volatility ${weeklyPct(r.annualized_volatility,2)} · weekly-close drawdown ${weeklyPct(r.max_drawdown,2)}.`),el('p',`${r.timing}. ${r.note}.`,'small muted'),el('p',`Worst observed fixed-weight quarter: ${weeklyPct(candidate.historical_static_stress.return_13w,2)} ending ${candidate.historical_static_stress.end}. Before fees; in-sample diagnostic.`));evidence.append(el('p',`Same-period 60% SPY / 40% IEF: return ${weeklyPct(candidate.baseline_60_40.total_return,2)} · drawdown ${weeklyPct(candidate.baseline_60_40.max_drawdown,2)} · same costs and execution timing.`));for(const [label,value] of Object.entries(candidate.declared_shocks))evidence.append(el('p',`${label}: ${weeklyPct(value,2)} · hypothetical group shocks, before fees.`));
+  const evidence=$('weekly-evidence'),r=candidate.replay;evidence.replaceChildren();evidence.append(el('p',`Causal replay · ${r.weeks} weeks · return ${weeklyPct(r.total_return,2)} · volatility ${weeklyPct(r.annualized_volatility,2)} · weekly-close drawdown ${weeklyPct(r.max_drawdown,2)}.`),el('p',`${r.timing}. ${r.note}.`,'small muted'),el('p',`Worst observed fixed-weight quarter: ${weeklyPct(candidate.historical_static_stress.return_13w,2)} ending ${candidate.historical_static_stress.end}. Before fees; in-sample diagnostic.`));evidence.append(el('p',`Same-period 60% SPY / 40% IEF: return ${weeklyPct(candidate.baseline_60_40.total_return,2)} · drawdown ${weeklyPct(candidate.baseline_60_40.max_drawdown,2)} · same costs and execution timing · zero cash yield.`));for(const [label,value] of Object.entries(candidate.declared_shocks))evidence.append(el('p',`${label}: ${weeklyPct(value,2)} · hypothetical group shocks, before fees.`));
+  if(candidate.mandate_benchmarks){
+    const benchmarks=candidate.mandate_benchmarks;
+    const details=el('details',undefined,'weekly-rationale');
+    details.append(el('summary','Dated cash and mandate benchmarks'),el('p',benchmarks.method),
+      ...benchmarks.display_lines.map(line=>el('p',line)));
+    evidence.append(details);
+  }
+  if(candidate.mandate_checks){
+    const checks=el('details',undefined,'weekly-rationale');
+    checks.append(el('summary','Portfolio mandate checks'),
+      ...candidate.mandate_checks.display_lines.map(line=>el('p',line)));
+    evidence.append(checks);
+  }
+  if(research.strategy_controls){
+    const details=el('details',undefined,'weekly-rationale');
+    details.id='weekly-strategy-controls';
+    details.append(el('summary','Strategy controls and research evidence'));
+    for(const [name,row] of Object.entries(research.strategy_controls)){
+      details.append(el('h4',human(name)),el('p',row.role),
+        el('p','Primary control: '+human(row.primary_control)+'. '+row.rule));
+      if(row.secondary_control)details.append(el('p','Secondary control: '+human(row.secondary_control)+'.'));
+      if(row.details.length)for(const line of row.details)details.append(el('p',line));
+      else details.append(el('p','Source-matched challenge evidence is unavailable for this weekly snapshot.'));
+    }
+    evidence.append(details);
+  }
   const method=$('weekly-method');method.replaceChildren(el('p',research.methodology));for(const warning of research.limitations)method.append(el('p',warning,'small muted'));method.append(el('p',`Research ID ${research.research_id}`,'small muted'));
 }
 $('weekly-horizon').addEventListener('change',renderWeeklyResearch);$('weekly-capital').addEventListener('input',renderWeeklyResearch);

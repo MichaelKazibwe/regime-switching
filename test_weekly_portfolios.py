@@ -305,3 +305,88 @@ def test_cash_does_not_dilute_signed_risk_concentration_guard():
         with pytest.raises(ValueError, match='35% safeguard'):
             verify_risk_concentration(np.array([.9, .1])*exposure, covariance)
     verify_risk_concentration(np.zeros(2), covariance)
+
+
+def test_causal_reference_sees_only_weekly_history_before_next_close():
+    h = history()
+    weights = np.zeros(len(h.columns))
+    weights[h.columns.get_loc("SPY")] = .6
+    elapsed = []
+
+    def policy(observed):
+        elapsed.append(len(observed))
+        return weights
+
+    from weekly_portfolios import replay
+    assert replay(h, POLICIES["medium"], fixed=policy) == replay(h, POLICIES["medium"], fixed=weights)
+    assert elapsed == list(range(105, len(h) + 1))
+
+
+def test_mandate_checks_reconcile_cash_tail_paths_and_risk():
+    from portfolio_mandate_checks import cash_matched_reference, funding_ladder, joint_shock, recovery_weeks
+    ladder = funding_ladder("2026-12-11", 30., [(2, 20.), (6, 20.)], .03)
+    assert ladder[0]["due"] == "2026-12-25"
+    assert ladder[0]["maturity"] == "2026-12-24"
+    assert ladder[1]["cash_shortfall"] == 10.
+    assert 0 < ladder[1]["bill_shortfall"] < 10.
+    assert recovery_weeks([-.2, .25, -.1, 0.]) == {
+        "longest_underwater_weeks": 2, "current_underwater_weeks": 2,
+    }
+    shock = joint_shock([
+        {"weight": .5, "bucket": "equity", "region": "Developed ex-US"},
+        {"weight": .5, "bucket": "cash", "region": "USD cash"},
+    ])
+    assert shock["combined_return"] == pytest.approx(-.1625)
+    assert shock["fx_covered_weight"] == .5
+    covariance = np.diag([.04, .01])
+    reference, evidence = cash_matched_reference(np.array([.5, 0.]), np.array([0., .9]), covariance)
+    assert reference.sum() == .5
+    assert evidence["cash_matched"] and not evidence["volatility_matched"]
+    target = projections(history(), np.zeros(history().shape[1]), funding_target=1.03)["52"]["funding_shortfall"]
+    assert target["frequency"] == 1
+    assert target["average"] == pytest.approx(.03)
+    assert target["median_turnover"] == 0
+
+
+def test_delayed_weekly_entry_does_not_earn_pre_entry_return():
+    h = history() * 0 + .01
+    w = np.zeros(len(h.columns))
+    w[0] = 1.
+    immediate = projections(h, w, fee=0)["4"]["median_return"]
+    delayed = projections(h, w, fee=0, entry_delay_weeks=1)["4"]["median_return"]
+    assert immediate == pytest.approx(1.01**4-1)
+    assert delayed == pytest.approx(1.01**3-1)
+
+
+def test_additional_mandate_decisions_reconcile_and_report_failing_gate():
+    from portfolio_mandate_checks import aggregate_hurdle, funding_constraint, funding_ladder, funding_options, purchasing_power
+    ladder = funding_ladder("2026-12-11",35.,[(2,20.),(6,20.)],0.,settlement_sessions=2)
+    assert ladder[0]["maturity"] == "2026-12-23"
+    fund = funding_constraint(35.,5.,ladder,"bill_shortfall")
+    assert fund["first_unfunded_payment"] == ladder[1]["due"]
+    assert fund["additional_opening_cash"] == 10.
+    options = funding_options(100000.,103000.,{52:-.02,156:.04})
+    assert options["lower_liability"] == pytest.approx(5000.)
+    assert options["extra_capital"] == pytest.approx(103000/.98-100000)
+    assert options["earliest_tested_weeks"] == 156
+    assert purchasing_power(.1,100.,110.) == pytest.approx(0.)
+    paired = aggregate_hurdle(np.array([1.03,1.08,1.09]),np.array([1.02,1.02,1.20]),.005)
+    assert paired["median_edge"] == pytest.approx(.01)
+    assert paired["fraction_meeting"] == pytest.approx(2/3)
+
+
+def test_mandate_deadline_quote_relative_recovery_and_sourced_factors():
+    from portfolio_mandate_checks import policy_relative_recovery, sourced_joint_shock, validate_mandate_inputs
+
+    inputs = validate_mandate_inputs({"medium":{"capital":100,"payment":106,"payment_date":"2027-06-13",
+        "matched_maturity":{"settled_by":"2027-06-10","net_proceeds":106,"all_in_cost":99}},
+        "aggregate":{"fixed_sleeve_mix":[.2,.3,.5],"rebalance_band":.02}},"2026-12-11")
+    assert inputs["medium"]["weeks"] == 26 and inputs["medium"]["matched_maturity"]["covered"]
+    assert policy_relative_recovery([-.10,.20,-.10],[0.,0.,0.])["current_weeks_below_policy"] == 1
+    row = dict(weight=1.,equity_beta=1.,real_duration_years=0.,nominal_duration_years=0.,
+               spread_duration_years=0.,non_usd_unhedged=.5)
+    exposure = {"unknown_symbols":[]}
+    evidence = {"records":{"ABC":{"constituents":[row]}}}
+    assert sourced_joint_shock({"ABC":.5},evidence,exposure)["combined_return"] == -.15
+    del row["real_duration_years"]
+    assert sourced_joint_shock({"ABC":.5},evidence,exposure)["status"] == "UNAVAILABLE_INCOMPLETE_FACTOR_COVERAGE"

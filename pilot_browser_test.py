@@ -3,7 +3,7 @@
 import argparse
 import csv
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
@@ -184,7 +184,10 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                 scenario = next(iter(aggregate['shocks']))
                 page.locator('#investor-scenario').select_option(scenario)
                 expect(page.locator('#decision-dollar-stress')).to_contain_text(scenario)
-                page.locator('#decision-resilience-open').click()
+                page.locator('#decision-resilience-open').press('Enter')
+                expect(page.locator('#resilience-title')).to_be_focused()
+                navigate('decision-home')
+                page.locator('#decision-resilience-open').press('Space')
                 expect(page.locator('#resilience-title')).to_be_focused()
                 expect(page.locator('#resilience-version')).to_contain_text(aggregate['resilience']['result_id'][:12])
                 expect(page.locator('#resilience-scenarios tr')).to_have_count(len(aggregate['resilience']['scenarios']))
@@ -206,8 +209,38 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                 payment = page.locator('#resilience-payments .audience-fields').first
                 payment.locator('[data-payment=date]').fill(aggregate['context']['price_as_of'])
                 payment.locator('[data-payment=amount]').fill('20000')
-                expect(page.locator('#resilience-funding-status')).to_contain_text('First USD cash shortfall')
+                expect(page.locator('#resilience-funding-status')).to_contain_text('First uncovered payment in USD')
                 expect(page.locator('#resilience-oversight-export')).to_be_enabled()
+                page.locator('#resilience-funding-reserve').fill('5000')
+                expect(page.locator('#resilience-funding-status')).to_contain_text('Additional opening USD cash required')
+                with page.expect_download() as cash_evidence:
+                    page.locator('#resilience-oversight-export').click()
+                funding = json.loads(cash_evidence.value.path().read_text())
+                assert funding['minimum_usd_reserve'] == 5000
+                assert abs(funding['additional_opening_usd_cash'] - (25000 - funding['initial_usd_cash'])) < .01
+                page.locator('#resilience-add-balance').click()
+                accounts = page.locator('#resilience-payments .audience-fields')
+                accounts.nth(1).locator('[data-payment=amount]').fill('1000')
+                accounts.nth(1).locator('[data-payment=reserve]').fill('300')
+                page.locator('#resilience-add-maturity').click()
+                maturity = accounts.nth(2)
+                maturity.locator('[data-payment=currency]').select_option('EUR')
+                maturity.locator('[data-payment=date]').fill(aggregate['context']['price_as_of'])
+                maturity.locator('[data-payment=amount]').fill('400')
+                page.locator('#resilience-add-payment').click()
+                euro = accounts.nth(3)
+                euro.locator('[data-payment=currency]').select_option('EUR')
+                euro.locator('[data-payment=date]').fill((date.fromisoformat(aggregate['context']['price_as_of'])+timedelta(days=1)).isoformat())
+                euro.locator('[data-payment=amount]').fill('900')
+                page.locator('#resilience-funding-extra-date').fill(aggregate['context']['price_as_of'])
+                page.locator('#resilience-funding-extra').fill('100')
+                with page.expect_download() as cash_evidence:
+                    page.locator('#resilience-oversight-export').click()
+                funding = json.loads(cash_evidence.value.path().read_text())
+                assert funding['accounts']['EUR']['additional_opening_cash'] == 0
+                assert funding['stress']['accounts']['EUR']['additional_opening_cash'] == 200
+                assert abs(funding['stress']['accounts']['USD']['additional_opening_cash'] -
+                           funding['additional_opening_usd_cash'] - 100) < .01
                 page.locator('#decision-analysis-home').click()
                 brief = page.locator('#decision-brief')
                 brief.get_by_text('Allocation rationale and risk attribution', exact=True).click()
@@ -254,8 +287,27 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                 navigate('weekly')
                 expect(page.locator('#weekly-status')).to_contain_text('Week closed')
                 weekly = page.request.get(origin + '/api/weekly').json()
+                strategy_controls = weekly['strategy_controls']
+                assert set(strategy_controls) == {'economic_balance','defensive_growth','inflation_resilience','tail_aware_ensemble'}
+                control_panel = page.locator('#weekly-strategy-controls')
+                control_panel.locator('summary').click()
+                for row in strategy_controls.values():
+                    expect(control_panel).to_contain_text(row['role'])
+                    expect(control_panel).to_contain_text(row['rule'])
+                    for line in row['details']:
+                        expect(control_panel).to_contain_text(line)
                 for key in ('short', 'medium', 'long', 'aggregate'):
                     page.locator('#weekly-horizon').select_option(key)
+                    mandate = page.locator('#weekly-evidence details').filter(has_text='Portfolio mandate checks')
+                    expect(mandate).to_have_count(1)
+                    mandate.locator('summary').click()
+                    for text in weekly['candidates'][key]['mandate_checks']['display_lines']:
+                        expect(mandate).to_contain_text(text)
+                    benchmarks = page.locator('#weekly-evidence details').filter(has_text='Dated cash and mandate benchmarks')
+                    expect(benchmarks).to_have_count(1)
+                    benchmarks.locator('summary').click()
+                    for text in weekly['candidates'][key]['mandate_benchmarks']['display_lines']:
+                        expect(benchmarks).to_contain_text(text)
                     rows = weekly['candidates'][key]['allocations']
                     expect(page.locator('#weekly-holdings tr')).to_have_count(len(rows))
                     for index, row in enumerate(rows):
@@ -455,6 +507,8 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
             expect(page.locator("#lab-retry")).to_be_hidden()
             try:
                 expect(page.locator("#lab-preset")).to_have_value("custom", timeout=90000)
+                expect(page.locator("#lab-simulation-metrics")).to_contain_text("Paths ending in loss")
+                expect(page.locator("#lab-simulation-metrics")).to_contain_text("Average loss among losing paths")
             except AssertionError as error:
                 raise AssertionError(page.locator('#lab-status').inner_text()) from error
             page.route("**/api/scenario-pdf", busy_once, times=1)

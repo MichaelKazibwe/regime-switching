@@ -674,8 +674,14 @@ const decisionWorkspace=(()=>{
     const row = el('div',undefined,'audience-fields');
     row.dataset.kind = kind;
     const maturity = kind === 'maturity';
+    const opening = kind === 'opening';
     const fields = [['date',maturity ? 'Maturity date' : 'Due date','date'],['currency','Currency','select'],
       ['amount',maturity ? 'Gross proceeds' : 'Payment amount','number']];
+    if (opening) {
+      fields.shift();
+      fields[1][1] = 'Opening cash';
+      fields.push(['reserve','Minimum reserve','number']);
+    }
     if (maturity) fields.push(['haircut','Liquidity haircut (%)','number']);
     for (const [name,label,type] of fields) {
       const field = el('div',undefined,'field');
@@ -686,12 +692,14 @@ const decisionWorkspace=(()=>{
       input.dataset.payment = name;
       if (type !== 'select') input.type = type;
       if (type === 'number') {input.min='0.01';input.max='1000000000';input.step='0.01';}
+      if (opening && type === 'number') {input.min='0';input.value='0';}
       if (name === 'haircut') {input.min='0';input.max='100';input.value='0';}
       if (type === 'select') for (const code of ['USD','EUR','GBP','JPY','CHF','CAD','AUD','UGX']) input.add(new Option(code,code));
+      if (opening && name === 'currency') input.value='EUR';
       field.append(caption,input);
       row.append(field);
     }
-    const remove = el('button',maturity ? 'Remove maturity' : 'Remove payment','button quiet');
+    const remove = el('button',opening ? 'Remove opening balance' : maturity ? 'Remove maturity' : 'Remove payment','button quiet');
     remove.type = 'button';
     remove.addEventListener('click',()=>{row.remove();$('resilience-add-payment').focus();renderResilienceCandidate(active());});
     row.append(remove);
@@ -700,66 +708,108 @@ const decisionWorkspace=(()=>{
     renderResilienceCandidate(active());
   }
 
-  function renderFunding(p, cash) {
-    const items = [];
-    let complete = true;
-    for (const row of $('resilience-payments').children) {
-      const date = row.querySelector('[data-payment="date"]');
-      const amount = row.querySelector('[data-payment="amount"]');
-      const currency = row.querySelector('[data-payment="currency"]').value;
-      const haircut = row.querySelector('[data-payment="haircut"]');
-      const scale = ['JPY','UGX'].includes(currency) ? 1 : 100;
-      date.min = p.context.price_as_of;
-      amount.min = scale === 1 ? '1' : '0.01';
-      amount.step = amount.min;
-      if (!date.value || !date.validity.valid || !Number.isFinite(amount.valueAsNumber) || !amount.validity.valid
-          || (haircut && (!haircut.validity.valid || !Number.isFinite(haircut.valueAsNumber)))) {
-        complete = false;
-        continue;
-      }
-      items.push({kind:row.dataset.kind,date:date.value,amount:amount.valueAsNumber,currency,scale,
-        haircut:haircut ? haircut.valueAsNumber/100 : null});
-    }
-    items.sort((a,b)=>a.date.localeCompare(b.date) || (a.kind === b.kind ? 0 : a.kind === 'payment' ? -1 : 1));
-    const openingCash = cash === null ? null : Math.floor(cash*100+1e-8)/100;
-    const balances = new Map(openingCash === null ? [] : [['USD',Math.round(openingCash*100)]]);
-    const uncovered = new Map();
-    let firstShortfall = null;
+  function fundingSchedule(items, openings) {
+    const balances = new Map([...openings].map(([currency,row])=>[currency,row.cash-row.reserve]));
+    const minimum = new Map(balances);
+    let first = null;
     let unknown = 0;
-    const schedule = items.map(({scale,...entry})=>{
+    const schedule = [...items].sort((a,b)=>a.date.localeCompare(b.date) ||
+      Number(a.kind === 'maturity')-Number(b.kind === 'maturity')).map(entry=>{
+      const {currency,scale} = entry;
       const units = Math.round(entry.amount*scale);
-      const balance = balances.get(entry.currency);
+      const balance = balances.get(currency);
       if (entry.kind === 'maturity') {
         const proceeds = Math.max(0,Math.floor(units*(1-entry.haircut)+1e-8));
-        balances.set(entry.currency,(balance ?? -(uncovered.get(entry.currency) ?? 0))+proceeds);
+        if (balance !== undefined) balances.set(currency,balance+proceeds);
         return {...entry,net_proceeds:proceeds/scale};
       }
       const available = balance === undefined ? null : Math.max(0,balance)/scale;
-      const shortfall = available === null ? null : Math.max(0,units-Math.max(0,balance))/scale;
-      if (balance !== undefined) balances.set(entry.currency,balance-units);
-      else {
-        unknown++;
-        uncovered.set(entry.currency,(uncovered.get(entry.currency) ?? 0)+units);
-      }
-      if ((shortfall === null || shortfall > 0) && !firstShortfall) firstShortfall = {...entry,shortfall};
+      const shortfall = available === null ? null : Math.max(0,entry.amount-available);
+      if (balance !== undefined) {
+        balances.set(currency,balance-units);
+        minimum.set(currency,Math.min(minimum.get(currency),balance-units));
+      } else unknown++;
+      if ((shortfall === null || shortfall > 0) && !first) first = {...entry,shortfall};
       return {...entry,available,shortfall,remaining:balance === undefined ? null : Math.max(0,balance-units)/scale};
     });
-    text('resilience-funding-status',!complete ? 'Complete each schedule entry with a valid date and amount.'
-      : !items.some(entry=>entry.kind === 'payment') ? 'Add a payment to check coverage.'
-      : firstShortfall && firstShortfall.shortfall !== null ? 'First ' + firstShortfall.currency + ' cash shortfall: ' + firstShortfall.date + '.'
-      : firstShortfall ? 'First payment with unavailable funding evidence: ' + firstShortfall.date + ' · ' + firstShortfall.currency + '.'
-      : 'Entered payments are covered under the illustrated funding assumptions.');
+    const accounts = Object.fromEntries([...openings].map(([currency,row])=>[currency,{
+      opening_cash:row.cash/row.scale,reserve:row.reserve/row.scale,
+      minimum_available_cash:minimum.get(currency)/row.scale,
+      additional_opening_cash:Math.max(0,-minimum.get(currency))/row.scale
+    }]));
+    return {first_uncovered_payment:first,payments_without_funding_evidence:unknown,accounts,schedule};
+  }
+
+  function renderFunding(p, cash) {
+    const items = [];
+    let complete = true;
+    const openingCash = cash === null ? null : Math.floor(cash*100+1e-8)/100;
+    const reserve = enteredNumber('resilience-funding-reserve');
+    const delay = enteredNumber('resilience-funding-delay');
+    const extra = enteredNumber('resilience-funding-extra');
+    const extraDate = $('resilience-funding-extra-date');
+    extraDate.min = p.context.price_as_of;
+    const openings = new Map();
+    const enteredCurrencies = new Set();
+    if (openingCash !== null && reserve !== null) openings.set('USD',{cash:Math.round(openingCash*100),reserve:Math.round(reserve*100),scale:100});
+    if (delay === null || extra === null || reserve === null || (extra>0 && (!extraDate.value || !extraDate.validity.valid))) complete=false;
+    for (const row of $('resilience-payments').children) {
+      const field = name=>row.querySelector('[data-payment="'+name+'"]');
+      const currency = field('currency').value;
+      const scale = ['JPY','UGX'].includes(currency) ? 1 : 100;
+      const amount = field('amount');
+      amount.min = row.dataset.kind === 'opening' ? '0' : String(1/scale);
+      amount.step = String(1/scale);
+      const valid = input=>Number.isFinite(input.valueAsNumber) && input.validity.valid;
+      if (row.dataset.kind === 'opening') {
+        const floor = field('reserve');
+        floor.step = amount.step;
+        if (enteredCurrencies.has(currency) || !valid(amount) || !valid(floor)) {complete=false;continue;}
+        enteredCurrencies.add(currency);
+        openings.set(currency,{cash:Math.round(amount.valueAsNumber*scale),reserve:Math.round(floor.valueAsNumber*scale),scale});
+        continue;
+      }
+      const date = field('date');
+      const haircut = field('haircut');
+      date.min = p.context.price_as_of;
+      if (!date.value || !date.validity.valid || !valid(amount) || (haircut && !valid(haircut))) {complete=false;continue;}
+      items.push({kind:row.dataset.kind,date:date.value,amount:amount.valueAsNumber,currency,scale,
+        haircut:haircut ? haircut.valueAsNumber/100 : null});
+    }
+    const base = fundingSchedule(items,openings);
+    const stressedItems = items.map(entry=>{
+      if (entry.kind !== 'maturity' || !delay) return entry;
+      const date = new Date(entry.date+'T00:00:00Z');
+      date.setUTCDate(date.getUTCDate()+delay);
+      return {...entry,date:date.toISOString().slice(0,10)};
+    });
+    if (complete && extra>0) stressedItems.push({kind:'payment',currency:'USD',scale:100,date:extraDate.value,amount:extra,unexpected:true});
+    const stress = fundingSchedule(stressedItems,openings);
+    const extraUsd = base.accounts.USD?.additional_opening_cash ?? null;
+    const describe = result=>result.first_uncovered_payment === null ? 'No uncovered payment.'
+      : (result.first_uncovered_payment.shortfall === null ? 'Funding evidence unavailable for ' : 'First uncovered payment in ') +
+        result.first_uncovered_payment.currency + ' on ' + result.first_uncovered_payment.date + '.';
     const money = (currency,amount)=>new Intl.NumberFormat(undefined,{style:'currency',currency}).format(amount);
-    $('resilience-funding').replaceChildren(...schedule.map(row=>el('li',
-      row.date + ' · ' + money(row.currency,row.amount) + (row.kind === 'maturity'
-        ? ' gross proceeds · ' + money(row.currency,row.net_proceeds) + ' after ' + pct(row.haircut,2) + ' haircut'
-        : ' due · ' + (row.available === null ? 'Funding evidence unavailable'
-          : money(row.currency,row.available) + ' cash before payment · ' +
-            (row.shortfall > 0 ? money(row.currency,row.shortfall) + ' shortfall' : money(row.currency,row.remaining) + ' remaining'))))));
-    fundingEvidence = complete && items.length && openingCash !== null
-      ? {schema_version:1,proposal_context:p.context,stress_result_id:p.resilience.result_id,
-         initial_usd_cash:openingCash,first_uncovered_payment:firstShortfall,payments_without_funding_evidence:unknown,schedule,
-         basis:'Illustrative uninvested USD cash plus entered same-currency proceeds after haircut. Same-day proceeds are credited after payments. Overdue amounts absorb later proceeds first.'}
+    text('resilience-funding-status', !complete ? 'Complete entries and use one opening balance per currency.'
+      : !items.some(entry=>entry.kind === 'payment') ? 'Add a payment to check coverage.'
+      : 'Base. '+describe(base)+' Stress. '+describe(stress)+(extraUsd>0
+        ? ' Additional opening USD cash required to preserve the reserve: '+usd.format(extraUsd)+'.' : ''));
+    const lines = [];
+    if (complete) for (const [label,result] of [['Base',base],['Stress',stress]]) {
+      for (const [currency,row] of Object.entries(result.accounts)) lines.push(el('li',label+' · '+currency+
+        ' · minimum after reserve '+money(currency,row.minimum_available_cash)+
+        ' · extra opening cash '+money(currency,row.additional_opening_cash)));
+      for (const row of result.schedule) lines.push(el('li',label+' · '+row.date+' · '+money(row.currency,row.amount)+
+        (row.kind === 'maturity' ? ' expected proceeds · '+money(row.currency,row.net_proceeds)+' after haircut'
+          : row.shortfall === null ? ' due · funding evidence unavailable'
+          : ' due · '+money(row.currency,row.shortfall)+' shortfall')));
+    }
+    $('resilience-funding').replaceChildren(...lines);
+    fundingEvidence = complete && items.some(entry=>entry.kind==='payment') && openings.size
+      ? {schema_version:2,proposal_context:p.context,stress_result_id:p.resilience.result_id,
+         initial_usd_cash:base.accounts.USD?.opening_cash ?? null,minimum_usd_reserve:base.accounts.USD?.reserve ?? null,additional_opening_usd_cash:extraUsd,
+         ...base,settlement_delay_calendar_days:delay,unexpected_usd_withdrawal:extra,stress,
+         basis:'Entered same-currency balances and eligible proceeds, net of haircut. No FX conversion. Same-day proceeds follow payments. The stress shifts settlement by calendar days.'}
       : null;
     $('resilience-oversight-export').disabled = !fundingEvidence;
   }
@@ -1032,14 +1082,24 @@ const decisionWorkspace=(()=>{
   $('decision-portfolio').addEventListener('change',()=>{selected=$('decision-portfolio').value;bindContext();});
   $('decision-period').addEventListener('change',()=>{if(active())renderAnalysis(active());});
   $('decision-analyze').addEventListener('click',()=>pilotView('proposal-analysis'));
-  $('decision-resilience-open').addEventListener('click',async ()=>{
-    await pilotView('proposal-analysis');
+  const resilienceShortcut = $('decision-resilience-open');
+  resilienceShortcut.addEventListener('click',async ()=>{
+    await pilotView('proposal-analysis', false);
     $('resilience-title').focus();
+  });
+  resilienceShortcut.addEventListener('keydown',event=>{
+    if(event.key!=='Enter')return;
+    event.preventDefault();
+    if(!event.repeat)resilienceShortcut.click();
   });
   $('resilience-record').addEventListener('click',recordResilienceDecision);
   $('resilience-add-payment').addEventListener('click',()=>addPayment());
   $('resilience-add-maturity').addEventListener('click',()=>addPayment('maturity'));
   $('resilience-payments').addEventListener('input',()=>renderResilienceCandidate(active()));
+  $('resilience-add-balance').addEventListener('click',()=>addPayment('opening'));
+  for (const id of ['resilience-funding-reserve','resilience-funding-delay','resilience-funding-extra','resilience-funding-extra-date']) {
+    $(id).addEventListener('input',()=>renderResilienceCandidate(active()));
+  }
   $('resilience-oversight-export').addEventListener('click',()=>{
     if (!fundingEvidence) return;
     const url = URL.createObjectURL(new Blob([JSON.stringify(fundingEvidence,null,2)],{type:'application/json'}));
