@@ -240,6 +240,10 @@ def stage(root, destination, *, allow_dirty=False, pointer=None, benchmark=None,
                     "recommendation_api", "managed_api", "cycle_benchmark", "execute_performance_improvements",
                     "shadow_bundle_backup", "integrated_strategy_comparison", "strategy_monthly_report", "weekly_portfolios",
                     "capture_growth_inputs", "refresh_strategy_dashboard", "scheduled_strategy_validation", "strategy_operations"))
+    # Weekly publication verifies every declared source, including files
+    # referenced only by path and therefore invisible to the import graph.
+    from weekly_portfolios import SOURCES as WEEKLY_SOURCES
+    paths.update(WEEKLY_SOURCES)
     paths |= set(report.get("source_hashes", {})) | set(seal.get("source_hashes", {}))
     paths |= {str(x.relative_to(root)) for folder in ["dashboard", "pilot", "research"]
               for x in (root / folder).glob("*") if x.is_file() and x.suffix in {".json", ".html", ".css", ".js"}}
