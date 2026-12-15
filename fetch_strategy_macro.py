@@ -6,10 +6,11 @@ import argparse
 from datetime import datetime, timezone
 import hashlib
 import json
+import time
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import urlopen
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 
 import pandas as pd
 
@@ -36,19 +37,21 @@ def fetch_series(series_id, cutoff, *, realtime_start='2005-01-01', windowed=Fal
         parameters={'series_id':series_id,'api_key':settings.fred_api_key,'file_type':'json',
                     'realtime_start':realtime_start,'realtime_end':cutoff,'observation_start':'2004-01-01',
                     'observation_end':cutoff,'output_type':1,'limit':100000,'offset':offset}
-        try:
-            with urlopen('https://api.stlouisfed.org/fred/series/observations?'+urlencode(parameters),timeout=60) as response:
-                payload=json.load(response)
-        except HTTPError as exc:
+        for attempt in range(3):
             try:
-                message=json.loads(exc.read()).get('error_message','Request rejected')
-                message=str(message).replace(str(settings.fred_api_key),'[REDACTED]')[:300]
-            except Exception:
-                message='Request rejected'
-            raise RuntimeError(f'Macro request rejected for {series_id}: {message}') from None
-        except Exception as exc:
-            # URL exceptions can contain credentials. Never print or chain them.
-            raise RuntimeError(f'Macro request failed for {series_id} ({type(exc).__name__}); check connectivity and the protected FRED configuration.') from None
+                with urlopen('https://api.stlouisfed.org/fred/series/observations?'+urlencode(parameters),timeout=60) as response:
+                    payload=json.load(response)
+                break
+            except HTTPError as exc:
+                status = exc.code
+                exc.close()
+                if status not in (429, 500, 502, 503, 504) or attempt == 2:
+                    raise RuntimeError(f'Macro request rejected for {series_id} (HTTP {status}).') from None
+            except (URLError, TimeoutError, ConnectionError) as exc:
+                if attempt == 2:
+                    reason = type(getattr(exc, "reason", exc)).__name__
+                    raise RuntimeError(f'Macro request failed for {series_id} after 3 attempts ({reason}).') from None
+            time.sleep(2**attempt)
         batch=payload.get('observations',[])
         rows.extend(batch)
         offset+=len(batch)

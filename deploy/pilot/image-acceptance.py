@@ -194,7 +194,7 @@ print(json.dumps(dict(openssl=ssl.OPENSSL_VERSION,receipt=receipt,libraries=libr
         native = json.loads(command(["exec", app, "python", "-c", native_script]))
         (output / "native-runtime.json").write_text(json.dumps(native, indent=2))
         performance_script = r"""
-import json,time,urllib.request,http.cookiejar,concurrent.futures,math
+import json,time,urllib.request,urllib.error,http.cookiejar,concurrent.futures,math
 origin='http://127.0.0.1:8781'
 jar=http.cookiejar.CookieJar();opener=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
 request=urllib.request.Request(origin+'/api/login',data=json.dumps({'username':'alice@example.test','password':'Synthetic-test-password-123!'}).encode(),headers={'Content-Type':'application/json','Origin':origin})
@@ -203,20 +203,29 @@ cookie='; '.join(c.name+'='+c.value for c in jar)
 paths=['/api/dashboard','/api/workspace','/api/weekly','/api/benchmark','/api/macro-monitor','/api/observations']
 def measure(path):
  start=time.perf_counter()
- with urllib.request.urlopen(urllib.request.Request(origin+path,headers={'Cookie':cookie}),timeout=30) as response:
-  payload=response.read();status=response.status;json.loads(payload)
+ try:
+  with urllib.request.urlopen(urllib.request.Request(origin+path,headers={'Cookie':cookie}),timeout=30) as response:
+   payload=response.read();status=response.status;json.loads(payload)
+ except urllib.error.HTTPError as error:
+  return {'path':path,'status':error.code,'seconds':time.perf_counter()-start,'bytes':0}
+ except (OSError,ValueError) as error:
+  return {'path':path,'status':None,'error':type(error).__name__,'seconds':time.perf_counter()-start,'bytes':0}
  return {'path':path,'status':status,'seconds':time.perf_counter()-start,'bytes':len(payload)}
 cold=[measure(path) for path in paths]
 with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:rows=list(pool.map(measure,paths*4))
 durations=sorted(r['seconds'] for r in rows);p95=durations[math.ceil(.95*len(durations))-1]
-assert all(r['status']==200 and r['bytes']<8*1024*1024 for r in rows)
-assert p95<10,'Local invited-group p95 budget exceeded'
-print(json.dumps({'status':'PASSED_LOCAL_PILOT_LOAD_BUDGET','workers':4,'requests':len(rows),'warm_p95_seconds':p95,'max_payload_bytes':max(r['bytes'] for r in rows),'cold_endpoint_samples':cold,'samples':rows,'wan_qualified':False,'scope':'Four concurrent local readers; excludes simultaneous optimizer/export load and broad scalability claims'}))
+passed = all(r['status']==200 and 0<r['bytes']<8*1024*1024 for r in cold+rows) and p95<10
+print(json.dumps({'status':'PASSED_LOCAL_PILOT_LOAD_BUDGET' if passed else 'FAILED_LOCAL_PILOT_LOAD_BUDGET','workers':4,'requests':len(rows),'warm_p95_seconds':p95,'max_payload_bytes':max(r['bytes'] for r in rows),'cold_endpoint_samples':cold,'samples':rows,'wan_qualified':False,'scope':'Four concurrent local readers; excludes simultaneous optimizer/export load and broad scalability claims'}))
 """
         performance = json.loads(
             command(["exec", app, "python", "-c", performance_script], timeout=120)
         )
         (output / "performance.json").write_text(json.dumps(performance, indent=2))
+        if performance["status"] != "PASSED_LOCAL_PILOT_LOAD_BUDGET":
+            failed = [row for row in performance["cold_endpoint_samples"] + performance["samples"]
+                      if row["status"] != 200 or not 0 < row["bytes"] < 8 * 1024 * 1024]
+            raise RuntimeError(f"Local load gate failed; p95={performance['warm_p95_seconds']:.2f}s; "
+                               f"invalid samples={failed[:12]}")
         browser = prefix + "-browser"
         containers.append(browser)
         flags = sum(

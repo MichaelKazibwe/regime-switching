@@ -142,3 +142,25 @@ def test_capture_does_not_swallow_invalid_data(tmp_path, monkeypatch):
     monkeypatch.setattr(feed, "features_from_directory", invalid)
     with pytest.raises(ValueError, match="checksum"):
         feed.refresh(tmp_path)
+
+
+def test_fred_vintage_transport_retries_without_exposing_request(monkeypatch):
+    import io
+    from urllib.error import URLError
+    import fetch_strategy_macro as archive
+
+    attempts = []
+    backoff = []
+
+    def request(url, *, timeout):
+        attempts.append(timeout)
+        if len(attempts) < 3:
+            raise URLError("protected request")
+        return io.StringIO('{"count":1,"observations":[{"date":"2026-11-01","realtime_start":"2026-12-04","value":"4.2"}]}')
+
+    monkeypatch.setattr(archive, "urlopen",request)
+    monkeypatch.setattr(archive.time,"sleep",backoff.append)
+    actual = archive.fetch_series("UNRATE","2026-12-14",realtime_start="2026-12-11")
+    assert len(actual.releases) == 1
+    assert attempts == [60,60,60]
+    assert backoff == [1,2]
