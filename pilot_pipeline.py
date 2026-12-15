@@ -6,6 +6,7 @@ import fcntl
 import os
 import logging
 import subprocess
+import sys
 from time import perf_counter
 
 from pilot_collect import collect
@@ -155,6 +156,12 @@ def run(root=Path.cwd()):
             ]
             result["status"] = "WAITING" if waiting else "COMPLETED"
             result["waiting_stages"] = waiting
+            if result["status"] == "COMPLETED" and sys.platform == "darwin":
+                from pilot_image_retention import run_local
+                try:
+                    run_local(root)
+                except (OSError,ValueError,KeyError,TypeError,subprocess.SubprocessError):
+                    logging.exception("Skipped pilot image retirement after maintenance check failed")
         except Exception as error:
             result.update(status="FAILED", error_type=type(error).__name__)
             raise

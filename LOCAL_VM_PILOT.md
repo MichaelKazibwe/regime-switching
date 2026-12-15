@@ -40,3 +40,21 @@ The invitation/password-change check remains incomplete until you finish that st
 Build, image identity, vulnerability scan and Linux test evidence are stored under `var/deployment/20261114/`. A failed security scan is not an approval for external deployment. The initially scanned Caddy image has two HIGH advisories and is not used by this local preview. The initial application scan prompted fixed certifi, Pillow and urllib3 versions and a newer pinned Debian base; retain the final scan findings when assessing external release readiness.
 
 The application source remains a dirty-tree candidate. No public Git push, registry upload, cloud purchase or invitation message was performed. For a remote invited group later, follow `WEEKEND_PILOT_DEPLOYMENT.md`: choose a remote VM and domain, resolve external security gates, configure HTTPS, supply authorized data credentials, prove off-host backup/restore, and repeat acceptance on that exact host and architecture. A localhost URL cannot be used by testers on other computers.
+
+## Failed image retention
+
+After a successful Mac pilot pipeline run, the optional private queue at
+`var/pilot-maintenance/retirements.json` is checked against the verified local
+rollout receipt saved as `var/pilot-maintenance/rollout.json`. Each
+`failed_images` entry records its `tag`, complete `image` digest,
+`failure_evidence`, and the approved replacement's full `corrected_by` commit.
+The queue may contain only pilot application or QA image tags. The active
+container must report healthy on the receipt's replacement digest, and the
+rollback digest must be present.
+
+Run `python pilot_image_retention.py` to preview a queue. The scheduler retries
+entries held by a container on successful runs. Retirement is by exact tag,
+without forcing deletion. The job preserves the active and rollback images and
+does not remove any container, volume or registry package. The private
+`latest-retirement.json` and `last-retirement-change.json` receipts record the
+check and the last deletion, respectively.

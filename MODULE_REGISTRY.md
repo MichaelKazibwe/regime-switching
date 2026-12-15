@@ -138,21 +138,11 @@ Research refinement additions: `institutionalportfolio.py` implements a conditio
 | `step8_historical_data_test.py` | Implemented in supplied source; detailed interface inspection pending. | Implemented / inspect |
 | `step9_historical_backtest.py` | Implemented in supplied source; detailed interface inspection pending. | Implemented / inspect |
 
-### Legacy / Monolithic
+## 3. Retired development history
 
-| Module | Current role | Status |
-|---|---|---|
-| `rewrite.py` | Legacy/monolithic implementation; containment and retirement candidate. | Implemented / inspect |
-
-## 3. Archive inventory
-
-| Module | Status |
-|---|---|
-| `archive/section3.py` | Archived / non-production until reviewed |
-| `archive/section2.py` | Archived / non-production until reviewed |
-| `archive/rewrite_clean.py` | Archived / non-production until reviewed |
-| `archive/section1.py` | Archived / non-production until reviewed |
-| `archive/section4.py` | Archived / non-production until reviewed |
+The monolithic prototype, its four section snapshots, and the historical rename
+script were removed from the current checkout after checking runtime imports and
+release staging. Their original versions remain available in Git history.
 
 ## 4. Current validation result
 

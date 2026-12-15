@@ -115,3 +115,51 @@ def test_readiness_distinguishes_missing_capabilities(tmp_path):
     assert not result['ready']
     assert set(result['capabilities'])=={'research_snapshot','cycle_benchmark','macro_alpha','weekly_portfolios'}
     assert not result['production_approval'] and not result['execution_enabled']
+
+
+def test_local_image_retirement_keeps_rollback_and_container_references(tmp_path):
+    import pytest
+    from pilot_image_retention import retire
+    from strategy_receipts import atomic_json
+
+    active, prior, failed = ["sha256:" + letter*64 for letter in "abc"]
+    source = "e"*40
+    tag = "regime-pilot:failed"
+    queue = tmp_path / "retirements.json"
+    failure = dict(tag=tag,image=failed,corrected_by=source,failure_evidence="CI run")
+    atomic_json(queue,{"failed_images":[failure]})
+    atomic_json(tmp_path/"rollout.json",dict(status="PASSED_LOCAL_ROLLOUT",ready=True,
+                                            image=active,previous_image=prior,source_commit=source))
+    removed = []
+    containers = ["stopped-container"]
+    observations = {"live":f"{active} true healthy","tag":failed}
+
+    def docker(*args):
+        if args[:2] == ("image","ls"):
+            return tag
+        if args[:2] == ("image","inspect"):
+            return observations["tag"] if args[2] == tag else prior
+        if args[0] == "inspect":
+            return observations["live"]
+        if args[0] == "ps":
+            return "\n".join(containers)
+        assert args == ("image","rm",tag)
+        removed.append(tag)
+        return ""
+
+    assert retire(queue,apply=True,invoke=docker)["images"][0]["status"] == "HELD_BY_CONTAINER"
+    containers.clear()
+    assert retire(queue,invoke=docker)["images"][0]["status"] == "ELIGIBLE"
+    observations["tag"] = "sha256:"+"d"*64
+    assert retire(queue,apply=True,invoke=docker)["images"][0]["status"] == "TAG_DIGEST_CHANGED"
+    observations["tag"] = failed
+    observations["live"] = f"{active} true unhealthy"
+    with pytest.raises(ValueError,match="healthy qualified"):
+        retire(queue,apply=True,invoke=docker)
+    observations["live"] = f"{active} true healthy"
+    assert removed == []
+    assert retire(queue,apply=True,invoke=docker)["images"][0]["status"] == "RETIRED"
+    assert removed == [tag]
+    atomic_json(queue,{"failed_images":[dict(failure,image=prior)]})
+    with pytest.raises(ValueError,match="protected"):
+        retire(queue,apply=True,invoke=docker)
