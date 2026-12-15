@@ -44,9 +44,18 @@ def fetch_series(series_id, cutoff, *, realtime_start='2005-01-01', windowed=Fal
                 break
             except HTTPError as exc:
                 status = exc.code
-                exc.close()
-                if status not in (429, 500, 502, 503, 504) or attempt == 2:
-                    raise RuntimeError(f'Macro request rejected for {series_id} (HTTP {status}).') from None
+                try:
+                    if status not in (429, 500, 502, 503, 504) or attempt == 2:
+                        try:
+                            message = str(json.loads(exc.read()).get("error_message", "Request rejected"))
+                            if settings.fred_api_key:
+                                message = message.replace(str(settings.fred_api_key), "[REDACTED]")
+                            message = message[:300]
+                        except (OSError, ValueError, AttributeError):
+                            message = "Request rejected"
+                        raise RuntimeError(f"Macro request rejected for {series_id} (HTTP {status}): {message}") from None
+                finally:
+                    exc.close()
             except (URLError, TimeoutError, ConnectionError) as exc:
                 if attempt == 2:
                     reason = type(getattr(exc, "reason", exc)).__name__
