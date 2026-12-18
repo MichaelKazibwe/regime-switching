@@ -353,3 +353,26 @@ def test_dashboard_status_completes_while_scenario_is_running(service, monkeypat
         finally:
             release.set()
         assert scenario.result(timeout=3)[0] == 200
+
+
+def test_saved_review_history_is_authenticated_and_actor_scoped(service, monkeypatch):
+    from portfolio_workspace import review_target
+    from strategy_integrity import fingerprint
+    import weekly_portfolios
+
+    _, request = service
+    assert request("/api/review")[0] == 401
+    research = {"research_id": "a"*64, "market_session": "2026-12-11",
+                "candidates": {"short": {"policy": {"label": "Synthetic mandate"}}}}
+    monkeypatch.setattr(weekly_portfolios, "published", lambda _: (None,research))
+    cookie, csrf = sign_in(request)
+    details = dict(research_id=research["research_id"], horizon="short", decision="CHANGES_REQUESTED",
+                   rationale="Disposable review evidence",
+                   expected_revision=fingerprint(review_target(research,"short")))
+    status, _, receipt = request("/api/review", details, cookie=cookie, csrf=csrf)
+    assert status == 200
+    status, _, history = request("/api/review", cookie=cookie)
+    assert status == 200
+    assert json.loads(history)["reviews"][0]["review_id"] == json.loads(receipt)["review_id"]
+    other, _ = sign_in(request, "bob@example.test")
+    assert json.loads(request("/api/review", cookie=other)[2])["reviews"] == []

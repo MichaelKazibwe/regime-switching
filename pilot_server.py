@@ -587,6 +587,14 @@ def handler(pilot):
                         if current is not None or any(v is not None for v in output["overlap_probability"].values()):
                             output["status"] = "QUALIFIED_POINT_ESTIMATES"
                     self.json(output)
+                elif self.path == "/api/review":
+                    from review_workflow import history
+
+                    rows = history(pilot.state / "reviews" / session["user_id"], reviewer=session["user_id"])
+                    self.json({"reviews": [
+                        {key: row[key] for key in ("review_id", "recommendation_id", "recommendation_revision",
+                                                    "decision", "rationale", "recorded_at")} for row in rows
+                    ], "execution_enabled": False})
                 elif self.path == "/api/workspace":
                     pilot.refresh()
                     self.json(pilot.workspace_payload(session))
