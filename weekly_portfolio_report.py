@@ -162,6 +162,86 @@ def report_pdf(data, output):
                     paragraph(line)
             else:
                 paragraph("Source-matched challenge evidence is unavailable for this weekly snapshot.")
+    foundations = data.get("investment_foundations")
+    if foundations:
+        story.append(PageBreak())
+        paragraph("Strategic policy and funding research", "Title")
+        paragraph("Illustrative committee anchors with no approved instrument mappings or policy bands. "
+                  "The incumbent allocations retain their original calculation.")
+        family=foundations["strategic_family"]
+        order=family["bucket_order"]
+        table([["Policy","Equity","Nominal bonds","Inflation-linked","Diversifiers","Cash/bills"]]+
+              [[row["label"],*[pct(row["weights"][name]) for name in order]] for row in family["policies"].values()],
+              [140,62,81,78,69,70])
+        paragraph(f"Policy configuration {family['configuration_id']}")
+        paragraph("Mandate status "+foundations["mandate"]["status"].lower().replace("_"," ")+". "
+                  "The committee scorecard cannot authorize execution.")
+        paragraph("Defensive convergence diagnostic", "Heading2")
+        table([["Horizon","Assumption","Cash","Equity","Annual vol"]]+[
+            [name.title(),arm.replace("_"," "),pct(row.get("cash")),pct(row.get("equity")),pct(row.get("annual_volatility"))]
+            for name,arms in foundations["convergence"].items() for arm,row in arms.items()],[95,180,75,75,75])
+        paragraph("The diagnostic holds universe, constraints and optimizer constant. It changes return shrinkage "
+                  "or the cash opportunity cost one at a time. Cash opportunity cost uses the last available Treasury proxy quote.")
+        sensitivity=foundations["medium_cash_sensitivity"]
+        if sensitivity.get("cases"):
+            paragraph("Medium-term cash sensitivities", "Heading2")
+            paragraph(f"Hypothetical ACT/365 paths · opening annual proxy {pct(sensitivity['opening_annual_rate'])} · "
+                      "40 bps risky turnover cost · one-week entry delay. Adjusted fund returns already contain distributions.")
+            table([["Cash path","Sampled shortfall","Median funding ratio","Average deficit, USD"]]+[
+                [name.replace("_"," "),pct(row["frequency"]),pct(row["terminal_funding_ratios"]["p50"]),
+                 f"{row['average']*sensitivity['starting_capital']:,.2f}"]
+                for name,row in sensitivity["cases"].items()],[150,105,125,120])
+        if foundations["sourced_funding"]:
+            for name,ledger in foundations["sourced_funding"].items():
+                paragraph(name.replace("_"," ").title()+" funding", "Heading2")
+                for currency,row in ledger["accounts"].items():
+                    extra=row["additional_opening_cash"]
+                    text=f"{currency} {extra:,.2f}" if extra is not None else "unavailable"
+                    paragraph(f"{currency} · extra opening cash {text} · first uncovered date {row['first_unfunded_payment'] or 'none recorded'}.")
+        else:
+            paragraph("Sourced funding unavailable without a complete mandate and dated account evidence.")
+        surplus = foundations.get("surplus_candidate")
+        if surplus:
+            paragraph("Discretionary sleeve · "+surplus["status"].lower().replace("_"," ")+".")
+            if surplus.get("reason"):
+                paragraph(surplus["reason"].lower().replace("_"," ")+".")
+            elif surplus.get("weights"):
+                paragraph("Shadow weights · "+", ".join(f"{symbol} {pct(weight)}" for symbol,weight in surplus["weights"].items())+".")
+        institutional=foundations.get("institutional_review")
+        if institutional:
+            paragraph("Institutional capacity and risk budgets · "+institutional["status"].lower().replace("_"," ")+".")
+            if institutional.get("capacity"):
+                paragraph("Dated capacity estimates use entered trade notionals, spread, impact, stressed volume and settlement assumptions.")
+                for name in ("capacity","risk_budget"):
+                    paragraph(name.replace("_"," ").title()+" · "+institutional[name]["status"].lower().replace("_"," ")+".")
+    growth_research = data.get("growth_policy_research")
+    if growth_research:
+        story.append(PageBreak())
+        paragraph("Growth & Resilience reconstruction", "Title")
+        if growth_research["status"]=="HISTORICAL_RESEARCH_ONLY":
+            paragraph(growth_research["method"])
+            paragraph(f"Common evaluation {growth_research['start']} to {growth_research['end']} · "
+                      f"{growth_research['sessions']} sessions. Each cash case shares the same history and cost convention.")
+            for mode,costs in growth_research["comparisons"].items():
+                for cost,rows in costs.items():
+                    paragraph(f"{mode.replace('_',' ').capitalize()} · {cost} bps", "Heading2")
+                    table([["Research arm","CAGR","Volatility","Max drawdown","Real return"]]+[
+                        [name,pct(row["cagr"]),pct(row["volatility"]),pct(row["max_drawdown"]),
+                         pct(row["cumulative_real_return"])] for name,row in rows.items()],
+                        [220,65,66,79,70])
+                    paired=rows["Reconstructed Growth & Resilience"].get("paired_uncertainty",{})
+                    if paired:
+                        paragraph("Paired annualized net return differences · 95% historical intervals")
+                        table([["Control","Block sessions","Observed","Lower","Upper"]]+[
+                            [name,block,pct(result["observed_annualized_difference"]),
+                             pct(band["lower"]),pct(band["upper"])]
+                            for name,result in paired.items()
+                            for block,band in result["block_intervals"].items()], [240,70,65,65,60])
+                        paragraph(next(iter(paired.values()))["method"])
+            for note in growth_research["limitations"]:
+                paragraph(note)
+        else:
+            paragraph(growth_research["status"].lower().replace("_"," ")+".")
     paragraph("Before adopting a candidate, review holding period, liquidity needs, tax, product availability, "
               "currency exposure, overlapping underlying holdings, concentration and ability to bear loss. "
               "This report records research only; it does not record client approval.")

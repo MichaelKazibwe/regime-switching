@@ -62,6 +62,15 @@ def safe_file(root: Path, relative: str) -> Path:
     return candidate
 
 
+def retain_latest_review(latest, check, recorded, receipt):
+    """Reject ambiguous same-time reviews without relying on filename order."""
+    previous = latest.get(check)
+    if previous is None or recorded > previous[0]:
+        latest[check] = (recorded, receipt)
+    elif recorded == previous[0] and receipt != previous[1]:
+        latest[check] = (recorded, {"status": "FAIL"})
+
+
 def runtime_sources(root: Path, entries=None) -> set[str]:
     pending = list(ENTRIES if entries is None else entries)
     sources: set[str] = set()

@@ -17,7 +17,7 @@ import uuid
 
 import pandas as pd
 
-from paper_release import safe_file, sha256, verify
+from paper_release import safe_file, sha256, verify, retain_latest_review
 from paperstore import PaperStoreError, SQLitePaperStore
 from researchdatastore import ResearchArtifactError, ResearchDataStore
 from tradingcalendar import TradingCalendar
@@ -78,8 +78,7 @@ def evidence_checks(root: Path, release: dict, *, now: datetime) -> dict:
         for artifact in item["artifacts"]:
             if sha256(safe_file(root, artifact["path"])) != artifact["sha256"]:
                 raise ValueError("Qualification artifact changed")
-        if check not in latest or recorded > latest[check][0]:
-            latest[check] = (recorded, item)
+        retain_latest_review(latest, check, recorded, item)
     return {check: latest[check][1]["status"] if check in latest else "BLOCKED" for check in CHECKS}
 
 

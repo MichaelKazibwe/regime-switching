@@ -131,3 +131,60 @@ def assess_exposures(
         execution_qualified=False,
         assumptions="Economic exposures require supplied reviewed holdings; listing currency/country is not substituted.",
     )
+
+
+def variance_attribution(weights, covariance, *, factor_loadings=None, factor_covariance=None,
+                         residual_covariance=None):
+    """Reconcile signed Euler shares and optional factor-model decomposition.
+
+    Covariances use a common horizon. Results are conditional on supplied
+    exposures; this function does not qualify the provenance of those inputs.
+    """
+    import numpy as np
+
+    w = np.asarray(weights, float)
+    if w.ndim != 1 or not w.size or not np.isfinite(w).all():
+        raise ValueError("Finite capital weights required")
+
+    def matrix(value, size):
+        value = np.asarray(value, float)
+        if (value.shape != (size, size) or not np.isfinite(value).all()
+                or not np.allclose(value, value.T, atol=1e-12, rtol=0.)
+                or np.min(np.linalg.eigvalsh(value)) < -1e-12):
+            raise ValueError("Symmetric positive semidefinite covariance required")
+        return value
+
+    covariance = matrix(covariance, len(w))
+    marginal = covariance @ w
+    variance = max(0., float(w @ marginal))
+    shares = (w*marginal / variance) if variance > 1e-15 else None
+    if shares is not None and not np.isclose(shares.sum(), 1., atol=1e-9, rtol=0.):
+        raise ValueError("Asset variance shares failed reconciliation")
+    result = dict(variance=variance,
+                  signed_asset_shares=None if shares is None else shares.tolist(),
+                  absolute_asset_shares=None if shares is None else np.abs(shares).tolist(),
+                  positive_asset_shares=None if shares is None else np.maximum(shares, 0).tolist(),
+                  factor_model_status="UNAVAILABLE", factor_exposures=None,
+                  signed_factor_shares=None, residual_share=None, execution_enabled=False)
+    supplied = (factor_loadings, factor_covariance, residual_covariance)
+    if all(value is None for value in supplied):
+        return result
+    if any(value is None for value in supplied):
+        raise ValueError("Complete loadings, factor covariance and residual covariance required")
+    loadings = np.asarray(factor_loadings, float)
+    if (loadings.ndim != 2 or loadings.shape[0] != len(w) or not loadings.shape[1]
+            or not np.isfinite(loadings).all()):
+        raise ValueError("Finite asset-by-factor loadings required")
+    factors = matrix(factor_covariance, loadings.shape[1])
+    residual = matrix(residual_covariance, len(w))
+    if not np.allclose(covariance, loadings @ factors @ loadings.T + residual, atol=1e-12, rtol=1e-8):
+        raise ValueError("Factor model does not reconstruct asset covariance")
+    exposure = loadings.T @ w
+    result.update(factor_model_status="SUPPLIED_MODEL_RECONCILED", factor_exposures=exposure.tolist())
+    if shares is not None:
+        factor_shares = exposure * (factors @ exposure) / variance
+        residual_share = float(w @ residual @ w) / variance
+        if not np.isclose(factor_shares.sum() + residual_share, 1., atol=1e-8, rtol=0.):
+            raise ValueError("Factor and residual variance shares failed reconciliation")
+        result.update(signed_factor_shares=factor_shares.tolist(), residual_share=residual_share)
+    return result

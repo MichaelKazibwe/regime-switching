@@ -34,7 +34,9 @@ REGIONS = {"VEA": "Developed ex-US", "VWO": "Emerging markets", "EWJ": "Japan",
            "SLV": "Global real assets", "DBC": "Global real assets", "DBMF": "Global futures"}
 SOURCES = ("weekly_portfolios.py", "weekly_portfolio_report.py", "tagged_pdf.py", "portfolio_mandate_checks.py", "portfolio_benchmarks.py", "investmentcatalog.py",
            "portfolio_exposures.py", "strategy_arm_protocol.py", "strategy_challenges.py", "strategy_promotion.py",
-           "compare_portfolio_models.py",
+           "compare_portfolio_models.py", "research_surplus.py", "clientmandate.py", "investment_policy.py", "investment_research_p0.py", "institutional_review.py",
+           "research/strategic_policy_families.json", "growth_policy_research.py", "portfolio_attribution_research.py", "growth_resilience.py",
+           "research/growth_resilience_research_v1.json",
            "global_asset_registry.py", "research/global_asset_registry.json",
            "global_market_panel.py", "macro_alpha.py", "macro_feature_contract.py", "macrovintage.py",
            "portfolio_contract.py", "global_market_calendar.py", "strategy_training_data.py")
@@ -141,14 +143,19 @@ def verify_risk_concentration(weights, covariance):
         raise ValueError("Weekly asset risk contribution exceeds 35% safeguard")
 
 
-def allocate(history, policy, *, return_estimator="uncertainty_shrink", previous_weights=None, turnover_penalty=.01):
+def allocate(history, policy, *, return_estimator="uncertainty_shrink", previous_weights=None,
+             turnover_penalty=.01, diagnostics=None, cash_opportunity_return=0.):
     """Constrained utility fit; momentum is a noisy estimate, not an alpha claim."""
     cat = catalogue()
     h = history.tail(104)
     if (len(h)<52 or h.shape[1]<1 or not np.isfinite(h.to_numpy()).all()
             or (h.to_numpy()<=-1).any() or h.columns.has_duplicates):
         raise ValueError("At least 52 finite weekly asset returns above -100% required")
+    if not np.isfinite(cash_opportunity_return) or not -.20<=cash_opportunity_return<=.50:
+        raise ValueError("Bounded annual cash opportunity rate required")
     if policy.get("aggregate"):
+        if diagnostics is not None or cash_opportunity_return:
+            raise ValueError("Sleeve diagnostics are defined for individual mandates")
         return aggregate_fit(history)[:3]
     cov = h.cov().to_numpy() * 52
     cov = .70 * cov + .30 * np.diag(np.diag(cov)) + np.eye(len(h.columns)) * 1e-8
@@ -160,6 +167,7 @@ def allocate(history, policy, *, return_estimator="uncertainty_shrink", previous
         expected=expected*(.03**2/(.03**2+sampling_variance))
     elif return_estimator != 'incumbent':
         raise ValueError('Declared return estimator required')
+    reward=expected-cash_opportunity_return
     prior=np.zeros(len(h.columns)) if previous_weights is None else np.asarray(previous_weights,float)
     if prior.shape!=(len(h.columns),) or not np.isfinite(prior).all() or (prior<0).any() or not 0<=turnover_penalty<=.1:
         raise ValueError('Qualified prior weights and bounded turnover penalty required')
@@ -184,10 +192,10 @@ def allocate(history, policy, *, return_estimator="uncertainty_shrink", previous
         worst=int(np.argmax(1-wealth/peaks))
         peak=int(np.argmax(wealth[:worst+1]))
         drawdown=float(1-wealth[worst]/wealth[peak])
-        value=float(-expected@w+policy['aversion']*(w@cov@w)+.10*max(0.,-tail)
+        value=float(-reward@w+policy['aversion']*(w@cov@w)+.10*max(0.,-tail)
                     +.05*drawdown+.01*np.sum(w**2)
                     +(turnover_penalty*np.abs(w-prior).sum() if previous_weights is not None else 0.))
-        gradient=-expected+2*policy['aversion']*(cov@w)+.02*w
+        gradient=-reward+2*policy['aversion']*(cov@w)+.02*w
         if tail<0:
             gradient-=.10*matrix[tail_ids].mean(axis=0)
         derivative=np.zeros((len(matrix)+1,len(w)))
@@ -267,6 +275,32 @@ def allocate(history, policy, *, return_estimator="uncertainty_shrink", previous
         weights = trimmed
     if not feasible(weights):
         raise ValueError("Final allocation failed independent feasibility check")
+    if diagnostics is not None:
+        w=weights
+        modeled_returns=matrix@w
+        annual_variance=float(w@cov@w)
+        tail=max(0.,-float(np.sort(modeled_returns)[:max(1,int(len(matrix)*.05))].mean()))
+        wealth=np.r_[1.,np.cumprod(1+modeled_returns)]
+        max_drawdown=float(np.max(1-wealth/np.maximum.accumulate(wealth)))
+        constraints_by_name=["cash_floor", *[f"{g}_cap" for g in groups],
+                             "satellite_cap","financial_cap","ex_us_equity_floor","broad_equity_floor"]
+        diagnostics.update(
+            feasible=True, solver="SLSQP", solver_message=str(fit.message), solver_ftol=solver_options["ftol"],
+            feasibility_tolerance=1e-7, earlier_solver_failures=failures, covariance_min_eigenvalue=float(np.linalg.eigvalsh(cov).min()),
+            estimator=return_estimator, eligible_symbols=list(h.columns), sample_weeks=len(h),
+            objective_units="Utility combines annual return and variance, weekly tail loss and multieweek drawdown",
+            objective_terms=dict(risky_return_reward=float(expected@w),cash_opportunity_cost=float(cash_opportunity_return*w.sum()),
+                                 variance_penalty=float(policy["aversion"]*annual_variance),weekly_tail_penalty=.10*tail,
+                                 path_drawdown_penalty=.05*max_drawdown,concentration_penalty=.01*float(w@w),
+                                 risky_turnover_penalty=float(turnover_penalty*np.abs(w-prior).sum()) if previous_weights is not None else 0.),
+            objective_cost=utility(w)[0], cash=float(1-w.sum()),equity=float(groups["equity"]@w),
+            annual_volatility=float(np.sqrt(annual_variance)), estimated_risky_returns=dict(zip(h.columns,map(float,expected))),
+            raw_return_momentum_mix=dict(zip(h.columns,map(float,np.clip(.25*annual_mean+.25*momentum,-.08,.12)))),
+            constraint_slack=dict(zip(constraints_by_name,map(float,residual(w)))),
+            weight_caps=[symbol for symbol,value in zip(h.columns,w) if value>=.20-1e-7],
+            cap_utilization=dict(zip(h.columns,map(float,w/.20))),
+            signed_variance_shares=dict(zip(h.columns,map(float,w*(cov@w)/annual_variance))) if annual_variance>1e-15 else None,
+            risky_weights=dict(zip(h.columns,map(float,w))))
     return weights, cov, expected
 
 
@@ -314,11 +348,17 @@ def replay(history, policy, fixed=None, *, cash_returns=None, return_path=None):
                 note="Historical research replay; policy constants were not selected on a separate holdout")
 
 
-def projections(history, weights, seed=187, *, fee=.0015, funding_target=None, entry_delay_weeks=0, terminal_paths=None, funding_weeks=52, drawdown_limit=.10, rebalance_band=0.):
+def projections(history, weights, seed=187, *, fee=.0015, funding_target=None, entry_delay_weeks=0, terminal_paths=None, funding_weeks=52, drawdown_limit=.10, rebalance_band=0., cash_weekly_returns=None):
     if type(entry_delay_weeks) is not int or not 0 <= entry_delay_weeks < 4:
         raise ValueError("Illustrative entry delay must be zero to three weeks")
     if not 1 <= funding_weeks <= 156 or not 0 <= rebalance_band <= 1:
         raise ValueError("Invalid funding horizon or rebalance band")
+    if funding_target is not None and (not np.isfinite(funding_target) or funding_target<=0):
+        raise ValueError("Positive funding target required")
+    if cash_weekly_returns is not None:
+        cash_weekly_returns=np.asarray(cash_weekly_returns,float)
+        if cash_weekly_returns.shape!=(156,) or not np.isfinite(cash_weekly_returns).all() or np.any(cash_weekly_returns<=-1):
+            raise ValueError("156 finite weekly cash returns greater than -100% required")
     rng = np.random.default_rng(seed)
     matrix = history.to_numpy()
     starts = rng.integers(0, len(matrix) - 3, size=(1000, 39))
@@ -333,6 +373,8 @@ def projections(history, weights, seed=187, *, fee=.0015, funding_target=None, e
     drawdown = np.zeros(1000)
     result = {}
     for i in range(funding_weeks if funding_target is not None else 156):
+        if cash_weekly_returns is not None:
+            cash *= 1 + cash_weekly_returns[i]
         if i + 1 < entry_delay_weeks:
             continue
         assets *= 1 + sampled[:, i, :]
@@ -359,6 +401,7 @@ def projections(history, weights, seed=187, *, fee=.0015, funding_target=None, e
                 gaps = np.maximum(0., funding_target - nav)
                 result[str(funding_weeks)]["funding_shortfall"] = dict(
                     target=funding_target, frequency=float(np.mean(gaps > 0)), average=float(gaps.mean()),
+                    terminal_funding_ratios=dict(zip(("p05","p50","p95"),map(float,np.quantile(nav/funding_target,[.05,.50,.95])))),
                     average_when_short=float(gaps[gaps>0].mean()) if (gaps>0).any() else None,
                     drawdown_limit=drawdown_limit, drawdown_limit_breach=float(np.mean(-drawdown>drawdown_limit)),
                     p95_drawdown=float(np.quantile(-drawdown,.95)),
@@ -366,7 +409,8 @@ def projections(history, weights, seed=187, *, fee=.0015, funding_target=None, e
     return result
 
 
-def build(prices, session, *, cash_vintages=None, inflation_vintages=None, mandate_inputs=None):
+def build(prices, session, *, cash_vintages=None, inflation_vintages=None, mandate_inputs=None,
+          include_foundations=False, shadow_inputs=None):
     mandate_inputs = validate_mandate_inputs(mandate_inputs, session)
     cat = catalogue()
     history, excluded = observations(prices, session)
@@ -560,7 +604,7 @@ def build(prices, session, *, cash_vintages=None, inflation_vintages=None, manda
         if key == "aggregate":
             candidates[key]["strategy_mix"] = aggregate_fit(history)[3]
             candidates[key]["strategy_note"] = "Data-optimized combination of current short, medium and long horizon sleeves plus cash; sleeve returns are current-weight historical diagnostics, not historical strategy track records."
-    return dict(schema_version=1, status="REVIEW_REQUIRED", market_session=session,
+    result = dict(schema_version=1, status="REVIEW_REQUIRED", market_session=session,
         generated_at=datetime.now(timezone.utc).isoformat(), execution_enabled=False, promotion_enabled=False,
         candidates=candidates, benchmark_cash_observations=cash_evidence, eligible_symbols=list(history), excluded_insufficient_history=excluded,
         weekly_observations=len(history), first_week=str(history.index[0].date()),
@@ -582,6 +626,12 @@ def build(prices, session, *, cash_vintages=None, inflation_vintages=None, manda
             "Geographic labels describe registered exposure mandates or issuer locations, not verified country look-through. US listings do not imply US-only underlying holdings.",
             "Historical replay is causal but has no untouched policy-selection holdout; no demonstrated forecasting advantage.",
             "Full-input macro activation remains gated; the separate partial-input research monitor never overrides these allocations."])
+
+    if include_foundations:
+        from investment_research_p0 import build_foundations
+        result["investment_foundations"] = build_foundations(history,candidates,cash_vintages,
+                                                              shadow_inputs=shadow_inputs)
+    return result
 
 
 def verify(root):
@@ -631,7 +681,7 @@ def published(root):
     return directory, data
 
 
-def run(bundle, output, now=None, *, lookthrough_root=None, mandate_inputs=None, strategy_evidence=None):
+def run(bundle, output, now=None, *, lookthrough_root=None, mandate_inputs=None, strategy_evidence=None, shadow_policy=None, strategic_research=False):
     from weekly_portfolio_report import report_pdf
     bundle, output = Path(bundle), Path(output)
     b = strict_json(bundle)
@@ -649,8 +699,14 @@ def run(bundle, output, now=None, *, lookthrough_root=None, mandate_inputs=None,
     cpi_path = capture_path.parent/"CPIAUCSL.csv"
     cpi_hash = capture["files"].get(cpi_path.name)
     inflation = MacroVintageData.from_csv(cpi_path,expected_sha256=cpi_hash) if cpi_hash else None
+    shadow = strict_json(shadow_policy) if shadow_policy is not None else None
+    if shadow is not None:
+        from clientmandate import aware_time
+        if aware_time(shadow["as_of"]) > (now or datetime.now(timezone.utc)):
+            raise ValueError("Shadow mandate inputs are dated after the publication cutoff")
     data = build(prices, session, cash_vintages=cash_vintages, inflation_vintages=inflation,
-                 mandate_inputs=strict_json(mandate_inputs) if mandate_inputs is not None else None)
+                 mandate_inputs=strict_json(mandate_inputs) if mandate_inputs is not None else None,
+                 include_foundations=True, shadow_inputs=shadow)
     if lookthrough_root is not None:
         from portfolio_exposures import reviewed_evidence, assess_exposures
         cutoff = now or datetime.now(timezone.utc)
@@ -689,6 +745,10 @@ def run(bundle, output, now=None, *, lookthrough_root=None, mandate_inputs=None,
                             differences[name] <= limit+1e-10 for name,limit in tolerances.items()) else "OUTSIDE_ENTERED_TOLERANCES")
                 review["display_lines"] = review_lines(horizon,review)
         data["holdings_evidence"] = {k:v for k,v in evidence.items() if k != "records"}
+    if strategic_research:
+        from growth_policy_research import growth_comparison
+        data["growth_policy_research"] = growth_comparison(prices.loc[:session],
+            cash_vintages=cash_vintages,inflation_vintages=inflation)
     from strategy_dashboard_server import read_payload
     from strategy_integrity import verify_seal
     pointer = strict_json("var/dashboard-live/latest.json")
@@ -711,6 +771,8 @@ def run(bundle, output, now=None, *, lookthrough_root=None, mandate_inputs=None,
     data['macro_alpha_monitor'] = macro_build(b['capture'], b['training_report'])
     data["input_evidence"] = dict(bundle_sha256=file_hash(bundle), capture_sha256=file_hash(b["capture"]),
                                   training_sha256=file_hash(b["training_report"]))
+    if shadow_policy is not None:
+        data["input_evidence"]["shadow_policy_sha256"] = file_hash(shadow_policy)
     if strategy_evidence is not None:
         evidence = strict_json(strategy_evidence)
         data["strategy_controls"] = load_dashboard_review(evidence,session,b["capture"],b["training_report"])
@@ -738,6 +800,8 @@ if __name__ == "__main__":
     parser.add_argument("--lookthrough-root", type=Path)
     parser.add_argument("--mandate-inputs", type=Path)
     parser.add_argument("--strategy-evidence", type=Path)
+    parser.add_argument("--shadow-policy",type=Path)
+    parser.add_argument("--strategic-research",action="store_true")
     args = parser.parse_args()
     print(run(args.bundle,args.output,lookthrough_root=args.lookthrough_root,mandate_inputs=args.mandate_inputs,
-              strategy_evidence=args.strategy_evidence))
+              strategy_evidence=args.strategy_evidence,shadow_policy=args.shadow_policy, strategic_research=args.strategic_research))

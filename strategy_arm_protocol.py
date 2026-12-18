@@ -58,6 +58,13 @@ def design_receipt(protocol_path, output, *, now):
                 sources={name:file_hash(Path(__file__).parent/name) for name in ARM_SOURCES},
                 completed_windows=0, status="DESIGN_REGISTERED_PENDING_INDEPENDENT_APPROVAL",
                 promotion_enabled=False,execution_enabled=False)
+    if "dependence_blocks" in frozen:
+        blocks = frozen["dependence_blocks"]
+        if (not isinstance(blocks,dict)
+                or set(blocks) != {window["first_close"] for window in frozen["windows"]}
+                or any(not isinstance(block,str) or not block.strip() for block in blocks.values())):
+            raise ValueError("One predeclared dependence block required per window")
+        body["dependence_blocks"] = blocks
     record = {**body,"design_id":fingerprint(body)}
     atomic_json(output,record,exclusive=True)
     return record
@@ -231,3 +238,56 @@ if __name__ == "__main__":
         print(design_receipt(args.protocol,args.register,now=now)["design_id"])
     else:
         print(json.dumps(evaluate_windows(strict_json(args.protocol),[strict_json(p) for p in args.evaluate],now=now),indent=2))
+
+
+SCORECARD_WEIGHTS = dict(objective=20,oos_performance=20,tail_resilience=15,economic_rationale=10,
+                         robustness=10,diversification=10,cost_liquidity=5,governance=5,transparency=5)
+HARD_GATES = ("mandate_funding","independent_oos","risk_compliance","committee_authorization")
+
+
+def governance_scorecard(ratings=None, evidence=None):
+    """Score only supplied ratings and keep hard gates independent of the score."""
+    from clientmandate import finite
+    ratings={} if ratings is None else ratings
+    evidence={} if evidence is None else evidence
+    if ratings.keys()-SCORECARD_WEIGHTS.keys() or evidence.keys()-set(HARD_GATES):
+        raise ValueError("Unknown scorecard measure or gate")
+    checked = {k:finite(value,k,0.,10.) for k,value in ratings.items()}
+    score = sum(SCORECARD_WEIGHTS[k]*v/10 for k,v in checked.items()) if len(checked)==len(SCORECARD_WEIGHTS) else None
+    statuses={}
+    for key in HARD_GATES:
+        row=evidence.get(key,{})
+        if row.get("status")=="FAIL":
+            statuses[key]="FAIL"
+        elif (row.get("status")=="PASS" and isinstance(row.get("reviewer"),str) and row["reviewer"].strip()
+              and isinstance(row.get("evidence_id"),str) and row["evidence_id"].strip()
+              and row.get("independent") is True):
+            statuses[key]="SUPPLIED_PASS_PENDING_AUTHORITY_VERIFICATION"
+        else:
+            statuses[key]="UNKNOWN"
+    # This committee worksheet does not authenticate any external authority.
+    band="UNRATED" if score is None else "RESEARCH" if score<60 else "FURTHER_VALIDATION" if score<85 else "FORMAL_REVIEW_SCORE_BAND"
+    return dict(score=score,rating_basis="SUPPLIED_RESEARCH_RATINGS",band=band,gates=statuses,
+                status="NO_PROMOTION_AUTHORITY",execution_enabled=False,promotion_enabled=False)
+
+
+def validation_partition(sessions, validation_start, holdout_start, *, label_sessions, embargo_sessions):
+    """Freeze three chronological slices without labels reaching the next partition."""
+    from datetime import date
+    from bisect import bisect_left
+    parsed=[date.fromisoformat(day) for day in sessions]
+    if (parsed!=sorted(set(parsed)) or type(label_sessions) is not int or label_sessions<1
+            or type(embargo_sessions) is not int or embargo_sessions<0):
+        raise ValueError("Unique increasing sessions, positive label span and nonnegative embargo required")
+    boundaries=[date.fromisoformat(value) for value in (validation_start,holdout_start)]
+    if not all(boundary in parsed for boundary in boundaries):
+        raise ValueError("Partition boundaries must be observed sessions")
+    v,h=(bisect_left(parsed,boundary) for boundary in boundaries)
+    gap=label_sessions+embargo_sessions
+    if not (v>gap and h-v>gap and len(parsed)-h>label_sessions):
+        raise ValueError("Insufficient independent space for purged chronological partitions")
+    receipt=dict(method="PURGED_CHRONOLOGICAL_V1",label_sessions=label_sessions,embargo_sessions=embargo_sessions,
+                 train=list(sessions[:v-gap]),validation=list(sessions[v:h-gap]),
+                 holdout=list(sessions[h:len(parsed)-label_sessions]),outcome_data_cutoff=sessions[-1],
+                 execution_enabled=False,promotion_enabled=False)
+    return {**receipt,"partition_id":fingerprint(receipt)}

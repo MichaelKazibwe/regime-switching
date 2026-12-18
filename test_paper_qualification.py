@@ -109,3 +109,18 @@ def test_observation_rejects_synthetic_sources(sessions):
     path.write_text(json.dumps(report))
     with pytest.raises(ValueError, match="Synthetic"):
         observation(reports, database, **kwargs)
+
+
+@pytest.mark.parametrize("first_status", ("PASS", "FAIL"))
+def test_same_time_conflict_fails_closed(tmp_path, first_status):
+    artifact = tmp_path / "synthetic.txt"
+    artifact.write_text("test fixture")
+    release = {"release_id": "a" * 64, "source_commit": "b" * 40}
+    path = record(tmp_path, release, "ci", [artifact], "Synthetic reviewer", first_status)
+    receipt = json.loads(path.read_text())
+    path.rename(path.parent / "a.json")
+    receipt["status"] = "FAIL" if first_status == "PASS" else "PASS"
+    (path.parent / "z.json").write_text(json.dumps(receipt))
+    assert evidence_checks(tmp_path, release, now=datetime.now(timezone.utc))["ci"] == "FAIL"
+    record(tmp_path, release, "ci", [artifact], "Synthetic reviewer", "PASS")
+    assert evidence_checks(tmp_path, release, now=datetime.now(timezone.utc))["ci"] == "PASS"

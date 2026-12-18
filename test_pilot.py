@@ -302,7 +302,8 @@ def test_viewer_cannot_record_research_approval(service):
 def test_workspace_requires_login_and_uses_authenticated_actor(service, monkeypatch):
     pilot, request = service
     assert request('/api/workspace')[0] == 401
-    def payload(session):
+    def payload(session, *, allow_retained=False):
+        assert allow_retained
         return dict(actor=session['user_id'], role=session['role'], execution_enabled=False)
     monkeypatch.setattr(pilot, 'workspace_payload', payload)
     alice, _ = sign_in(request)
@@ -353,3 +354,86 @@ def test_dashboard_status_completes_while_scenario_is_running(service, monkeypat
         finally:
             release.set()
         assert scenario.result(timeout=3)[0] == 200
+
+
+def test_weekly_read_retains_verified_revision_only_until_evidence_changes(service, monkeypatch, tmp_path):
+    import hashlib
+    import weekly_portfolios
+
+    pilot, request = service
+    root = tmp_path / "weekly"
+    monkeypatch.setenv("PILOT_WEEKLY_ROOT", str(root))
+    good = "a" * 64
+    directory = root / good
+    directory.mkdir(parents=True)
+    pointer = root / "latest.json"
+    pointer.write_text(json.dumps({"research_id": good}))
+    pdf = b"%PDF-verified synthetic research"
+    (directory / "dashboard-report.pdf").write_bytes(pdf)
+    manifest = {"files": {"dashboard-report.pdf": hashlib.sha256(pdf).hexdigest()}}
+    (directory / "manifest.json").write_text(json.dumps(manifest))
+    report = {"research_id": good, "market_session": weekly_portfolios.weekly_session(datetime.now(timezone.utc)),
+              "candidates": {}, "execution_enabled": False}
+    (directory / "recommendations.json").write_text(json.dumps(report))
+
+    def published(location):
+        revision = json.loads((location / "latest.json").read_text())["research_id"]
+        if revision != good:
+            raise ValueError("Synthetic invalid candidate")
+        return directory, report
+
+    monkeypatch.setattr(weekly_portfolios, "published", published)
+    cookie, _ = sign_in(request)
+    status, _, body = request("/api/weekly", cookie=cookie)
+    assert status == 200 and not json.loads(body)["retained"]
+
+    pointer.write_text(json.dumps({"research_id": "b" * 64}))
+    status, _, body = request("/api/weekly", cookie=cookie)
+    assert status == 200 and json.loads(body)["retained"] and json.loads(body)["stale"]
+    assert request(f"/api/weekly/pdf/{good}", cookie=cookie)[2] == pdf
+    with pytest.raises(ValueError, match="invalid candidate"):
+        pilot.verified_weekly(root)
+
+    pointer.write_text(json.dumps({"research_id": good}))
+    assert not json.loads(request("/api/weekly", cookie=cookie)[2])["retained"]
+
+    pointer.unlink()
+    assert json.loads(request("/api/weekly", cookie=cookie)[2])["retained"]
+    (directory / "recommendations.json").write_text("{}")
+    assert request("/api/weekly", cookie=cookie)[0] == 503
+
+
+def test_bad_optional_macro_evidence_keeps_core_dashboard_available(service, tmp_path):
+    pilot, request = service
+    pilot.snapshot_root = tmp_path
+    (tmp_path / "macro-alpha.json").write_text('{"forecast":null}')
+    cookie, _ = sign_in(request)
+    status, _, body = request("/api/dashboard", cookie=cookie)
+    assert status == 200
+    payload = json.loads(body)
+    assert payload["training"]["run_id"] == "test-version"
+    assert payload["macro_alpha"]["status"] == "UNAVAILABLE"
+    assert payload["macro_alpha"]["execution_enabled"] is False
+
+
+def test_saved_review_history_is_authenticated_and_actor_scoped(service, monkeypatch):
+    from portfolio_workspace import review_target
+    from strategy_integrity import fingerprint
+    import weekly_portfolios
+
+    _, request = service
+    assert request("/api/review")[0] == 401
+    research = {"research_id": "a"*64, "market_session": "2026-12-11",
+                "candidates": {"short": {"policy": {"label": "Synthetic mandate"}}}}
+    monkeypatch.setattr(weekly_portfolios, "published", lambda _: (None,research))
+    cookie, csrf = sign_in(request)
+    details = dict(research_id=research["research_id"], horizon="short", decision="CHANGES_REQUESTED",
+                   rationale="Disposable review evidence",
+                   expected_revision=fingerprint(review_target(research,"short")))
+    status, _, receipt = request("/api/review", details, cookie=cookie, csrf=csrf)
+    assert status == 200
+    status, _, history = request("/api/review", cookie=cookie)
+    assert status == 200
+    assert json.loads(history)["reviews"][0]["review_id"] == json.loads(receipt)["review_id"]
+    other, _ = sign_in(request, "bob@example.test")
+    assert json.loads(request("/api/review", cookie=other)[2])["reviews"] == []

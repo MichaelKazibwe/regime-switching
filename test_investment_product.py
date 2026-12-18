@@ -272,6 +272,14 @@ def test_release_scoped_receipts_verify_artifacts_and_instrument_coverage(tmp_pa
     assert not readiness(manifest, m, ["SPY", "VEA"], now=STAMP, root=tmp_path)[
         "public_recommendations_enabled"
     ]
+    for check in ("legal_scope", "instrument_access", "client_suitability"):
+        original = tmp_path / "records" / f"{check}.json"
+        conflicting = {**json.loads(original.read_text()), "status": "FAIL"}
+        (tmp_path / "records" / f"z-{check}.json").write_text(json.dumps(conflicting))
+    conflicted = readiness(manifest, m, ["SPY"], now=STAMP, root=tmp_path)
+    assert not conflicted["public_recommendations_enabled"]
+    assert all(conflicted["checks"][check] == "FAIL"
+               for check in ("legal_scope", "instrument_access", "client_suitability"))
     artifact.write_text("changed")
     with pytest.raises(ValueError, match="Changed"):
         readiness(manifest, m, ["SPY"], now=STAMP, root=tmp_path)

@@ -61,3 +61,23 @@ def table_lines(references):
                f"{value['invested_pnl']:+.2%}; cash interest {value['cash_interest']:+.2%}; "
                f"trading costs {value['trading_costs']:.2%} of starting capital; "
                f"mean opening cash {value['mean_opening_cash']:.2%}.")
+
+
+def cash_rate_sensitivities(valuation_dates, opening_annual_rate, annual_rate_shocks):
+    """Research-only paths with explicit additive annual quote shocks and ACT/365."""
+    dates=pd.DatetimeIndex(valuation_dates)
+    if len(dates)<2 or not dates.is_unique or not dates.is_monotonic_increasing:
+        raise ValueError("Strictly increasing valuation dates required")
+    elapsed=np.diff(dates.normalize().to_numpy(dtype="datetime64[D]")).astype("timedelta64[D]").astype(float)
+    if np.any(elapsed<=0):
+        raise ValueError("Distinct calendar valuation dates required")
+    paths={}
+    for name,deviation in annual_rate_shocks.items():
+        changes=np.asarray(deviation,float)
+        if changes.shape!=(len(elapsed),):
+            raise ValueError("One documented annual-rate adjustment per period required")
+        rates=opening_annual_rate+changes
+        if not np.isfinite(rates).all() or np.any(rates<=-1) or np.any(rates>1):
+            raise ValueError("Finite bounded cash scenario rates required")
+        paths[name]=rates*elapsed/365
+    return paths

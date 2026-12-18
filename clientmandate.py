@@ -126,3 +126,29 @@ class CashRate:
         if type(periods_per_year) is not int or not 1 <= periods_per_year <= 366:
             raise ValueError("Qualified annual valuation-session count required")
         return math.expm1(math.log1p(self.annual_effective_net_rate) / periods_per_year)
+
+    def dated_return(self, opening, closing, *, currency, instrument_kind, convention="ACT/365_EFFECTIVE",
+                     maximum_age_days=7):
+        """Accrue net yield over actual elapsed calendar days using prior-known data."""
+        start,end,as_of = map(aware_time,(opening,closing,self.as_of))
+        if (type(maximum_age_days) is not int or not 0<=maximum_age_days<=30
+                or self.verified is not True or not self.source.strip() or as_of>start
+                or (start-as_of).total_seconds()>maximum_age_days*86400):
+            raise ValueError("Cash observation is unverified, future-dated or stale")
+        if (currency!=self.currency or len(currency)!=3 or not currency.isascii()
+                or not currency.isalpha() or not currency.isupper()
+                or instrument_kind not in {"IDLE_BROKERAGE_CASH","DEPOSIT","GOVERNMENT_BILL_YIELD"}):
+            raise ValueError("Matched currency and yield-bearing cash instrument required")
+        if end<=start:
+            raise ValueError("Cash accrual end must follow the opening timestamp")
+        annual=finite(self.annual_effective_net_rate,"cash rate",-0.20,0.50)
+        days=(end.date()-start.date()).days
+        if not days:
+            raise ValueError("Daily cash accrual requires distinct UTC dates")
+        if convention=="ACT/365_EFFECTIVE":
+            return math.expm1(math.log1p(annual)*days/365)
+        if convention=="ACT/365_SIMPLE":
+            return annual*days/365
+        if convention=="ACT/360_SIMPLE":
+            return annual*days/360
+        raise ValueError("Unsupported cash day-count convention")

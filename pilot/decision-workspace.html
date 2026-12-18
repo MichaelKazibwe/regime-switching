@@ -11,6 +11,11 @@
     </div>
     <div class="field"><label for="decision-queue-filter">Review status</label><select id="decision-queue-filter"><option value="all">All proposals</option><option value="pending">Awaiting your review</option><option value="reviewed">Your recorded decisions</option></select></div>
     <div id="decision-queue-items" class="decision-queue-items"></div>
+    <details class="weekly-rationale">
+      <summary>Saved portfolio decisions</summary>
+      <p id="decision-saved-status" class="muted" role="status">Loading saved decisions…</p>
+      <ul id="decision-saved-reviews"></ul>
+    </details>
   </section>
   <section id="decision-brief" class="panel" aria-labelledby="decision-title" hidden>
     <div class="decision-context">

@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 from clientmandate import aware_time
-from paper_release import safe_file, sha256, RUNTIME_RESOURCES
+from paper_release import safe_file, sha256, RUNTIME_RESOURCES, retain_latest_review
 
 
 PRODUCT_CHECKS = (
@@ -113,21 +113,20 @@ def readiness(manifest, mandate, symbols, *, now, root=None):
             for artifact in receipt["artifacts"]:
                 if sha256(safe_file(root, artifact["path"])) != artifact["sha256"]:
                     raise ValueError("Changed product approval evidence")
-            if check not in latest or stamp > latest[check][0]:
-                latest[check] = (stamp, receipt)
+            retain_latest_review(latest, check, stamp, receipt)
         for check, (_, receipt) in latest.items():
             checks[check] = receipt["status"]
             if check == "instrument_access" and receipt["status"] == "PASS":
                 covered = set(receipt.get("instruments", []))
     missing = sorted(set(symbols) - covered)
-    if missing:
+    if missing and checks["instrument_access"] != "FAIL":
         checks["instrument_access"] = "BLOCKED"
     client = mandate.assessment()
     mandate_hash = hashlib.sha256(
         json.dumps(asdict(mandate), sort_keys=True).encode()
     ).hexdigest()
     client_receipt = latest.get("client_suitability", (None, {}))[1]
-    if (
+    if checks["client_suitability"] != "FAIL" and (
         client["planning_reasons"]
         or client_receipt.get("mandate_sha256") != mandate_hash
     ):

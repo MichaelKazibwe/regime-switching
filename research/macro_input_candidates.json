@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "operating_scope": "CANDIDATE_INVENTORY_ONLY",
+  "rights_policy": "Require documented source-specific use rights, exact historical releases and source reconciliation before model ingestion or external display.",
+  "series": {
+    "REAL_GDP": {"publisher": "BEA", "frequency": "quarterly", "source": "https://www.bea.gov/data/gdp/gross-domestic-product", "vintage_requirement": "BEA release-time vintages and benchmark revisions", "status": "AWAITING_RIGHTS_AND_VINTAGE_REVIEW"},
+    "CORE_PCE": {"publisher": "BEA", "frequency": "monthly", "source": "https://www.bea.gov/data/personal-consumption-expenditures-price-index", "vintage_requirement": "Contemporaneous PCE releases and revisions", "status": "AWAITING_RIGHTS_AND_VINTAGE_REVIEW"},
+    "RETAIL_SALES": {"publisher": "US Census Bureau", "frequency": "monthly", "source": "https://www.census.gov/retail/index.html", "vintage_requirement": "Advance release vintages and revisable seasonal factors", "status": "AWAITING_RIGHTS_AND_VINTAGE_REVIEW"},
+    "EMPLOYMENT_COST_INDEX": {"publisher": "BLS", "frequency": "quarterly", "source": "https://www.bls.gov/eci/", "vintage_requirement": "Time-stamped quarterly releases and seasonal revisions", "status": "AWAITING_RIGHTS_AND_VINTAGE_REVIEW"},
+    "REAL_YIELD_CURVE": {"publisher": "US Treasury", "frequency": "daily", "source": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_real_yield_curve", "vintage_requirement": "Source availability time, archived observations and curve method changes", "status": "AWAITING_RIGHTS_AND_VINTAGE_REVIEW"},
+    "BANK_LENDING_STANDARDS": {"publisher": "Federal Reserve Board", "frequency": "quarterly", "source": "https://www.federalreserve.gov/data/sloos.htm", "vintage_requirement": "Survey release dates and archived vintages", "status": "AWAITING_RIGHTS_AND_VINTAGE_REVIEW"}
+  }
+}

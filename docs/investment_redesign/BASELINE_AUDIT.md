@@ -1,0 +1,15 @@
+# Baseline audit
+
+Baseline source `7e6b6a851d7c44d335208fd9c5fef6f22a0bc218`, 15 December 2026 Warsaw time. Git tracked 669 files, including 469 Python files and 149 root test modules. The workspace also held the untracked master instructions and two untracked source PDFs. The implementation uses the existing macOS Python 3.14.3 environment. CI has a separate Python 3.12 gate. The tracked Python AST inventory was generated at `var/investment-redesign/baseline-source-inventory.json`. No local AGENTS.md was found in the repository outside generated trees and virtual environments.
+
+The 23-page committee review and 17-page weekly report were extracted with Poppler. The committee assessment describes a dated defensive allocation and research proposals, including an explicit hold on adaptive promotion. The weekly report contains repeatable calculations and illustrative assumptions under a completed-week cutoff. It does not supply executable funding quotes, actual client mandates, factor parity or independent validations.
+
+| System | Findings |
+| --- | --- |
+| Weekly allocation and evidence | `weekly_portfolios.allocate` uses shrunk annual return estimates and covariance, weekly tail loss, multieweek drawdown, concentration and optional turnover in one objective. Three horizons share the estimate, most constraints and a 35% asset Euler-share cap. `replay` accrues dated carry independently of the zero-carry optimizer and projection. `verify` binds source and artifact hashes. |
+| Mandates and funding | `ClientMandate` covers suitability and cash constraints in the older product path. `portfolio_mandate_checks` contains illustrative funding and target-date tests. The browser workspace reports multi-currency cash stress; it has no typed committee policy or executable maturity verification contract. |
+| Research models and controls | Reuse the macro vintage store, calibrated monitoring, causal simulations, strategy arm registration, prospective ledger, regularized institutional covariance, Black–Litterman, dated benchmark and exposure tools. These components do not establish an approved investment mandate or verified incremental alpha. |
+| Execution and accounting | Execution authorization, risk validation, OMS, account transactions, reconciliation, kill switch and restart recovery are distinct modules with regression coverage. The redesign enters the research publication path only. |
+| Dashboards and publishing | `pilot/weekly.js`, `weekly_portfolio_report.py` and the weekly research JSON share the sealed dataset. Older investor and paper dashboards remain separate consumers. An additive research section avoids changing current holdings or execution contracts. |
+
+Baseline command is `.venv/bin/python -m pytest -q`; see STATUS for its recorded result. Detailed portfolio diagnostics use the existing sealed 14 December daily snapshot and an 11 December weekly cutoff. Reported PDF values are dated rounded comparison evidence. Exact reproduction requires the original released input bytes and source lineage.

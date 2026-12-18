@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "status": "ILLUSTRATIVE_RESEARCH_ONLY",
+  "execution_enabled": false,
+  "policy_family": "growth_resilience",
+  "sleeves": {
+    "strategic_core": {"SPY": 0.25, "VEA": 0.15, "VWO": 0.05, "IEF": 0.15, "IGOV": 0.05, "TIP": 0.05},
+    "diversifiers": {"GLD": 0.07, "DBMF": 0.05, "DBC": 0.03},
+    "tactical_satellite": {"VEA": 0.07, "VWO": 0.03},
+    "liquidity": {"USD_CASH": 0.05}
+  },
+  "asset_class_by_symbol": {
+    "SPY": "equity", "VEA": "equity", "VWO": "equity",
+    "IEF": "nominal_bonds", "IGOV": "nominal_bonds", "TIP": "inflation_linked_bonds",
+    "GLD": "diversifiers", "DBMF": "diversifiers", "DBC": "diversifiers", "USD_CASH": "cash_bills"
+  },
+  "benchmarks": {
+    "Global equity proxy": {"SPY": 0.60, "VEA": 0.30, "VWO": 0.10},
+    "Global balanced proxy": {"SPY": 0.36, "VEA": 0.18, "VWO": 0.06, "IEF": 0.30, "IGOV": 0.10}
+  },
+  "cost_bps": [15, 40],
+  "rebalance_every_sessions": 21
+}

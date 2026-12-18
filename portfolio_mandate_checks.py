@@ -352,3 +352,148 @@ def review_lines(horizon, review):
             lines.append(f"Aggregate research hurdle {'cleared' if review['clears_hurdle'] else 'not cleared'} at both costs. "
                          "Verified factor matching and an approved hurdle are required before changing sleeves.")
     return lines
+
+
+def _select_quotes(payments, quotes):
+    """Minimize prefunding using whole, already qualified quotes."""
+    from decimal import Decimal
+    from scipy.optimize import Bounds, LinearConstraint, milp
+
+    cumulative=Decimal(0)
+    # Solve in units of total scheduled obligations to avoid currency-dependent
+    # feasibility tolerances. The extra variable is opening cash net of reserve.
+    base=sum(payments.values(),Decimal(0))
+    limits=[0.]
+    matrix=[[float(-cost/base) for _,_,cost,_ in quotes]+[1.]]
+    for due,amount in sorted(payments.items()):
+        cumulative+=amount
+        limits.append(float(cumulative/base))
+        matrix.append([float(((proceeds if clear<=due else 0)-cost)/base)
+                       for _,clear,cost,proceeds in quotes]+[1.])
+    count=len(quotes)
+    exact=np.array(matrix)
+    constraint=LinearConstraint(exact,np.array(limits),np.inf)
+    binary=np.r_[np.ones(count),0.]
+    bounds=Bounds(np.zeros(count+1),np.r_[np.ones(count),np.inf])
+    primary=milp(np.r_[np.zeros(count),1.],integrality=binary,bounds=bounds,
+                 constraints=constraint,options={"mip_rel_gap":0.,"time_limit":5.})
+    if not primary.success or not np.isfinite(primary.x).all():
+        return None
+    secondary=milp(np.r_[[float(cost/base) for _,_,cost,_ in quotes],0.],
+                   integrality=binary,bounds=Bounds(bounds.lb,np.r_[np.ones(count),primary.x[-1]+1e-10]),
+                   constraints=constraint,options={"mip_rel_gap":0.,"time_limit":5.})
+    solution=secondary.x if secondary.success else primary.x
+    chosen=solution[:-1]>.5
+    solver_slack=exact@np.r_[chosen,solution[-1]]-limits
+    if (np.max(np.abs(chosen-solution[:-1]))>1e-7 or np.min(solver_slack)<-1e-8):
+        return None
+    return [quote for quote,keep in zip(quotes,chosen,strict=True) if keep]
+
+
+
+def priced_funding_ledger(*, as_of, cash_accounts, obligations, quotes=(), settlement_buffer_days=0, optimize_quotes=False):
+    """Ring-fence reserves and pay quoted purchase costs at the research cutoff.
+
+    `funds_available_on` is the documented account availability date following
+    custody settlement. Same-date receipts require a strictly earlier date even
+    with a zero buffer. The buffer is calendar days and never assumes a venue
+    calendar can substantiate custody settlement.
+    """
+    from decimal import Decimal
+    from clientmandate import aware_time
+    from investment_policy import currency_code
+
+    def money(value, label):
+        if type(value) not in (int,float) or not math.isfinite(value) or value<0:
+            raise ValueError(f"Finite nonnegative {label} required")
+        return Decimal(str(value))
+
+    if (type(settlement_buffer_days) is not int or not 0<=settlement_buffer_days<=30
+            or len(cash_accounts)>32 or len(obligations)>1000 or len(quotes)>1000):
+        raise ValueError("Funding calendar bounds exceeded")
+    cutoff=aware_time(as_of)
+    today=cutoff.date()
+    payments={}
+    for row in obligations:
+        code=currency_code(row["currency"])
+        due=date.fromisoformat(row["due"])
+        amount=money(row["amount"],"obligation")
+        if due<today or amount<=0:
+            raise ValueError("Positive obligation at or after funding cutoff required")
+        by_day=payments.setdefault(code,{})
+        by_day[due]=by_day.get(due,Decimal(0))+amount
+
+    qualified={}
+    excluded=[]
+    quote_ids=set()
+    for quote in quotes:
+        ident=quote["quote_id"]
+        code=currency_code(quote["currency"])
+        if not isinstance(ident,str) or not ident.strip() or ident in quote_ids:
+            raise ValueError("Unique quote identity required")
+        quote_ids.add(ident)
+        if (quote.get("kind")!="INDIVIDUAL_MATURITY_SECURITY"
+                or quote.get("evidence_status")!="VERIFIED_EXECUTABLE_QUOTE"
+                or not quote.get("settlement_source") or not quote.get("price_source")):
+            excluded.append(dict(quote_id=ident,reason="UNVERIFIED_QUOTE_OR_SETTLEMENT"))
+            continue
+        available=date.fromisoformat(quote["funds_available_on"])
+        maturity=date.fromisoformat(quote["maturity"])
+        published, expires = (aware_time(quote[k]) for k in ("quote_available_at","quote_expires_at"))
+        if not published<=cutoff<=expires or not today<=maturity<=available:
+            excluded.append(dict(quote_id=ident,reason="QUOTE_STALE_FUTURE_OR_SETTLEMENT_INVALID"))
+            continue
+        cost=money(quote["all_in_cost"],"quoted cost")
+        proceeds=money(quote["net_proceeds"],"net maturity proceeds")
+        if cost<=0 or proceeds<=0:
+            raise ValueError("Positive all-in cost and net maturity proceeds required")
+        clear=available+timedelta(days=max(1,settlement_buffer_days))
+        if not payments.get(code) or clear>max(payments[code]):
+            excluded.append(dict(quote_id=ident,reason="SETTLES_AFTER_ALL_PAYMENTS"))
+            continue
+        qualified.setdefault(code,[]).append((ident,clear,cost,proceeds))
+
+    results={}
+    for code in sorted(set(cash_accounts)|set(payments)):
+        currency_code(code)
+        account=cash_accounts.get(code)
+        known=account is not None
+        opening=money(account["opening_cash"],"opening cash") if known else Decimal(0)
+        reserve=money(account["reserve"],"reserve") if known else Decimal(0)
+        accepted=qualified.get(code,[])
+        picked=_select_quotes(payments[code],accepted) if optimize_quotes and accepted else accepted
+        quote_status="QUALIFIED_QUOTES_SELECTED" if picked is not None else "QUOTED_SELECTION_UNAVAILABLE"
+        selected=[] if picked is None else picked
+        cost=sum((item[2] for item in selected),Decimal(0))
+        required=initial_commitment=reserve+cost
+        cumulative_due=Decimal(0)
+        covered=Decimal(0)
+        first_gap=None
+        rows=[]
+        for due,amount in sorted(payments.get(code,{}).items()):
+            proceeds=sum((value for _,clear,_,value in selected if clear<=due),Decimal(0))
+            before=opening-initial_commitment+proceeds-cumulative_due
+            paid=min(amount,max(Decimal(0),before))
+            cumulative_due+=amount
+            covered+=paid
+            required=max(required,initial_commitment+cumulative_due-proceeds)
+            gap=amount-paid if known else None
+            if (gap is None or gap>0) and first_gap is None:
+                first_gap=due.isoformat()
+            rows.append(dict(due=due.isoformat(),amount=float(amount),available_before=float(before) if known else None,
+                            funding_gap=float(gap) if known else None))
+        extra=max(Decimal(0),required-opening) if known else None
+        results[code]=dict(status="COVERED_UNDER_ENTERED_ASSUMPTIONS" if extra==0
+                           else "FUNDING_GAP" if known else "OPENING_CASH_UNAVAILABLE",
+                           quote_selection_status=quote_status,selected_quotes=[item[0] for item in selected],
+                           initial_commitment=float(initial_commitment),
+                           minimum_required_opening_cash=float(required) if known else None,
+                           additional_opening_cash=float(extra) if known else None,
+                           first_unfunded_payment=first_gap,
+                           funded_ratio=float(covered/cumulative_due) if known and cumulative_due else None,
+                           discretionary_cash=float(max(Decimal(0),opening-required)) if known else None,
+                           schedule=rows)
+    eligible=bool(results) and all(row["status"]=="COVERED_UNDER_ENTERED_ASSUMPTIONS" for row in results.values())
+    return dict(status="FUNDED_RESEARCH_ONLY" if eligible else "FUNDING_BLOCKED",
+                accounts=results,excluded_quotes=excluded,settlement_buffer_calendar_days=settlement_buffer_days,
+                execution_enabled=False,promotion_enabled=False)

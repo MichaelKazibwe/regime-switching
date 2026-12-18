@@ -287,6 +287,29 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                 navigate('weekly')
                 expect(page.locator('#weekly-status')).to_contain_text('Week closed')
                 weekly = page.request.get(origin + '/api/weekly').json()
+                if "investment_foundations" in weekly:
+                    foundations = page.locator('#weekly-investment-foundations')
+                    foundations.locator('summary').click()
+                    expect(foundations.get_by_role('row')).to_have_count(8)
+                    expect(foundations.get_by_text('Growth & Resilience',exact=True)).to_be_visible()
+                    expect(foundations).to_contain_text('Client policy, independent review and execution approval are separate')
+                    if "surplus_candidate" in weekly["investment_foundations"]:
+                        expect(foundations).to_contain_text('Discretionary sleeve')
+                        expect(foundations).to_contain_text('surplus optimizer inputs unavailable',ignore_case=True)
+                    if "institutional_review" in weekly["investment_foundations"]:
+                        expect(foundations).to_contain_text('Institutional capacity and risk budgets')
+                if "growth_policy_research" in weekly:
+                    page.locator('#weekly-horizon').select_option('long')
+                    growth_shadow = page.locator('#weekly-growth-policy-research')
+                    growth_shadow.locator('summary').click()
+                    expect(growth_shadow).to_contain_text('Reconstructed Growth & Resilience')
+                    expect(growth_shadow).to_contain_text('Global balanced proxy')
+                    comparisons = weekly["growth_policy_research"].get("comparisons", {})
+                    if "paired_uncertainty" in comparisons.get("zero_yield_sensitivity", {}).get("15", {}).get(
+                        "Reconstructed Growth & Resilience", {}
+                    ):
+                        expect(growth_shadow).to_contain_text('95% historical intervals')
+                        expect(growth_shadow).to_contain_text('63 sessions')
                 strategy_controls = weekly['strategy_controls']
                 assert set(strategy_controls) == {'economic_balance','defensive_growth','inflation_resilience','tail_aware_ensemble'}
                 control_panel = page.locator('#weekly-strategy-controls')

@@ -236,8 +236,28 @@ class Pilot:
             self.users.popitem(last=False)
         return self.users[key][1]
 
-    def verified_weekly(self, root):
-        from weekly_portfolios import SOURCES, published
+    def verified_weekly(self, root, *, allow_retained=False):
+        try:
+            return (*self.current_weekly(root), False)
+        except (OSError, ValueError, TypeError, KeyError):
+            if not allow_retained or self.weekly_cache is None:
+                raise
+            key, data, manifest = self.weekly_cache
+            cached_root, revision, stamps = key
+            if (root != cached_root
+                    or tuple(file_stamp(path) for path in self.weekly_evidence_paths(root / revision)) != stamps[1:]):
+                raise
+            return root / revision, data, manifest, key, True
+
+    @staticmethod
+    def weekly_evidence_paths(directory):
+        from weekly_portfolios import SOURCES
+
+        artifacts = ("manifest.json", "recommendations.json", "dashboard-report.pdf")
+        return (directory, *(directory / name for name in artifacts), *map(Path, sorted(SOURCES)))
+
+    def current_weekly(self, root):
+        from weekly_portfolios import published
 
         pointer = root / "latest.json"
         revision = strict_json(pointer)["research_id"]
@@ -246,8 +266,7 @@ class Pilot:
         directory = root / revision
         if directory.is_symlink():
             raise ValueError("Symlink weekly release rejected")
-        artifacts = ("manifest.json", "recommendations.json", "dashboard-report.pdf")
-        paths = (pointer, directory, *(directory / name for name in artifacts), *map(Path, sorted(SOURCES)))
+        paths = (pointer, *self.weekly_evidence_paths(directory))
         key = (root, revision, tuple(file_stamp(path) for path in paths))
         if self.weekly_cache is None or self.weekly_cache[0] != key:
             verified_directory, data = published(root)
@@ -259,7 +278,7 @@ class Pilot:
             self.weekly_cache = key, data, manifest
         return directory, self.weekly_cache[1], self.weekly_cache[2], key
 
-    def workspace_payload(self, session):
+    def workspace_payload(self, session, *, allow_retained=False):
         from weekly_portfolios import weekly_session
         from portfolio_workspace import archive_directories, workspace
         from review_workflow import history
@@ -268,7 +287,7 @@ class Pilot:
         root = Path(os.environ.get("PILOT_WEEKLY_ROOT", "var/weekly-portfolios/published"))
         market_session = app.payload["training"]["market_session"]
         with self.weekly_lock:
-            _, research, manifest, weekly_key = self.verified_weekly(root)
+            _, research, manifest, weekly_key, retained = self.verified_weekly(root, allow_retained=allow_retained)
             archive = archive_directories(root)
             paths = list(archive)
             paths.extend(entry / name for entry in archive if not entry.is_symlink()
@@ -284,8 +303,10 @@ class Pilot:
         now = datetime.now(timezone.utc)
         expected = str(usable_session(now).date())
         expected_week = weekly_session(now)
-        result["stale"] = research["market_session"] != expected_week or market_session != expected
-        result["update_error"] = app.refresh_error
+        result["retained"] = retained
+        result["stale"] = retained or research["market_session"] != expected_week or market_session != expected
+        result["update_error"] = ("Weekly update unavailable; showing the last verified revision."
+                                  if retained else app.refresh_error)
         result["publication"] = dict(
             market_session=market_session, expected_market_session=expected,
             weekly_session=research["market_session"], expected_weekly_session=expected_week,
@@ -325,7 +346,7 @@ class Pilot:
         root = self.evidence_root(revision)
         weekly_root = Path(os.environ.get("PILOT_WEEKLY_ROOT", "var/weekly-portfolios/published"))
         with self.weekly_lock:
-            _, research, _, weekly_key = self.verified_weekly(weekly_root)
+            _, research, _, weekly_key, _ = self.verified_weekly(weekly_root)
         if research_id != research["research_id"]:
             return 409, {"error": "The weekly revision changed. Refresh Home and reopen the experiment."}
         if root is None:
@@ -376,17 +397,21 @@ class Pilot:
             return pipeline_summary(None)
 
     def macro_alpha_payload(self, revision):
+        unavailable = dict(status="UNAVAILABLE", monitoring_enabled=True, execution_enabled=False)
         root = self.evidence_root(revision)
-        if not root or not (root / 'macro-alpha.json').is_file():
-            return dict(status='UNAVAILABLE', monitoring_enabled=True, execution_enabled=False)
-        data = strict_json(root / 'macro-alpha.json')
-        forecast = data['forecast']
-        from strategy_integrity import fingerprint
-        if (fingerprint({k:v for k,v in forecast.items() if k != 'forecast_id'}) != forecast['forecast_id']
-                or any(file_hash(p) != h for p,h in forecast['source_hashes'].items())
-                or forecast['execution_enabled'] is not False or forecast['portfolio_activation_enabled'] is not False):
-            raise ValueError('Macro alpha evidence mismatch')
-        return {**data, 'stale': forecast['market_session'] != str(usable_session(datetime.now(timezone.utc)).date())}
+        if not root or not (root / "macro-alpha.json").is_file():
+            return unavailable
+        try:
+            data = strict_json(root / "macro-alpha.json")
+            forecast = data["forecast"]
+            from strategy_integrity import fingerprint
+            if (fingerprint({k:v for k,v in forecast.items() if k != "forecast_id"}) != forecast["forecast_id"]
+                    or any(file_hash(p) != h for p,h in forecast["source_hashes"].items())
+                    or forecast["execution_enabled"] is not False or forecast["portfolio_activation_enabled"] is not False):
+                raise ValueError("Macro alpha evidence mismatch")
+            return {**data, "stale": forecast["market_session"] != str(usable_session(datetime.now(timezone.utc)).date())}
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            return {**unavailable, "reason": "Experimental macro forecast evidence could not be verified"}
 
     def benchmark_payload(self, revision):
         root = self.evidence_root(revision)
@@ -587,9 +612,17 @@ def handler(pilot):
                         if current is not None or any(v is not None for v in output["overlap_probability"].values()):
                             output["status"] = "QUALIFIED_POINT_ESTIMATES"
                     self.json(output)
+                elif self.path == "/api/review":
+                    from review_workflow import history
+
+                    rows = history(pilot.state / "reviews" / session["user_id"], reviewer=session["user_id"])
+                    self.json({"reviews": [
+                        {key: row[key] for key in ("review_id", "recommendation_id", "recommendation_revision",
+                                                    "decision", "rationale", "recorded_at")} for row in rows
+                    ], "execution_enabled": False})
                 elif self.path == "/api/workspace":
                     pilot.refresh()
-                    self.json(pilot.workspace_payload(session))
+                    self.json(pilot.workspace_payload(session, allow_retained=True))
                 elif self.path == "/api/observations":
                     from dashboard_runtime import runtime, age_runtime
                     pilot.refresh()
@@ -619,11 +652,8 @@ def handler(pilot):
                     from weekly_portfolios import weekly_session
 
                     root = Path(os.environ.get("PILOT_WEEKLY_ROOT", "var/weekly-portfolios/published"))
-                    if not (root / "latest.json").is_file():
-                        self.json(dict(status="UNAVAILABLE", reason="No verified weekly research is installed"), 503)
-                        return
                     with pilot.weekly_lock:
-                        directory, verified, manifest, _ = pilot.verified_weekly(root)
+                        directory, verified, manifest, _, retained = pilot.verified_weekly(root, allow_retained=True)
                     if self.path != "/api/weekly":
                         if self.path not in {"/api/weekly/pdf", f"/api/weekly/pdf/{verified['research_id']}"}:
                             self.json({"error": "Report revision changed. Refresh Home to get the matching report."}, 409)
@@ -638,7 +668,8 @@ def handler(pilot):
 
                         self.json({
                             **verified,
-                            "stale": verified["market_session"] != weekly_session(datetime.now(timezone.utc)),
+                            "stale": retained or verified["market_session"] != weekly_session(datetime.now(timezone.utc)),
+                            "retained": retained,
                             "review_revisions": {
                                 key: fingerprint(review_target(verified, key))
                                 for key in verified["candidates"]
@@ -832,10 +863,16 @@ def main():
         raise ValueError("Another pilot process owns this state directory") from None
     logging.basicConfig(level=logging.INFO)
     daily_root = os.environ.get("PILOT_DAILY_ROOT")
-    if daily_root and (Path(daily_root) / "latest.json").is_file():
+    daily_error = None
+    if daily_root:
         from pilot_daily import revision_directory
-        _, directory = revision_directory(daily_root)
-        args.snapshot = directory / "launch.json"
+
+        try:
+            _, directory = revision_directory(daily_root)
+            args.snapshot = directory / "launch.json"
+        except (OSError, ValueError, KeyError, TypeError):
+            daily_error = "Daily publication unavailable or invalid; using the verified startup snapshot."
+            LOG.warning(daily_error)
     snapshot = strict_json(args.snapshot)
     from pilot_release import verify_snapshot, verify_context, materialize_snapshot
     document = None
@@ -851,6 +888,8 @@ def main():
         return path if path.is_absolute() else args.snapshot.parent / path
     application = Application(document or resolve(snapshot["document"]), resolve(snapshot["capture"]), resolve(snapshot["training_report"]),
                               args.state / "shared-saved-pdfs")
+    if daily_error:
+        application.refresh_error = daily_error
     pilot = Pilot(application, args.state, args.origin, insecure_local=args.insecure_local,
                   benchmark=args.benchmark, trusted_proxy=os.environ.get("PILOT_TRUSTED_PROXY"))
     pilot.snapshot_root = args.snapshot.parent if (args.snapshot.parent / "snapshot-manifest.json").is_file() else None
