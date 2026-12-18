@@ -89,19 +89,87 @@ function diagnostic(){return analysis().diagnostics||{};}
 function cleanLabel(value){return human(value).replace('Disinflationary Growth','Disinflationary growth').replace('Inflationary Growth','Inflationary growth').replace('Deflationary Slowdown','Deflationary slowdown');}
 function score(v){return Number.isFinite(v)?v.toFixed(4):'Unavailable';}
 function number(v){return Number.isFinite(v)?v.toFixed(2):'Unavailable';}
-function blankChart(id,message){const c=$(id),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle='#647780';ctx.font='15px sans-serif';ctx.fillText(message,35,c.height/2);}
-function seriesChart(id,values,labels,color='#177b68',formatter=pct,band=null){const c=$(id),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);if(values.length<2||values.some(v=>!Number.isFinite(v))){blankChart(id,'No sufficient dated observations available.');return;}installChartInspector(c,values,labels,formatter);const W=c.width,H=c.height,L=86,R=30,T=25,B=40;let lo=Math.min(...values),hi=Math.max(...values);if(band){lo=Math.min(lo,...band[0]);hi=Math.max(hi,...band[1]);}const spread=Math.max(hi-lo,.001);lo-=spread*.12;hi+=spread*.12;const x=i=>L+i/(values.length-1)*(W-L-R),y=v=>H-B-(v-lo)/(hi-lo)*(H-B-T);ctx.font='12px sans-serif';ctx.lineWidth=1;for(let j=0;j<5;j++){const v=lo+(hi-lo)*j/4;ctx.strokeStyle='#e8eeeb';ctx.beginPath();ctx.moveTo(L,y(v));ctx.lineTo(W-R,y(v));ctx.stroke();ctx.fillStyle='#647780';ctx.fillText(formatter(v),3,y(v)+4);}if(band){ctx.fillStyle='#dbece9';ctx.beginPath();band[0].forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));for(let i=values.length-1;i>=0;i--)ctx.lineTo(x(i),y(band[1][i]));ctx.closePath();ctx.fill();}ctx.strokeStyle=color;ctx.lineWidth=2.8;ctx.beginPath();values.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.stroke();const indices=values.length<=5?values.map((_,i)=>i):[0,Math.floor((values.length-1)/2),values.length-1];indices.forEach(i=>{ctx.fillStyle='#647780';ctx.fillText(labels[i],Math.max(L,Math.min(W-100,x(i)-20)),H-12);});c.setAttribute('aria-label',`${c.getAttribute('aria-label')?.split('. ')[0]}. ${labels[0]} ${formatter(values[0])}; ${labels.at(-1)} ${formatter(values.at(-1))}.`);}
-function barsChart(id,entries,formatter=pct){const c=$(id),ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);const available=entries.filter(e=>Number.isFinite(e[1]));if(!available.length){blankChart(id,'No sufficient observations for this diagnostic.');return;}const W=c.width,H=c.height,L=275,R=120,T=25,B=25,min=Math.min(0,...available.map(e=>e[1])),max=Math.max(0,...available.map(e=>e[1])),span=Math.max(max-min,.001),x=v=>L+(v-min)/span*(W-L-R),row=(H-T-B)/available.length;ctx.font='15px sans-serif';ctx.strokeStyle='#d3ddd7';ctx.beginPath();ctx.moveTo(x(0),T);ctx.lineTo(x(0),H-B);ctx.stroke();available.forEach(([label,v],i)=>{const y=T+i*row;ctx.fillStyle='#647780';ctx.fillText(label,4,y+row*.57);ctx.fillStyle=v>=0?'#177b68':'#b77c63';ctx.fillRect(Math.min(x(0),x(v)),y+row*.23,Math.max(2,Math.abs(x(v)-x(0))),row*.46);ctx.fillStyle='#1d3640';ctx.fillText(formatter(v),W-R+16,y+row*.57);});c.setAttribute('aria-label',available.map(e=>`${e[0]} ${formatter(e[1])}`).join('; '));}
+function clearChartInspector(c){
+ c.onpointermove=null;c.onkeydown=null;c.removeAttribute('tabindex');c.removeAttribute('aria-describedby');
+ if(c.nextElementSibling?.classList.contains('series-readout'))c.nextElementSibling.remove();
+}
+function blankChart(id,message){
+ const c=$(id),ctx=c.getContext('2d');
+ clearChartInspector(c);
+ c.setAttribute('aria-label',message);
+ ctx.clearRect(0,0,c.width,c.height);ctx.fillStyle='#647780';ctx.font='15px sans-serif';ctx.fillText(message,35,c.height/2);
+}
+function seriesChart(id,values,labels,color='#177b68',formatter=pct,band=null){const c=$(id),ctx=c.getContext('2d');c.dataset.chartLabel ||= c.getAttribute('aria-label') || 'Dated observations';ctx.clearRect(0,0,c.width,c.height);if(values.length<2||values.some(v=>!Number.isFinite(v))){blankChart(id,'No sufficient dated observations available.');return;}installChartInspector(c,values,labels,formatter);const W=c.width,H=c.height,L=86,R=30,T=25,B=40;let lo=Math.min(...values),hi=Math.max(...values);if(band){lo=Math.min(lo,...band[0]);hi=Math.max(hi,...band[1]);}const spread=Math.max(hi-lo,.001);lo-=spread*.12;hi+=spread*.12;const x=i=>L+i/(values.length-1)*(W-L-R),y=v=>H-B-(v-lo)/(hi-lo)*(H-B-T);ctx.font='12px sans-serif';ctx.lineWidth=1;for(let j=0;j<5;j++){const v=lo+(hi-lo)*j/4;ctx.strokeStyle='#e8eeeb';ctx.beginPath();ctx.moveTo(L,y(v));ctx.lineTo(W-R,y(v));ctx.stroke();ctx.fillStyle='#647780';ctx.fillText(formatter(v),3,y(v)+4);}if(band){ctx.fillStyle='#dbece9';ctx.beginPath();band[0].forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));for(let i=values.length-1;i>=0;i--)ctx.lineTo(x(i),y(band[1][i]));ctx.closePath();ctx.fill();}ctx.strokeStyle=color;ctx.lineWidth=2.8;ctx.beginPath();values.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.stroke();const indices=values.length<=5?values.map((_,i)=>i):[0,Math.floor((values.length-1)/2),values.length-1];indices.forEach(i=>{ctx.fillStyle='#647780';ctx.fillText(labels[i],Math.max(L,Math.min(W-100,x(i)-20)),H-12);});c.setAttribute('aria-label',`${c.dataset.chartLabel || 'Dated observations'}. ${labels[0]} ${formatter(values[0])}; ${labels.at(-1)} ${formatter(values.at(-1))}.`);}
+function barsChart(id,entries,formatter=pct){const c=$(id),ctx=c.getContext('2d');clearChartInspector(c);ctx.clearRect(0,0,c.width,c.height);const available=entries.filter(e=>Number.isFinite(e[1]));if(!available.length){blankChart(id,'No sufficient observations for this diagnostic.');return;}const W=c.width,H=c.height,L=275,R=120,T=25,B=25,min=Math.min(0,...available.map(e=>e[1])),max=Math.max(0,...available.map(e=>e[1])),span=Math.max(max-min,.001),x=v=>L+(v-min)/span*(W-L-R),row=(H-T-B)/available.length;ctx.font='15px sans-serif';ctx.strokeStyle='#d3ddd7';ctx.beginPath();ctx.moveTo(x(0),T);ctx.lineTo(x(0),H-B);ctx.stroke();available.forEach(([label,v],i)=>{const y=T+i*row;ctx.fillStyle='#647780';ctx.fillText(label,4,y+row*.57);ctx.fillStyle=v>=0?'#177b68':'#b77c63';ctx.fillRect(Math.min(x(0),x(v)),y+row*.23,Math.max(2,Math.abs(x(v)-x(0))),row*.46);ctx.fillStyle='#1d3640';ctx.fillText(formatter(v),W-R+16,y+row*.57);});c.setAttribute('aria-label',available.map(e=>`${e[0]} ${formatter(e[1])}`).join('; '));}
 function renderUniverse(){const core=data.core_symbols||[],research=data.context?.research_allocation,useResearch=$('allocation-source').value==='research';$('allocation-source').options[1].disabled=!research;const w=useResearch&&research?research.weights:weights();$('universe-map').replaceChildren();core.forEach(symbol=>{const tile=el('button',undefined,'asset-tile'),weight=w[symbol]||0;tile.classList.toggle('allocated',weight>1e-8);const item=data.catalogue.find(i=>i.symbol===symbol);tile.append(el('span',symbol,'tile-symbol'),el('small',names[symbol]),el('strong',pct(weight,2)),el('span',groups[bucket(item)],'tile-bucket'));tile.style.setProperty('--weight',`${Math.min(100,weight*400)}%`);tile.setAttribute('aria-label',`${symbol}, ${pct(weight,2)} ${useResearch?'archived research':'selected plan'} weight`);tile.addEventListener('click',()=>{$('asset-search').value=symbol;$('held-only').checked=false;renderAssets();view('portfolio');assetDetail(symbol);});$('universe-map').append(tile);});text('universe-context',useResearch&&research?`Archived research target · ${research.date} · not the selected investor plan or a new recommendation.`:`The ${core.length}-instrument eligible research set for the selected ${plan().title} plan, including zero weights. Other registry entries can require additional data or access qualification.`);const sum=core.reduce((v,s)=>v+(w[s]||0),0),invested=core.filter(s=>(w[s]||0)>1e-8).length;text('universe-summary',`${invested} / ${core.length} research instruments allocated · ${pct(sum)} research capital · ${pct(useResearch&&research?research.cash:weights().USD_CASH||0)} uninvested cash. Zero weight means not allocated, not missing data.`);}
 function renderIntelligence(){renderUniverse();$('macro-time-frame').options[0].disabled=!analysis().latest_macro;if(!analysis().latest_macro)$('macro-time-frame').value='plan';const m=macro(),d=diagnostic(),q=m.quarterly||[];text('overview-regime',m.current_regime?cleanLabel(m.current_regime):'Macro context unavailable');text('overview-strategy',m.strategy||'Supply dated macro inputs');text('overview-macro-note',m.feature_date?`Observed macro snapshot ${m.feature_date} · ${m.status==='LATEST_AVAILABLE_FRED_CONTEXT'?'latest FRED overlay':'historical research context'} · portfolio dated ${plan().price_session} unchanged.`:'No economic indicators or forecasts have been invented.');text('macro-source',m.as_of?`Available-at snapshot: ${m.as_of}. ${m.status==='LATEST_AVAILABLE_FRED_CONTEXT'?'Latest informational FRED overlay; revised training history. Portfolio remains dated '+plan().price_session+'.':'Historical context aligned to the saved plan.'}`:m.reason||'No macro feature archive supplied.');text('macro-status',m.status==='UNAVAILABLE'?'Inputs unavailable':m.status==='STALE_HISTORICAL_CONTEXT'?'Stale snapshot · no forecast':m.status==='LATEST_AVAILABLE_FRED_CONTEXT'?'Latest FRED · conditional':'Historical · conditional');$('macro-indicators').replaceChildren();(m.indicators||[]).forEach(i=>{const card=el('article',undefined,'indicator-card');card.append(el('span',i.label,'small muted'),el('strong',number(i.value)),el('small',i.unit),el('p',`${i.source} · ${i.observation_dates.join(' / ')||'Observation date unavailable'}`,'small muted'));const spark=el('canvas');spark.width=360;spark.height=60;spark.setAttribute('role','img');spark.setAttribute('aria-label',`${i.label}, observed trailing history`);card.append(spark);$('macro-indicators').append(card);const ctx=spark.getContext('2d'),v=i.history.map(p=>p[1]),lo=Math.min(...v),span=Math.max(...v)-lo||1;ctx.strokeStyle='#247d77';ctx.lineWidth=2;ctx.beginPath();v.forEach((n,k)=>k?ctx.lineTo(k/(v.length-1)*360,55-(n-lo)/span*48):ctx.moveTo(0,55-(n-lo)/span*48));ctx.stroke();});
  const select=$('forecast-variable'),previous=select.value;select.replaceChildren();(m.indicators||[]).forEach(i=>{const option=el('option',i.label);option.value=i.key;select.append(option);});if([...select.options].some(o=>o.value===previous))select.value=previous;drawMacro();text('forecast-method',q.length?m.method:'At least 36 consecutive monthly snapshots are required; a forecast is unavailable.');
  $('regime-outlook').replaceChildren();q.forEach(row=>{const block=el('div',undefined,'outlook-row'),heading=el('div',undefined,'outlook-heading');heading.append(el('strong',row.quarter),el('span',cleanLabel(row.dominant_regime)));block.append(heading);const stack=el('div',undefined,'regime-stack');Object.entries(row.regime_frequencies).forEach(([r,v],i)=>{const cell=el('span');cell.style.width=`${v*100}%`;cell.style.backgroundColor=palette[i];cell.title=`${cleanLabel(r)} ${pct(v)}`;cell.setAttribute('aria-label',cell.title);stack.append(cell);});block.append(stack);$('regime-outlook').append(block);});$('regime-key').replaceChildren();Object.keys(m.current_scores||{}).forEach((r,i)=>{const label=el('span'),dot=el('i');dot.style.backgroundColor=palette[i];label.append(dot,document.createTextNode(cleanLabel(r)));$('regime-key').append(label);});if(!q.length)$('regime-outlook').append(el('p',m.reason||'No quarterly forecast available.','small muted'));
  $('strategy-guidance').replaceChildren();q.forEach(row=>{const card=el('article',undefined,'guidance-card');card.append(el('span',`${row.quarter} · ${cleanLabel(row.dominant_regime)}`,'eyebrow'),el('h3',row.strategy),el('p',row.guidance),el('small','Review guidance only · risk limits retained'));$('strategy-guidance').append(card);});const classifier=m.archived_classifier;text('classifier-note',classifier?`${classifier.description} Issued ${classifier.issued_at}; model gate ${classifier.model_enabled?'on':'off; frequency baseline in use'}. Quarterly variable scenarios above are a separate model.`:'No archived 63-session classifier supplied. Quarterly scenarios are unvalidated conditional estimates.');
- text('performance-basis',d.label?`${d.label}. Metrics: ${d.start} to ${d.end}; charts show the latest 1,260 sessions.`:d.reason||'Observed price history was not supplied.');text('performance-assumptions',d.assumptions||'No historical account returns are being inferred.');$('performance-metrics').replaceChildren();[['Diagnostic total return','total_return'],['Annualized volatility','annualized_volatility'],['Maximum drawdown','max_drawdown'],['Daily expected shortfall · 95%','historical_daily_es95']].forEach(([label,key])=>{const card=el('div',undefined,'indicator-card');card.append(el('span',label,'small muted'),el('strong',pct(d.metrics?.[key])));$('performance-metrics').append(card);});
- const history=d.history||[];seriesChart('performance-chart',history.map(p=>p[1]),history.map(p=>p[0]),'#177b68',v=>`${v.toFixed(2)}×`);seriesChart('drawdown-chart',history.map(p=>p[2]),history.map(p=>p[0]),'#b77c63');drawRisk();barsChart('regime-performance',(d.regimes||[]).map(r=>[cleanLabel(r.regime),r.mean_quarter_return]));$('regime-performance-table').replaceChildren();(d.regimes||[]).forEach(r=>pair($('regime-performance-table'),cleanLabel(r.regime),`${r.quarters} quarters · mean ${pct(r.mean_quarter_return)}`));barsChart('correlation-chart',Object.entries(d.correlations||{}).map(([k,v])=>[(m.indicators||[]).find(i=>i.key===k)?.label||human(k),v]),number);
- $('macro-portfolio-rows').replaceChildren();q.forEach(row=>{const tr=el('tr');const scenario=row.portfolio_scenario;const mean=el('td',pct(scenario?.mean_quarter_return));if(scenario?.reason)mean.append(el('br'),el('small',scenario.reason,'muted'));tr.append(el('td',row.quarter),el('td',cleanLabel(row.dominant_regime)),mean,el('td',pct(scenario?.coverage,2)));$('macro-portfolio-rows').append(tr);});if(!q.length){const tr=el('tr'),td=el('td','No dated forecast/scenario inputs available.');td.colSpan=4;tr.append(td);$('macro-portfolio-rows').append(tr);}
+ renderHistoricalAnalysis(m,d);
  const link=data.pdf_links?.[plan().id];$('download-pdf').hidden=!link;if(link){$('download-pdf').href=link;$('download-pdf').setAttribute('download','');}
 }
+function renderHistoricalAnalysis(m, d) {
+ const history = d.history || [];
+ text('performance-basis', d.label
+  ? `${plan().title} · ${d.start} to ${d.end} · ${d.label}. Chart shows ${history.length.toLocaleString()} dated sessions.`
+  : d.reason || 'Observed price history was not supplied.');
+ text('performance-assumptions', d.assumptions || 'Historical account returns are unavailable.');
+ $('performance-metrics').replaceChildren();
+ for (const [label, key] of [['Diagnostic total return','total_return'], ['Annualized volatility','annualized_volatility'],
+  ['Maximum drawdown','max_drawdown'], ['Daily expected shortfall · 95%','historical_daily_es95']]) {
+  const card = el('div', undefined, 'indicator-card');
+  card.append(el('span', label, 'small muted'), el('strong', pct(d.metrics?.[key], 2)));
+  $('performance-metrics').append(card);
+ }
+ seriesChart('performance-chart', history.map(p=>p[1]), history.map(p=>p[0]), '#177b68', v=>`${v.toFixed(2)}×`);
+ seriesChart('drawdown-chart', history.map(p=>p[2]), history.map(p=>p[0]), '#b77c63');
+ drawRisk();
+ const regimes = d.regimes || [];
+ barsChart('regime-performance', regimes.map(r=>[cleanLabel(r.regime), r.mean_quarter_return]));
+ $('regime-performance-table').replaceChildren();
+ for (const row of regimes) {
+  pair($('regime-performance-table'), cleanLabel(row.regime), `${row.quarters} quarters · mean ${pct(row.mean_quarter_return, 2)}`);
+ }
+ const correlations = Object.entries(d.correlations || {}).map(([k,v])=>[(m.indicators || []).find(i=>i.key===k)?.label || human(k), v]);
+ barsChart('correlation-chart', correlations, number);
+ $('correlation-values').replaceChildren();
+ for (const [label, value] of correlations) pair($('correlation-values'), label, number(value));
+ renderRegimeScenarios();
+}
+
+function renderRegimeScenarios() {
+ const planEvidence = analysis();
+ const selector = $('scenario-macro-context');
+ selector.options[0].disabled = !planEvidence.latest_macro;
+ if (selector.options[0].disabled) selector.value = 'plan';
+ const latest = selector.value === 'latest';
+ const source = latest ? planEvidence.latest_macro : planEvidence.macro;
+ const quarters = source?.quarterly || [];
+ const supported = quarters.filter(q=>Number.isFinite(q.portfolio_scenario?.mean_quarter_return)).length;
+ const title = latest ? 'Latest macro snapshot' : 'Saved portfolio decision snapshot';
+ text('scenario-evidence-status', `${title} · ${source?.feature_date || 'date unavailable'} · ${supported} of ${quarters.length} quarters have a reported mean. Minimum coverage is 80%, with at least four historical quarters per included regime.`);
+ const target = $('macro-portfolio-rows');
+ target.replaceChildren();
+ for (const row of quarters) {
+  const scenario = row.portfolio_scenario;
+  const gaps = Object.entries(scenario?.excluded_weights || {}).map(([key, weight])=>
+   `${cleanLabel(key)}: ${scenario.sample_counts[key]} historical quarters, ${pct(weight, 2)} weight`);
+  const status = gaps.join('; ') || scenario?.reason || (scenario ? 'None recorded' : 'Scenario evidence unavailable');
+  const tr = el('tr');
+  tr.append(el('td', row.quarter), el('td', cleanLabel(row.dominant_regime)),
+   el('td', pct(scenario?.mean_quarter_return, 2)), el('td', pct(scenario?.coverage, 2)), el('td', status));
+  target.append(tr);
+ }
+ if (!quarters.length) {
+  const row = el('tr');
+  const cell = el('td', source?.reason || 'No dated scenario inputs for this snapshot.');
+  cell.colSpan = 5;
+  row.append(cell);
+  target.append(row);
+ }
+}
+$('scenario-macro-context').addEventListener('change', renderRegimeScenarios);
 function drawMacro(){const m=macro(),key=$('forecast-variable').value,indicator=(m.indicators||[]).find(i=>i.key===key),quarters=m.quarterly||[];if(!indicator||!quarters.length){blankChart('macro-chart','No dated quarterly forecast available.');return;}const median=[indicator.value,...quarters.map(q=>q.variables[key].median)],low=[indicator.value,...quarters.map(q=>q.variables[key].p05)],high=[indicator.value,...quarters.map(q=>q.variables[key].p95)];seriesChart('macro-chart',median,['Observed',...quarters.map(q=>q.quarter)],'#177b68',number,[low,high]);}
 function drawRisk(){const d=diagnostic(),history=(d.history||[]).filter(p=>Number.isFinite(p[3]));if($('risk-chart-mode').value==='contributions'){const entries=Object.entries(plan().allocation.variance_contributions||{}).filter(([,v])=>Math.abs(v)>1e-6).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,12);barsChart('rolling-risk-chart',entries);}else seriesChart('rolling-risk-chart',history.map(p=>p[3]),history.map(p=>p[0]));}
 $('allocation-source').addEventListener('change',renderUniverse);$('forecast-variable').addEventListener('change',drawMacro);$('risk-chart-mode').addEventListener('change',drawRisk);$('core-only').addEventListener('change',renderAssets);
@@ -286,6 +354,7 @@ function installChartInspector(canvas,values,labels,formatter){
  let readout=canvas.nextElementSibling;if(!readout?.classList.contains('series-readout')){readout=el('p','Hover or use arrow keys to inspect dated values.','series-readout small muted');readout.setAttribute('aria-live','polite');canvas.after(readout);}
  canvas.tabIndex=0;canvas.setAttribute('aria-describedby',canvas.id+'-readout');readout.id=canvas.id+'-readout';let selected=values.length-1;
  const inspect=i=>{selected=Math.max(0,Math.min(values.length-1,i));readout.textContent=`${labels[selected]} · ${formatter(values[selected])}`;};
+ inspect(selected);
  canvas.onpointermove=event=>{const rect=canvas.getBoundingClientRect(),x=(event.clientX-rect.left)/rect.width*canvas.width;inspect(Math.round((x-86)/(canvas.width-116)*(values.length-1)));};
  canvas.onkeydown=event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();inspect(event.key==='Home'?0:event.key==='End'?values.length-1:selected+(event.key==='ArrowLeft'?-1:1));}};
 }
