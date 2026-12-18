@@ -623,6 +623,28 @@ def handler(pilot):
                 elif self.path == "/api/workspace":
                     pilot.refresh()
                     self.json(pilot.workspace_payload(session, allow_retained=True))
+                elif self.path == "/api/reporting":
+                    from audience_reporting import reporting_prices, reporting_snapshot
+
+                    pilot.refresh()
+                    app, revision = pilot.current()
+                    now = datetime.now(timezone.utc)
+                    expected = str(usable_session(now).date())
+                    root = Path(os.environ.get("PILOT_WEEKLY_ROOT", "var/weekly-portfolios/published"))
+                    try:
+                        with pilot.weekly_lock:
+                            _, weekly, _, _, _ = pilot.verified_weekly(root)
+                    except (OSError, ValueError, TypeError, KeyError):
+                        weekly = None
+                    evidence = None
+                    daily_root = pilot.evidence_root(revision)
+                    if daily_root is not None:
+                        try:
+                            evidence = reporting_prices(daily_root, app.payload["training"])
+                        except (OSError, ValueError, TypeError, KeyError):
+                            LOG.warning("Daily reporting price evidence unavailable")
+                    self.json(reporting_snapshot(app, revision, expected, weekly, now=now,
+                                                 price_evidence=evidence))
                 elif self.path == "/api/observations":
                     from dashboard_runtime import runtime, age_runtime
                     pilot.refresh()

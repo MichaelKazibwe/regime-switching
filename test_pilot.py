@@ -437,3 +437,16 @@ def test_saved_review_history_is_authenticated_and_actor_scoped(service, monkeyp
     assert json.loads(history)["reviews"][0]["review_id"] == json.loads(receipt)["review_id"]
     other, _ = sign_in(request, "bob@example.test")
     assert json.loads(request("/api/review", cookie=other)[2])["reviews"] == []
+
+
+def test_reporting_requires_login_and_handles_missing_evidence(service, monkeypatch, tmp_path):
+    _, request = service
+    monkeypatch.setenv("PILOT_WEEKLY_ROOT", str(tmp_path / "missing"))
+    assert request("/api/reporting")[0] == 401
+    cookie, _ = sign_in(request, "viewer@example.test")
+    status, _, body = request("/api/reporting", cookie=cookie)
+    assert status == 200
+    report = json.loads(body)
+    assert set(report["reports"]) == {"investor", "firm", "shareholder"}
+    assert report["weekly"] is None and report["models"] == {}
+    assert report["execution_enabled"] is False

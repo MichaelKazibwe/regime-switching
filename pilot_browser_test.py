@@ -105,6 +105,22 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
             expect(page.locator("#pilot-account")).to_contain_text("alice@example.test", timeout=90000)
             expect(page.locator('[data-panel="decision-home"]')).to_be_visible()
             assert not dashboard_requests, "Home should load without the research payload"
+            if os.environ.get("PILOT_REQUIRE_WEEKLY") == "1":
+                response = page.request.get(origin + "/api/reporting")
+                assert response.ok
+                reporting = response.json()
+                assert reporting["execution_enabled"] is False
+                assert reporting["weekly"]["review_status"] == "REVIEW_REQUIRED"
+                assert reporting["collection_time"] and reporting["market_close"]
+                expect(page.locator("#reporting-model option")).to_have_count(4)
+                audience = page.locator("#reporting-audience")
+                audience.select_option("firm")
+                expect(page.locator("#reporting-metrics")).to_contain_text("Target Cash")
+                audience.select_option("shareholder")
+                expect(page.locator("#reporting-calendar")).to_contain_text("runway")
+                expect(page.locator("#reporting-research")).to_be_hidden()
+                audience.select_option("investor")
+                expect(page.locator("#reporting-research")).to_be_visible()
             if os.environ.get("PILOT_REQUIRE_DAILY") == "1":
                 navigate('weekly')
                 def daily_status(route):
@@ -289,9 +305,9 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                 weekly = page.request.get(origin + '/api/weekly').json()
                 if "investment_foundations" in weekly:
                     foundations = page.locator('#weekly-investment-foundations')
-                    foundations.locator('summary').click()
+                    foundations.locator(':scope > summary').click()
                     expect(foundations.get_by_role('row')).to_have_count(8)
-                    expect(foundations.get_by_text('Growth & Resilience',exact=True)).to_be_visible()
+                    expect(foundations.get_by_role('rowheader', name='Growth & Resilience', exact=True)).to_be_visible()
                     expect(foundations).to_contain_text('Client policy, independent review and execution approval are separate')
                     if "surplus_candidate" in weekly["investment_foundations"]:
                         expect(foundations).to_contain_text('Discretionary sleeve')

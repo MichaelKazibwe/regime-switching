@@ -10,6 +10,92 @@ function el(tag, value, className) {
 function human(value) {
   return String(value ?? 'Unavailable').toLowerCase().replaceAll('_', ' ').replace(/\b\w/g, c => c.toUpperCase());
 }
+let reportingData = null;
+let reportingBusy = false;
+function renderReporting() {
+  const data = reportingData;
+  if (!data) return;
+  const audience = $('reporting-audience').value;
+  $('reporting-calendar').replaceChildren(...data.reports[audience].map(([period, detail]) =>
+    el('li', `${period} · ${detail}`)));
+  text('reporting-limitation', data.limitations[audience]);
+  $('reporting-research').hidden = audience === 'shareholder';
+  if (audience === 'shareholder') return;
+  const model = data.models[$('reporting-model').value];
+  const facts = $('reporting-metrics');
+  facts.replaceChildren();
+  const fact = (name, value) => {
+    const row = el('div');
+    row.append(el('dt', name), el('dd', value));
+    facts.append(row);
+  };
+  const percent = value => Number.isFinite(value) ? `${(value * 100).toFixed(2)}%` : 'Unavailable';
+  if (model) {
+    fact('One-session return', percent(model.day_return));
+    fact('Return since reference close', percent(model.since_reference_return));
+    fact('Drawdown since reference close', percent(model.drawdown));
+    fact('Marked cash', percent(model.marked_cash));
+    if (audience === 'firm') {
+      for (const [name, weight] of Object.entries(model.initial_exposures)) {
+        fact(`Target ${human(name)}`, percent(weight));
+      }
+    }
+    fact('Reference close', model.reference_session || 'Awaiting verified close');
+  }
+  const limit = $('reporting-limit').valueAsNumber;
+  let alert = '';
+  if (Number.isFinite(limit) && $('reporting-limit').validity.valid) {
+    if (data.exceptions.length || !Number.isFinite(model?.drawdown)) {
+      alert = 'Current threshold check unavailable.';
+    } else {
+      alert = model.drawdown <= -limit / 100
+        ? 'Model drawdown has reached the threshold entered for this view.'
+        : 'Model drawdown is within the threshold entered for this view.';
+    }
+  }
+  text('reporting-alert', alert);
+}
+
+async function loadReporting() {
+  if (reportingBusy) return;
+  reportingBusy = true;
+  try {
+    const response = await fetch('/api/reporting', {signal: AbortSignal.timeout(15000)});
+    if (!response.ok) throw Error('Reporting unavailable');
+    const data = await response.json();
+    const select = $('reporting-model'), previous = select.value;
+    select.replaceChildren(...Object.entries(data.models).map(([key, model]) => {
+      const option = el('option', model.label);
+      option.value = key;
+      return option;
+    }));
+    select.value = Object.hasOwn(data.models, previous) ? previous : Object.keys(data.models)[0] || '';
+    select.disabled = !select.options.length;
+    reportingData = data;
+    text('reporting-status', data.exceptions.length ? data.exceptions.join(' ')
+      : data.evidence_kind === 'SYNTHETIC_QA' ? 'Synthetic test evidence' : 'Verified market inputs · research model portfolios');
+    text('reporting-dates', `Market close ${data.market_close || data.market_session} · Collected ${data.collection_time || 'unavailable'} · Latest published allocation ${data.weekly?.allocation_session || 'unavailable'} · Client review required`);
+    renderReporting();
+  } catch (_) {
+    if (reportingData) {
+      reportingData = {...reportingData, exceptions: ['Reporting refresh failed.']};
+      renderReporting();
+    }
+    text('reporting-status', reportingData ? 'Refresh failed. Showing the previous reporting snapshot.' : 'Verified reporting is temporarily unavailable.');
+  } finally {
+    reportingBusy = false;
+  }
+}
+for (const id of ['reporting-audience', 'reporting-model', 'reporting-limit']) {
+  $(id).addEventListener('input', renderReporting);
+}
+document.addEventListener('regime:view-changed', event => {
+  if (event.detail.name === 'decision-home') loadReporting();
+});
+setInterval(() => {
+  if (!document.hidden && location.hash === '#decision-home') loadReporting();
+}, 60000);
+if (location.hash === '#decision-home') loadReporting();
 // Current proposal views consume a single server-owned context. Legacy research
 // views retain their separately labelled historical identities.
 const decisionWorkspace=(()=>{
