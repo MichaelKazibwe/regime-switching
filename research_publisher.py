@@ -135,8 +135,11 @@ def filesystem_publish(directory, destination, *, kind):
 
 def publish_runtime(data):
     """Refresh allowlisted liveness separately from immutable research revisions."""
+    from datetime import datetime, timezone
     import json
+    from dashboard_runtime import runtime_evidence_time
 
+    runtime_evidence_time(data, datetime.now(timezone.utc))
     if os.environ.get("PILOT_TELEMETRY_ROOT"):
         atomic_json(Path(os.environ["PILOT_TELEMETRY_ROOT"]) / "current.json", data)
         return

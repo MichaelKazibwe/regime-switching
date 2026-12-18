@@ -229,3 +229,24 @@ def test_current_fred_features_are_revised_now_not_historical_availability():
     assert macro_context(rows, "2025-10-29T21:00:00+00:00")["status"] == "UNAVAILABLE"
     with pytest.raises(ValueError, match="stale"):
         current_features(observations, "2027-10-30T21:00:00+00:00")
+
+
+def test_latest_macro_overlay_gets_portfolio_specific_scenario_coverage():
+    from investor_analytics import dashboard_scenario_context
+
+    quarter = {"quarter": "2027Q1", "regime_frequencies": {"stagflation": .21, "inflationary_growth": .79}}
+    overlay = {"quarterly": [quarter]}
+    diagnostics = {"regimes": [
+        {"regime": "inflationary_growth", "quarters": 11, "mean_quarter_return": .04},
+        {"regime": "stagflation", "quarters": 0, "mean_quarter_return": None},
+    ]}
+    context = {"plans": {"saved": {"latest_macro": overlay, "diagnostics": diagnostics}}}
+    row = dashboard_scenario_context(context)["plans"]["saved"]["latest_macro"]["quarterly"][0]
+    assert row["portfolio_scenario"]["coverage"] == pytest.approx(.79)
+    assert row["portfolio_scenario"]["mean_quarter_return"] is None
+    assert row["portfolio_scenario"]["reason"]
+    assert "portfolio_scenario" not in quarter
+
+    quarter["regime_frequencies"] = {"stagflation": .18, "inflationary_growth": .82}
+    row = dashboard_scenario_context(context)["plans"]["saved"]["latest_macro"]["quarterly"][0]
+    assert row["portfolio_scenario"]["mean_quarter_return"] == pytest.approx(.04)

@@ -105,6 +105,27 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
             expect(page.locator("#pilot-account")).to_contain_text("alice@example.test", timeout=90000)
             expect(page.locator('[data-panel="decision-home"]')).to_be_visible()
             assert not dashboard_requests, "Home should load without the research payload"
+            page.locator('#uganda-fx-panel > summary').click()
+            page.locator('#uganda-fx-amount').fill('3750000')
+            page.locator('#uganda-fx-rate').fill('3750')
+            page.locator('#uganda-fx-submit').click()
+            expect(page.locator('#uganda-fx-result')).to_contain_text('USD 1000.00')
+            with page.expect_download() as downloaded:
+                page.locator('#uganda-fx-download').click()
+            report_path = root / f'{name}-currency-report.json'
+            downloaded.value.save_as(report_path)
+            report = strict_json(report_path)
+            assert report['estimated_amount'] == '1000.00'
+            assert report['quote']['kind'] == 'ENTERED_ASSUMPTION'
+            assert report['settled_amount'] is None and not report['execution_enabled']
+            page.locator('#uganda-fx-mode').select_option('stress')
+            for key, value in {'portfolio-return':'5', 'benchmark-return':'0',
+                               'fx-change':'-8', 'liability':'3750000'}.items():
+                page.locator(f'#uganda-fx-{key}').fill(value)
+            page.locator('#uganda-fx-submit').click()
+            expect(page.locator('#uganda-fx-result')).to_contain_text('-3.4000%')
+            expect(page.locator('#uganda-fx-result')).to_contain_text('USD 1086.96')
+            page.locator('#uganda-fx-panel > summary').click()
             if os.environ.get("PILOT_REQUIRE_WEEKLY") == "1":
                 response = page.request.get(origin + "/api/reporting")
                 assert response.ok
@@ -488,7 +509,11 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                 page.locator(f'[data-merged="{merged}"] > summary').click()
                 expect(page.locator(f'[data-merged="{merged}"]')).to_have_attribute('open', '')
             navigate('observations')
-            expect(page.locator('#observations-status')).not_to_have_text('Connect the private local service to read scheduler and observation status.')
+            expect(page.locator('#observations-status')).to_contain_text('evidence as of')
+            with page.expect_response('**/api/observations') as monitor:
+                page.locator('#observations-refresh').click()
+            assert monitor.value.ok
+            assert monitor.value.json()['evidence_source'] in {'LIVE_TELEMETRY', 'SEALED_SNAPSHOT', 'LOCAL_RUNTIME'}
             navigate('benchmark')
             page.screenshot(path=str(root / f"{name}-benchmark-desktop.png"), full_page=True)
             navigate('portfolio')
@@ -593,6 +618,8 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                                                            "pilot/bootstrap.js", "pilot/login.js", "pilot/benchmark.js", "pilot/pilot.css",
                                                            "pilot/workspace.js", "pilot/home.js", "pilot/workspace-views.js", "pilot/weekly.js", "pilot/macro-monitor.js",
                                                            "portfolio_workspace.py", "pilot/decision-workspace.js",
+                                                           "uganda_fx.py", "pilot/uganda-fx.js", "dashboard_runtime.py",
+                                                           "investor_analytics.py",
                                                            "pilot/decision-workspace.html", "pilot/decision-workspace.css",
                                                            "pilot/weekly.html", "pilot/macro-monitor.html", "dashboard/investor.js",
                                                            "dashboard/investor.html", "dashboard/investor.css"]})

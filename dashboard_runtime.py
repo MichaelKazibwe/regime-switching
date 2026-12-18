@@ -110,3 +110,38 @@ def age_runtime(evidence, *, now=None):
     scheduler['healthy'] = scheduler['heartbeat_recent'] and scheduler.get('status') not in {
         'FAILED','RETRY_BUDGET_EXHAUSTED','UNAVAILABLE'}
     return result
+
+
+def runtime_evidence_time(evidence, now):
+    if not isinstance(evidence, dict):
+        raise ValueError("Invalid runtime evidence")
+    try:
+        stamp = datetime.fromisoformat(evidence.get("checked_at"))
+    except (TypeError, ValueError) as error:
+        raise ValueError("Invalid runtime evidence timestamp") from error
+    if (stamp.tzinfo is None or stamp > now or evidence.get("execution_enabled") is not False
+            or evidence.get("promotion_enabled") is not False
+            or not all(isinstance(evidence.get(key), dict)
+                       for key in ("scheduler", "prospective", "cohorts", "pipeline"))):
+        raise ValueError("Invalid runtime evidence")
+    return stamp
+
+
+def observation_runtime(telemetry, snapshot, *, now=None):
+    """Choose validated operational evidence while retaining a dated fallback."""
+    now = now or datetime.now(timezone.utc)
+    available = []
+    for path, source in ((telemetry, "LIVE_TELEMETRY"), (snapshot, "SEALED_SNAPSHOT")):
+        if path is None:
+            continue
+        try:
+            evidence = strict_json(path)
+            stamp = runtime_evidence_time(evidence, now)
+            available.append((stamp, evidence, source))
+        except (OSError, ValueError, TypeError, KeyError):
+            continue
+    if available:
+        _, evidence, source = max(available, key=lambda row: row[0])
+    else:
+        evidence, source = runtime(now=now), "LOCAL_RUNTIME"
+    return {**age_runtime(evidence, now=now), "evidence_source": source}

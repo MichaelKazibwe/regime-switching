@@ -19,6 +19,29 @@
       <p id="reporting-alert" role="status"></p>
     </div>
   </section>
+  <details id="uganda-fx-panel" class="panel">
+    <summary>Uganda currency converter and FX stress</summary>
+    <p class="muted">USD remains the portfolio calculation currency. These estimates exclude fees and do not move funds.</p>
+    <p id="uganda-fx-source" class="muted" role="status"></p>
+    <button id="uganda-fx-refresh" type="button" class="button quiet">Refresh indicative rate</button>
+    <form id="uganda-fx-form" class="audience-fields">
+      <div class="field"><label for="uganda-fx-mode">Calculation</label><select id="uganda-fx-mode"><option value="manual">Convert using an entered rate</option><option value="latest">Convert using the latest approved rate</option><option value="historical">Convert using a dated approved rate</option><option value="stress">Stress a USD portfolio and a UGX liability</option><option value="historical_returns">Translate USD returns between two dates</option></select></div>
+      <div class="field" data-fx-modes="manual latest historical"><label for="uganda-fx-currency">Original currency</label><select id="uganda-fx-currency"><option>UGX</option><option>USD</option></select></div>
+      <div class="field" data-fx-modes="manual latest historical"><label for="uganda-fx-amount">Original amount</label><input id="uganda-fx-amount" inputmode="decimal" maxlength="27" required></div>
+      <div class="field" data-fx-modes="manual stress"><label for="uganda-fx-rate">UGX per USD</label><input id="uganda-fx-rate" inputmode="decimal" maxlength="27" required></div>
+      <div class="field" data-fx-modes="historical"><label for="uganda-fx-date">Rate observation date</label><input id="uganda-fx-date" type="date" disabled required></div>
+      <div class="field" data-fx-modes="historical_returns"><label for="uganda-fx-start-date">Return period start</label><input id="uganda-fx-start-date" type="date" disabled required></div>
+      <div class="field" data-fx-modes="historical_returns"><label for="uganda-fx-end-date">Return period end</label><input id="uganda-fx-end-date" type="date" disabled required></div>
+      <div class="field" data-fx-modes="stress historical_returns"><label for="uganda-fx-portfolio-return">USD portfolio return (%)</label><input id="uganda-fx-portfolio-return" inputmode="decimal" maxlength="27" disabled required></div>
+      <div class="field" data-fx-modes="stress historical_returns"><label for="uganda-fx-benchmark-return">USD benchmark return for the same period (%)</label><input id="uganda-fx-benchmark-return" inputmode="decimal" maxlength="27" disabled required></div>
+      <div class="field" data-fx-modes="stress"><label for="uganda-fx-fx-change">Change in UGX per USD (%)</label><input id="uganda-fx-fx-change" inputmode="decimal" maxlength="27" disabled required></div>
+      <div class="field" data-fx-modes="stress"><label for="uganda-fx-liability">Liability payable in UGX</label><input id="uganda-fx-liability" inputmode="numeric" maxlength="16" disabled required></div>
+      <button id="uganda-fx-submit" type="submit" class="button">Calculate currency impact</button>
+    </form>
+    <p id="uganda-fx-status" role="status"></p>
+    <dl id="uganda-fx-result" class="decision-brief-facts"></dl>
+    <button id="uganda-fx-download" type="button" class="button quiet" disabled>Download currency report (JSON)</button>
+  </details>
   <section class="panel decision-queue" aria-labelledby="decision-queue-heading">
     <div class="decision-heading">
       <div><h2 id="decision-queue-heading">Proposal review queue</h2><p id="decision-queue-status" class="muted" role="status">Loading verified proposals…</p></div>

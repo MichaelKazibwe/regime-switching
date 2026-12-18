@@ -450,3 +450,17 @@ def test_reporting_requires_login_and_handles_missing_evidence(service, monkeypa
     assert set(report["reports"]) == {"investor", "firm", "shareholder"}
     assert report["weekly"] is None and report["models"] == {}
     assert report["execution_enabled"] is False
+
+
+def test_uganda_fx_requires_authentication_and_csrf(service, monkeypatch):
+    _, request = service
+    monkeypatch.delenv("PILOT_UGANDA_FX_RATES", raising=False)
+    assert request("/api/uganda-fx")[0] == 401
+    cookie, csrf = sign_in(request, "viewer@example.test")
+    assert json.loads(request("/api/uganda-fx", cookie=cookie)[2])["status"] == "UNCONFIGURED"
+    inputs = dict(mode="manual", currency="UGX", amount="3750000", rate="3750")
+    assert request("/api/uganda-fx", inputs, cookie=cookie)[0] == 403
+    status, _, response = request("/api/uganda-fx", inputs, cookie=cookie, csrf=csrf)
+    assert status == 200 and json.loads(response)["estimated_amount"] == "1000.00"
+    status, _, response = request("/api/uganda-fx", dict(inputs, rate="0"), cookie=cookie, csrf=csrf)
+    assert status == 400 and "supported range" in json.loads(response)["error"]

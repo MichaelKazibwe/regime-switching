@@ -397,6 +397,45 @@ def portfolio_diagnostics(result, prices, features):
     }
 
 
+def link_portfolio_scenarios(overlay, diagnostics):
+    """Attach portfolio-specific evidence without changing the saved macro inputs."""
+    records = {row["regime"]: row for row in diagnostics.get("regimes", [])}
+    quarters = []
+    for row in overlay.get("quarterly", []):
+        supported = {
+            key: weight for key, weight in row["regime_frequencies"].items()
+            if records.get(key, {}).get("quarters", 0) >= 4
+            and np.isfinite(records[key]["mean_quarter_return"])
+        }
+        coverage = float(sum(supported.values())) if records else None
+        enough = coverage is not None and coverage >= 0.8
+        scenario = dict(
+            coverage=coverage, minimum_coverage=0.8, minimum_quarters=4,
+            mean_quarter_return=float(sum(
+                weight * records[key]["mean_quarter_return"] for key, weight in supported.items()
+            ) / coverage) if enough else None,
+            reason=None if enough else (
+                "Fewer than 80% of conditional weights are supported by regimes with at least four historical quarters."
+                if records else diagnostics.get("reason", "No historical regime samples for this saved portfolio.")
+            ),
+            label="Regime-weighted historical quarter mean with the supported weights renormalized.",
+        )
+        quarters.append({**row, "portfolio_scenario": scenario})
+    return {**overlay, "quarterly": quarters}
+
+
+def dashboard_scenario_context(context):
+    """Derive the missing diagnostic for older sealed snapshots at read time."""
+    plans = {}
+    for key, entry in context.get("plans", {}).items():
+        diagnostics = entry.get("diagnostics", {})
+        plans[key] = {**entry, **{
+            name: link_portfolio_scenarios(entry[name], diagnostics)
+            for name in ("macro", "latest_macro") if name in entry
+        }}
+    return {**context, "plans": plans}
+
+
 def build_context(
     results,
     *,
@@ -451,25 +490,7 @@ def build_context(
         overlays = {"macro": macro}
         if latest_base is not None:
             overlays["latest_macro"] = deepcopy(latest_base)
-        for overlay in overlays.values():
-            for q in overlay.get("quarterly", []):
-                records = {g["regime"]: g for g in diag.get("regimes", [])}
-                usable = {
-                    k: v
-                    for k, v in q["regime_frequencies"].items()
-                    if records.get(k, {}).get("quarters", 0) >= 4
-                }
-                coverage = sum(usable.values())
-                q["portfolio_scenario"] = {
-                    "coverage": coverage,
-                    "mean_quarter_return": sum(
-                        v * records[k]["mean_quarter_return"] for k, v in usable.items()
-                    )
-                    / coverage
-                    if coverage >= 0.8
-                    else None,
-                    "label": "Regime-weighted historical quarter mean; not a calibrated return forecast. Missing/low-count regimes excluded; coverage shown.",
-                }
+        overlays = {key: link_portfolio_scenarios(overlay, diag) for key, overlay in overlays.items()}
         snapshots[r["recommendation_id"]] = {**overlays, "diagnostics": diag}
     research = None
     if research_allocation_path:

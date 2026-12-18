@@ -116,6 +116,7 @@ def test_pipeline_reports_waiting_stage_and_always_writes_final_receipt(
 ):
     import pilot_pipeline as pipeline
 
+    monkeypatch.setenv("PILOT_TELEMETRY_ROOT", str(tmp_path / "telemetry"))
     for name in ["collect", "benchmark", "train", "daily", "weekly"]:
         monkeypatch.setattr(pipeline, name, lambda *a, **kw: dict(status="AVAILABLE"))
     monkeypatch.setattr(pipeline, "bootstrap_snapshot", lambda *a: None)
@@ -125,6 +126,7 @@ def test_pipeline_reports_waiting_stage_and_always_writes_final_receipt(
     )
     result = pipeline.run(tmp_path)
     assert result["status"] == "WAITING" and result["waiting_stages"] == ["weekly"]
+    assert json.loads((tmp_path / "telemetry/current.json").read_text()) == {"synthetic": True}
 
     def broken(*args, **kwargs):
         raise TimeoutError("Synthetic publication timeout")

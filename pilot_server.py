@@ -73,6 +73,7 @@ def shell(*, live_ui=False):
         }}; }""",
         (PILOT_ASSETS / "home.js").read_text(),
         (PILOT_ASSETS / "decision-workspace.js").read_text(),
+        (PILOT_ASSETS / "uganda-fx.js").read_text(),
         """} catch(error) {
             document.getElementById('decision-status').textContent = 'Workspace unavailable. Please sign in again.';
         }})();""",
@@ -623,6 +624,10 @@ def handler(pilot):
                 elif self.path == "/api/workspace":
                     pilot.refresh()
                     self.json(pilot.workspace_payload(session, allow_retained=True))
+                elif self.path == "/api/uganda-fx":
+                    from uganda_fx import quote_status
+
+                    self.json(quote_status(os.environ.get("PILOT_UGANDA_FX_RATES"), datetime.now(timezone.utc)))
                 elif self.path == "/api/reporting":
                     from audience_reporting import reporting_prices, reporting_snapshot
 
@@ -646,15 +651,13 @@ def handler(pilot):
                     self.json(reporting_snapshot(app, revision, expected, weekly, now=now,
                                                  price_evidence=evidence))
                 elif self.path == "/api/observations":
-                    from dashboard_runtime import runtime, age_runtime
+                    from dashboard_runtime import observation_runtime
                     pilot.refresh()
                     app, revision = pilot.current()
                     source = pilot.evidence_root(revision)
                     source = source / "monitoring-runtime.json" if source else None
-                    telemetry = pilot.telemetry_path()
-                    if telemetry and telemetry.is_file():
-                        source = telemetry
-                    self.json({**age_runtime(strict_json(source) if source and source.is_file() else runtime()), "macro_alpha": pilot.macro_alpha_payload(revision)})
+                    self.json({**observation_runtime(pilot.telemetry_path(), source),
+                               "macro_alpha": pilot.macro_alpha_payload(revision)})
                 elif self.path == "/api/benchmark":
                     self.json({**pilot.benchmark_payload(revision), "macro_alpha": pilot.macro_alpha_payload(revision)})
                 elif self.path == '/api/forecast-calibration':
@@ -702,7 +705,10 @@ def handler(pilot):
                     pilot.refresh()
                     app, revision = pilot.current()
                     if self.path == "/api/dashboard":
-                        self.json({**app.payload, "macro_alpha": pilot.macro_alpha_payload(revision)})
+                        from investor_analytics import dashboard_scenario_context
+
+                        self.json({**app.payload, "context": dashboard_scenario_context(app.payload.get("context", {})),
+                                   "macro_alpha": pilot.macro_alpha_payload(revision)})
                     else:
                         market_session = app.payload["training"]["market_session"]
                         expected = str(usable_session(datetime.now(timezone.utc)).date())
@@ -764,6 +770,17 @@ def handler(pilot):
                     return
                 if session["must_change"]:
                     self.json({"error": "Change your temporary password first"}, 403)
+                    return
+                if self.path == "/api/uganda-fx":
+                    from uganda_fx import calculate_fx
+
+                    try:
+                        result = calculate_fx(body, os.environ.get("PILOT_UGANDA_FX_RATES"),
+                                              now=datetime.now(timezone.utc))
+                    except ValueError as error:
+                        self.json({"error": str(error)}, 400)
+                        return
+                    self.json(result)
                     return
                 if self.path in {"/api/resilience-candidate", "/api/resilience-review"}:
                     from portfolio_resilience_optimizer import solve

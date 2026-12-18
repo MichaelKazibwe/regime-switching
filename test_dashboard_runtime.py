@@ -65,3 +65,34 @@ def test_pipeline_records_success_and_failed_stage_timing(tmp_path, monkeypatch)
     assert published["stages"]["weekly"]["status"] == "FAILED"
     assert all(stage["duration_seconds"] >= 0 for stage in published["stages"].values())
     assert "/private/" not in json.dumps(published)
+
+
+def test_observation_monitor_recovers_from_invalid_telemetry(tmp_path):
+    import json
+    from dashboard_runtime import observation_runtime
+
+    now = datetime(2026, 12, 18, 19, tzinfo=timezone.utc)
+    snapshot = tmp_path / "monitoring-runtime.json"
+    telemetry = tmp_path / "telemetry.json"
+    evidence = runtime(tmp_path, now=now)
+    evidence["prospective"] = {"status": "PROSPECTIVE_SHADOW_TRACK_RECORD", "return_sessions": 16}
+    snapshot.write_text(json.dumps(evidence))
+    telemetry.write_text('{"synthetic": true}')
+    report = observation_runtime(telemetry, snapshot, now=now)
+    assert report["evidence_source"] == "SEALED_SNAPSHOT"
+    assert report["prospective"]["return_sessions"] == 16
+
+    telemetry.write_text(json.dumps(evidence))
+    assert observation_runtime(telemetry, snapshot, now=now)["evidence_source"] == "LIVE_TELEMETRY"
+
+
+def test_runtime_publisher_rejects_placeholder_before_writing(tmp_path, monkeypatch):
+    import pytest
+    from research_publisher import publish_runtime
+
+    monkeypatch.setenv("PILOT_TELEMETRY_ROOT", str(tmp_path))
+    path = tmp_path / "current.json"
+    path.write_text('{"existing": true}')
+    with pytest.raises(ValueError, match="Invalid runtime evidence"):
+        publish_runtime({"synthetic": True})
+    assert path.read_text() == '{"existing": true}'
