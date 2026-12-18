@@ -283,3 +283,20 @@ def test_point_in_time_membership_does_not_use_future_admissions_or_delistings()
     )
     assert corporate_action_return(100.0, 50.0, shares_per_old_share=2.0) == 0.0
     assert corporate_action_return(100.0, 0.0, cash_per_old_share=25.0) == -0.75
+
+
+def test_reapplying_earlier_research_decision_records_a_new_current_event(tmp_path):
+    from review_workflow import history, record_decision
+    from strategy_integrity import fingerprint
+
+    target = dict(recommendation_id="fixture", mandate={}, as_of="2026-12-16",
+                  release={"release_id":"fixture"}, allocation={})
+    args = dict(reviewer="tester", rationale="Synthetic persistence regression",
+                expected_revision=fingerprint(target))
+    first = record_decision(tmp_path, target, decision="ACCEPTED_FOR_RESEARCH", **args)
+    rejected = record_decision(tmp_path, target, decision="REJECTED", **args)
+    final = record_decision(tmp_path, target, decision="ACCEPTED_FOR_RESEARCH", **args)
+    assert final["review_id"] != first["review_id"]
+    assert final["supersedes"] == rejected["review_id"]
+    assert history(tmp_path, reviewer="tester") == [final,rejected,first]
+    assert record_decision(tmp_path, target, decision="ACCEPTED_FOR_RESEARCH", **args) == final

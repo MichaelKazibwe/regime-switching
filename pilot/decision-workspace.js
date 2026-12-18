@@ -86,6 +86,24 @@ const decisionWorkspace=(()=>{
     return report;
   }
 
+  function renderSavedDecisions(rows){
+    const list=$('decision-saved-reviews');
+    list.replaceChildren();
+    const seen=new Set();
+    for(const row of rows){
+      const key=row.recommendation_id;
+      if(seen.has(key))continue;
+      seen.add(key);
+      const label=key.startsWith('resilience:')?'Resilience candidate':human(key.split(':').at(-1))+' portfolio';
+      const entry=el('li');
+      entry.append(el('strong',label+' · '+human(row.decision)),
+        el('p',row.rationale),
+        el('p',`Saved ${new Date(row.recorded_at).toLocaleString()} · review ${row.review_id.slice(0,12)}`,'small muted'));
+      list.append(entry);
+    }
+    text('decision-saved-status',seen.size?'Latest saved decision per reviewed portfolio revision.':'No saved portfolio decisions.');
+  }
+
   function renderQueue() {
     const items = $('decision-queue-items');
     const filter = $('decision-queue-filter');
@@ -97,6 +115,7 @@ const decisionWorkspace=(()=>{
       text('decision-queue-status', error ? 'Verified proposals are unavailable. Refresh to retry.' : 'Loading verified proposals…');
       return;
     }
+    renderSavedDecisions(payload.review_history);
     const proposals = Object.values(payload.portfolios);
     const pending = proposals.filter(proposal => !decisionFor(proposal)).length;
     const prefix = error || payload.update_error ? 'Update failed · showing the last verified queue. ' : payload.stale ? 'Publication behind · ' : '';
@@ -663,7 +682,8 @@ const decisionWorkspace=(()=>{
     if (status.dataset.candidate !== candidate.candidate_id && signoff) {
       status.dataset.candidate = candidate.candidate_id;
       status.textContent = recorded ? 'Recorded: ' + human(recorded.decision) : '';
-      $('resilience-review-rationale').value = '';
+      $('resilience-review-rationale').value = recorded?.rationale || '';
+      $('resilience-review-decision').value = recorded?.decision || 'CHANGES_REQUESTED';
     }
   }
 
@@ -831,6 +851,7 @@ const decisionWorkspace=(()=>{
         body:JSON.stringify(body),signal:AbortSignal.timeout(20000)});
       const result = await response.json();
       if (!response.ok) throw Error(result.error);
+      payload.review_history = [result,...payload.review_history.filter(row=>row.review_id!==result.review_id)];
       if (reviewCandidate?.candidate.candidate_id === review.candidate.candidate_id)
         text('resilience-record-status','Recorded: ' + human(result.decision));
       load(true);
@@ -989,6 +1010,13 @@ const decisionWorkspace=(()=>{
     } catch (_) {
       error = 'Update unavailable';
       if (!payload) {
+        try {
+          const saved=await fetch('/api/review',{signal:AbortSignal.timeout(5000)});
+          if(!saved.ok)throw Error('History unavailable');
+          renderSavedDecisions((await saved.json()).reviews);
+        }catch(_){
+          text('decision-saved-status','Saved decision history is temporarily unavailable.');
+        }
         try {
           const status = await fetch('/api/dashboard-status', {signal: AbortSignal.timeout(5000)});
           if (status.ok) {
