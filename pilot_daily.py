@@ -5,6 +5,7 @@ import os
 from datetime import datetime, timezone
 import fcntl
 import json
+import logging
 from pathlib import Path
 import subprocess
 import tarfile
@@ -18,6 +19,7 @@ from strategy_training_data import usable_session
 
 from research_publisher import docker_command, installed_image, filesystem_publish
 FIELDS = ("dashboard_root", "document", "payload", "lab", "results", "news")
+LOG = logging.getLogger(__name__)
 
 
 def revision_directory(root):
@@ -115,6 +117,28 @@ finally:
     return revision
 
 
+def record_publication(root, result, *, publish_vm):
+    """Commit the verified publication before refreshing separate telemetry."""
+    heartbeat = root / "heartbeat.json"
+    if not publish_vm:
+        atomic_json(heartbeat, result)
+        return result
+    result["telemetry_status"] = "PENDING"
+    atomic_json(heartbeat, result)
+    from research_publisher import publish_runtime
+    from dashboard_runtime import runtime
+
+    try:
+        publish_runtime(runtime())
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+        LOG.warning("Daily research published; monitor telemetry refresh failed (%s)", type(error).__name__)
+        result["telemetry_status"] = "FAILED"
+    else:
+        result["telemetry_status"] = "PUBLISHED"
+    atomic_json(heartbeat, result)
+    return result
+
+
 def _tick(root=Path("var/pilot-daily"), now=None, publish_vm=False):
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -171,15 +195,10 @@ def _tick(root=Path("var/pilot-daily"), now=None, publish_vm=False):
         previous = strict_json(root / "heartbeat.json") if (root / "heartbeat.json").exists() else {}
         if publish_vm and (previous.get("revision") != revision or previous.get("status") != "PUBLISHED"):
             publish(directory)
-        if publish_vm:
-            from research_publisher import publish_runtime
-            from dashboard_runtime import runtime
-            publish_runtime(runtime())
         result = dict(status="PUBLISHED" if publish_vm else "PREPARED", market_session=expected,
                       revision=revision, directory=str(directory.resolve()),
                       checked_at=datetime.now(timezone.utc).isoformat(), execution_enabled=False)
-        atomic_json(root / "heartbeat.json", result)
-        return result
+        return record_publication(root, result, publish_vm=publish_vm)
 
 
 def tick(root=Path("var/pilot-daily"), now=None, publish_vm=False):

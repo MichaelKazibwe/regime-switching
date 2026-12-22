@@ -1,6 +1,6 @@
 # Uganda currency layer
 
-Open **Home → Uganda currency converter and FX stress** in the authenticated pilot. The USD portfolio model, account balances and research evidence retain their original currency. The tool calculates an indicative conversion or a research scenario and exports the response that populated the dashboard as JSON.
+The **UGX / USD converter and FX stress** opens near the top of Home. Use **UGX / USD** in the toolbar from any authenticated view. The USD portfolio model, account balances and research evidence retain their original currency. The tool calculates an indicative conversion or a research scenario and exports the response that populated the dashboard as JSON.
 
 | Mode | Inputs and evidence |
 | --- | --- |

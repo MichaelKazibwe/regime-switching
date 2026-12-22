@@ -4,23 +4,8 @@
     <summary id="decision-publication">Data publication status</summary>
     <ul id="decision-pipeline"></ul>
   </details>
-  <section class="panel" aria-labelledby="reporting-heading">
-    <h2 id="reporting-heading">Daily close and reporting calendar</h2>
-    <p id="reporting-status" role="status">Loading verified reporting data…</p>
-    <div class="field"><label for="reporting-audience">Reporting audience</label><select id="reporting-audience"><option value="investor">Private investor</option><option value="firm">Investment firm</option><option value="shareholder">Company shareholder</option></select></div>
-    <ul id="reporting-calendar"></ul>
-    <p id="reporting-limitation" class="muted"></p>
-    <div id="reporting-research">
-      <p id="reporting-dates" class="muted"></p>
-      <div class="field"><label for="reporting-model">Research model</label><select id="reporting-model"></select></div>
-      <dl id="reporting-metrics" class="decision-brief-facts"></dl>
-      <p class="muted">Model marks use fixed units from the first eligible close after preparation. Idle cash earns zero in this illustration. Trading and management fees and taxes are excluded.</p>
-      <div class="field"><label for="reporting-limit">Optional drawdown alert for this view (%)</label><input id="reporting-limit" type="number" min="0.01" max="100" step="any"></div>
-      <p id="reporting-alert" role="status"></p>
-    </div>
-  </section>
-  <details id="uganda-fx-panel" class="panel">
-    <summary>Uganda currency converter and FX stress</summary>
+  <details id="uganda-fx-panel" class="panel" open>
+    <summary>UGX / USD converter and FX stress</summary>
     <p class="muted">USD remains the portfolio calculation currency. These estimates exclude fees and do not move funds.</p>
     <p id="uganda-fx-source" class="muted" role="status"></p>
     <button id="uganda-fx-refresh" type="button" class="button quiet">Refresh indicative rate</button>
@@ -42,6 +27,21 @@
     <dl id="uganda-fx-result" class="decision-brief-facts"></dl>
     <button id="uganda-fx-download" type="button" class="button quiet" disabled>Download currency report (JSON)</button>
   </details>
+  <section class="panel" aria-labelledby="reporting-heading">
+    <h2 id="reporting-heading">Daily close and reporting calendar</h2>
+    <p id="reporting-status" role="status">Loading verified reporting data…</p>
+    <div class="field"><label for="reporting-audience">Reporting audience</label><select id="reporting-audience"><option value="investor">Private investor</option><option value="firm">Investment firm</option><option value="shareholder">Company shareholder</option></select></div>
+    <ul id="reporting-calendar"></ul>
+    <p id="reporting-limitation" class="muted"></p>
+    <div id="reporting-research">
+      <p id="reporting-dates" class="muted"></p>
+      <div class="field"><label for="reporting-model">Research model</label><select id="reporting-model"></select></div>
+      <dl id="reporting-metrics" class="decision-brief-facts"></dl>
+      <p class="muted">Model marks use fixed units from the first eligible close after preparation. Idle cash earns zero in this illustration. Trading and management fees and taxes are excluded.</p>
+      <div class="field"><label for="reporting-limit">Optional drawdown alert for this view (%)</label><input id="reporting-limit" type="number" min="0.01" max="100" step="any"></div>
+      <p id="reporting-alert" role="status"></p>
+    </div>
+  </section>
   <section class="panel decision-queue" aria-labelledby="decision-queue-heading">
     <div class="decision-heading">
       <div><h2 id="decision-queue-heading">Proposal review queue</h2><p id="decision-queue-status" class="muted" role="status">Loading verified proposals…</p></div>

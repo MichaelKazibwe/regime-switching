@@ -149,7 +149,20 @@ homeSearch.addEventListener('click', async () => {
   if (!research) await pilotView('overview', false);
   research?.search();
 });
-document.querySelector('.top-actions').prepend(homeSearch);
+const currencyShortcut = document.createElement('button');
+currencyShortcut.type = 'button';
+currencyShortcut.className = 'button quiet';
+currencyShortcut.id = 'workspace-currency';
+currencyShortcut.textContent = 'UGX / USD';
+currencyShortcut.setAttribute('aria-label', 'Open UGX / USD converter');
+currencyShortcut.addEventListener('click', async () => {
+  await pilotView('decision-home', false);
+  const panel = document.getElementById('uganda-fx-panel');
+  panel.open = true;
+  panel.querySelector('summary').focus();
+  panel.scrollIntoView({block:'start'});
+});
+document.querySelector('.top-actions').prepend(currencyShortcut, homeSearch);
 document.addEventListener('keydown', event => {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault();

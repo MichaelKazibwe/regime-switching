@@ -245,6 +245,8 @@ def test_latest_macro_overlay_gets_portfolio_specific_scenario_coverage():
     assert row["portfolio_scenario"]["coverage"] == pytest.approx(.79)
     assert row["portfolio_scenario"]["mean_quarter_return"] is None
     assert row["portfolio_scenario"]["reason"]
+    assert row["portfolio_scenario"]["sample_counts"] == {"stagflation": 0, "inflationary_growth": 11}
+    assert row["portfolio_scenario"]["excluded_weights"] == {"stagflation": .21}
     assert "portfolio_scenario" not in quarter
 
     quarter["regime_frequencies"] = {"stagflation": .18, "inflationary_growth": .82}

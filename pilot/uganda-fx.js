@@ -138,4 +138,5 @@ control('panel').addEventListener('toggle', () => {
   if (control('panel').open && !control('refresh').disabled) refreshCurrencyQuote();
 });
 updateCurrencyMode();
+if (control('panel').open) refreshCurrencyQuote();
 }

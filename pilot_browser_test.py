@@ -105,7 +105,7 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
             expect(page.locator("#pilot-account")).to_contain_text("alice@example.test", timeout=90000)
             expect(page.locator('[data-panel="decision-home"]')).to_be_visible()
             assert not dashboard_requests, "Home should load without the research payload"
-            page.locator('#uganda-fx-panel > summary').click()
+            expect(page.locator('#uganda-fx-form')).to_be_visible()
             page.locator('#uganda-fx-amount').fill('3750000')
             page.locator('#uganda-fx-rate').fill('3750')
             page.locator('#uganda-fx-submit').click()
@@ -179,6 +179,9 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                 navigation_ms.append(round((time.perf_counter() - started) * 1000, 2))
                 expect(page.locator("#page-title")).not_to_have_text("")
                 visited.append(section)
+            page.get_by_role('button', name='Open UGX / USD converter').click()
+            expect(page.locator('#uganda-fx-form')).to_be_visible()
+            expect(page.locator('#uganda-fx-panel > summary')).to_be_focused()
             if os.environ.get("PILOT_REQUIRE_WORKSPACE") == "1":
                 navigate('decision-home')
                 expect(page.locator('#decision-title')).not_to_have_text('Current proposal')

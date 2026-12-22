@@ -6,6 +6,7 @@ from copy import deepcopy
 from datetime import datetime, timezone
 import hashlib
 import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -402,15 +403,22 @@ def link_portfolio_scenarios(overlay, diagnostics):
     records = {row["regime"]: row for row in diagnostics.get("regimes", [])}
     quarters = []
     for row in overlay.get("quarterly", []):
+        samples = {
+            key: records.get(key, {}).get("quarters", 0)
+            for key in row["regime_frequencies"]
+        }
         supported = {
             key: weight for key, weight in row["regime_frequencies"].items()
-            if records.get(key, {}).get("quarters", 0) >= 4
+            if samples[key] >= 4 and records[key].get("mean_quarter_return") is not None
             and np.isfinite(records[key]["mean_quarter_return"])
         }
-        coverage = float(sum(supported.values())) if records else None
+        coverage = math.fsum(supported.values()) if records else None
         enough = coverage is not None and coverage >= 0.8
         scenario = dict(
             coverage=coverage, minimum_coverage=0.8, minimum_quarters=4,
+            sample_counts=samples if records else {},
+            excluded_weights={key: weight for key, weight in row["regime_frequencies"].items()
+                              if weight > 0 and key not in supported} if records else {},
             mean_quarter_return=float(sum(
                 weight * records[key]["mean_quarter_return"] for key, weight in supported.items()
             ) / coverage) if enough else None,

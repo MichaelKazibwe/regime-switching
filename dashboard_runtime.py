@@ -19,6 +19,8 @@ def pipeline_summary(evidence):
         value = evidence.get("stages", {}).get(name)
         if isinstance(value, dict):
             stages[name] = {key: value[key] for key in ("status", "duration_seconds") if key in value}
+            if name == "daily" and value.get("telemetry_status") in {"PUBLISHED", "FAILED", "PENDING"}:
+                stages[name]["telemetry_status"] = value["telemetry_status"]
             if name == "strategy_experiment":
                 stages[name].update({key: value[key] for key in ("scored", "outstanding")
                                      if type(value.get(key)) is int and value[key] >= 0})

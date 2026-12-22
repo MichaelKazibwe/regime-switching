@@ -1088,23 +1088,29 @@ const decisionWorkspace=(()=>{
       stages.append(el('li', `${human(name)} · ${human(stage.status)}${elapsed}`));
     }
   }
+  const workspacePage = new AbortController();
+  window.addEventListener('pagehide', () => workspacePage.abort(), {once:true});
   async function load(force=false){
+    if(workspacePage.signal.aborted)return;
     if(pending||(!force&&payload&&Date.now()-fetchedAt<60000)){bindContext();return;}
     pending=true;
-    try{const response=await fetch('/api/workspace',{signal:AbortSignal.timeout(20000)});if(!response.ok)throw Error('Verified proposals unavailable');const next=await response.json();if(next.execution_enabled!==false||next.schema_version!==1)throw Error('Unexpected portfolio context');payload=next;fetchedAt=Date.now();error=null;renderPublication(next.publication,next.stale);
+    try{const response=await fetch('/api/workspace',{signal:AbortSignal.any([workspacePage.signal,AbortSignal.timeout(20000)])});if(response.status===401)return;if(!response.ok)throw Error('Verified proposals unavailable');const next=await response.json();if(next.execution_enabled!==false||next.schema_version!==1)throw Error('Unexpected portfolio context');payload=next;fetchedAt=Date.now();error=null;renderPublication(next.publication,next.stale);
       const options=$('decision-portfolio');options.replaceChildren();for(const [key,p] of Object.entries(payload.portfolios)){const o=el('option',p.title);o.value=key;options.append(o);}if(!payload.portfolios[selected])selected=payload.default_horizon;options.value=selected;bindContext();
     } catch (_) {
+      if (workspacePage.signal.aborted) return;
       error = 'Update unavailable';
-      if (!payload) {
+      if (!payload && ['#decision-home', '#proposal-analysis'].includes(location.hash)) {
         try {
-          const saved=await fetch('/api/review',{signal:AbortSignal.timeout(5000)});
+          const saved=await fetch('/api/review',{signal:AbortSignal.any([workspacePage.signal,AbortSignal.timeout(5000)])});
+          if(saved.status===401)return;
           if(!saved.ok)throw Error('History unavailable');
           renderSavedDecisions((await saved.json()).reviews);
         }catch(_){
           text('decision-saved-status','Saved decision history is temporarily unavailable.');
         }
+        if (workspacePage.signal.aborted) return;
         try {
-          const status = await fetch('/api/dashboard-status', {signal: AbortSignal.timeout(5000)});
+          const status = await fetch('/api/dashboard-status', {signal: AbortSignal.any([workspacePage.signal,AbortSignal.timeout(5000)])});
           if (status.ok) {
             const publication = await status.json();
             renderPublication(publication, publication.stale);
@@ -1114,7 +1120,7 @@ const decisionWorkspace=(()=>{
         }
       }
     }
-    finally{pending=false;renderQueue();const status=error?(payload?'Update failed · retaining the last verified proposal.':'Verified current proposals are unavailable. Research history remains available in the library.'):(payload.update_error?'Update failed · retaining the last verified market context.':payload.stale?'STALE · a newer completed session or week is awaiting publication.':'Verified research proposal · client review required · no orders');text('decision-status',status);text('decision-analysis-status',status);}
+    finally{pending=false;if(!workspacePage.signal.aborted){renderQueue();const status=error?(payload?'Update failed · retaining the last verified proposal.':'Verified current proposals are unavailable. Research history remains available in the library.'):(payload.update_error?'Update failed · retaining the last verified market context.':payload.stale?'STALE · a newer completed session or week is awaiting publication.':'Verified research proposal · client review required · no orders');text('decision-status',status);text('decision-analysis-status',status);}}
   }
   $('strategy-experiment-load').addEventListener('click',async ()=>{
     const proposal = active();

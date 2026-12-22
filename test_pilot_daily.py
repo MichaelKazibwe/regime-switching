@@ -163,3 +163,28 @@ def test_local_image_retirement_keeps_rollback_and_container_references(tmp_path
     atomic_json(queue,{"failed_images":[dict(failure,image=prior)]})
     with pytest.raises(ValueError,match="protected"):
         retire(queue,apply=True,invoke=docker)
+
+
+def test_telemetry_timeout_preserves_daily_publication(tmp_path, monkeypatch):
+    from subprocess import TimeoutExpired
+
+    import dashboard_runtime
+    import research_publisher
+    from strategy_integrity import strict_json
+
+    monkeypatch.setattr(dashboard_runtime, 'runtime', lambda: {})
+
+    def timeout(_):
+        heartbeat = strict_json(tmp_path / 'heartbeat.json')
+        assert heartbeat['status'] == 'PUBLISHED'
+        assert heartbeat['telemetry_status'] == 'PENDING'
+        raise TimeoutExpired('isolated publisher', 90)
+
+    monkeypatch.setattr(research_publisher, 'publish_runtime', timeout)
+    result = pilot_daily.record_publication(tmp_path, dict(status='PUBLISHED', revision='a' * 64),
+                                           publish_vm=True)
+    assert result['status'] == 'PUBLISHED'
+    assert result['telemetry_status'] == 'FAILED'
+    assert strict_json(tmp_path / 'heartbeat.json') == result
+    summary = dashboard_runtime.pipeline_summary({'stages': {'daily': result}})
+    assert summary['stages']['daily']['telemetry_status'] == 'FAILED'
