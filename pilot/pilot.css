@@ -50,3 +50,37 @@ body.night .eyebrow { color: #c1b1ef; }
   box-shadow: 0 0 0 5px #342176;
 }
 body.night .indicator-card > small { color: #b6c3dd; }
+
+#funding-form {
+  display: grid;
+  gap: .6rem;
+  margin-block: 1rem;
+}
+#funding-form input, #funding-form textarea, #funding-id {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: .65rem;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: .5rem;
+}
+#funding-form button { justify-self: start; }
+#funding-id { margin-block: .5rem; }
+#funding-panel > label { display: block; margin-top: 1rem; }
+#funding-panel summary { cursor: pointer; font-weight: 600; }
+#funding-status { overflow-wrap: anywhere; }
+#funding-form, #funding-editor, #funding-comparison { min-width: 0; }
+#funding-editor fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: .75rem;
+  min-width: 0;
+  margin: .75rem 0;
+  border: 1px solid currentColor;
+  border-radius: .5rem;
+}
+#funding-comparison { overflow-wrap: anywhere; }

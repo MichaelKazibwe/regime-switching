@@ -8,7 +8,7 @@ from datetime import date
 from decimal import Decimal, localcontext, ROUND_HALF_EVEN
 import json
 
-from managed_accounts import amount
+from managed_accounts import amount, validate_journal, verify_receipt
 from strategy_integrity import canonical, fingerprint
 
 
@@ -22,28 +22,39 @@ def initialize(db):
 
 
 def post(db, scope, event, entries):
-    if sum((amount(r["amount"]) for r in entries), Decimal(0)) != 0:
-        raise ValueError("Unbalanced fill journal")
+    validate_journal(entries)
     db.execute(
         "INSERT INTO journals VALUES (?,?,?,?,?)",
         (scope.tenant, scope.account, event, canonical(entries), fingerprint(entries)),
     )
 
 
-def cash_state(db, scope):
+def journal_values(db, scope, *, as_of=None):
     values = {}
     with localcontext() as ctx:
         ctx.prec = 60
-        for body, digest in db.execute(
-            "SELECT body,sha FROM journals WHERE tenant=? AND account=?",
+        for event, body, digest in db.execute(
+            "SELECT event,body,sha FROM journals WHERE tenant=? AND account=?",
             (scope.tenant, scope.account),
         ):
+            receipt = verify_receipt(db, scope, event, digest)
+            if receipt and as_of and date.fromisoformat(receipt["paid_on"]) > as_of:
+                raise ValueError("Future cash receipt in current book")
             entries = json.loads(body)
             if fingerprint(entries) != digest:
                 raise ValueError("Accounting journal integrity failure")
+            validate_journal(entries)
             for r in entries:
                 key = (r["ledger"], r["currency"])
                 values[key] = values.get(key, Decimal(0)) + amount(r["amount"])
+    return values
+
+
+def cash_state(db, scope, *, values=None, as_of=None):
+    if values is None:
+        values = journal_values(db, scope, as_of=as_of)
+    with localcontext() as ctx:
+        ctx.prec = 60
         currencies = {c for _, c in values}
         settled = {c: values.get(("cash", c), Decimal(0)) for c in currencies}
         cash = {
@@ -150,20 +161,7 @@ def apply_fill(db, scope, client_id, intent, event, previous_filled):
         if new_qty == 0:
             new_cost = Decimal(0)
         amount(format(new_qty, "f"))
-        for r in rows:
-            amount(r["amount"])
-        if sum((Decimal(r["amount"]) for r in rows), Decimal(0)) != 0:
-            raise ValueError("Fill journal does not reconcile")
-        db.execute(
-            "INSERT INTO journals VALUES (?,?,?,?,?)",
-            (
-                scope.tenant,
-                scope.account,
-                "fill:" + event["event_id"],
-                canonical(rows),
-                fingerprint(rows),
-            ),
-        )
+        post(db, scope, "fill:" + event["event_id"], rows)
         db.execute(
             "INSERT OR REPLACE INTO managed_positions VALUES (?,?,?,?,?,?)",
             (
@@ -226,3 +224,195 @@ def confirm_settlement(db, scope, settlement_id, record_hash, as_of):
         "UPDATE managed_settlements SET confirmed=1 WHERE id=?", (settlement_id,)
     )
     return "CONFIRMED"
+
+
+def marked_book(db, scope, marks, now, max_age, *, values=None):
+    from datetime import datetime, timedelta
+    from managed_accounts import identifier
+
+    if (
+        not isinstance(max_age, timedelta)
+        or max_age <= timedelta(0)
+        or now.utcoffset() is None
+        or not isinstance(marks, dict)
+    ):
+        raise ValueError(
+            "Explicit valuation time and positive freshness interval required"
+        )
+    if values is None:
+        values = journal_values(db, scope, as_of=now.date())
+    cash, settled, available = cash_state(db, scope, values=values)
+    nav = cash.copy()
+    lines = {}
+    with localcontext() as ctx:
+        ctx.prec = 60
+        for symbol, currency, qty, cost in db.execute(
+            "SELECT instrument,currency,quantity,cost FROM managed_positions WHERE tenant=? AND account=?",
+            (scope.tenant, scope.account),
+        ):
+            quantity = amount(qty)
+            if not quantity:
+                continue
+            mark = marks.get(symbol)
+            if (
+                not isinstance(mark, dict)
+                or set(mark) != {"currency", "price", "observed", "source", "basis"}
+                or mark["currency"] != currency
+                or mark["basis"] != "unadjusted"
+            ):
+                raise ValueError("Exact unadjusted settlement-currency mark required")
+            observed = mark["observed"]
+            price = amount(mark["price"])
+            if (
+                price <= 0
+                or not isinstance(observed, datetime)
+                or observed.utcoffset() is None
+                or not timedelta(0) <= now - observed <= max_age
+            ):
+                raise ValueError("Invalid, stale or future mark")
+            value = quantity * price
+            nav[currency] = nav.get(currency, Decimal(0)) + value
+            lines[symbol] = dict(
+                quantity=qty,
+                currency=currency,
+                price=str(price),
+                value=str(value),
+                unrealized=None if cost is None else str(value - amount(cost)),
+                observed=observed.isoformat(),
+                source=identifier(mark["source"]),
+            )
+    if marks.keys() != lines.keys():
+        raise ValueError("Unexpected marks")
+
+    def strings(values):
+        return {key: str(value) for key, value in values.items()}
+
+    return dict(
+        as_of=now.isoformat(),
+        positions=lines,
+        nav=strings(nav),
+        cash=strings(cash),
+        settled=strings(settled),
+        available=strings(available),
+    )
+
+
+def valuation_report(db, scope, marks, now, base_currency, fx):
+    """Spot translation only. Income and realized results stay in native currency."""
+    from datetime import timedelta
+    from managed_boundary import cash_nav
+    from managed_accounts import identifier
+
+    if base_currency not in ("USD", "EUR", "GBP", "UGX") or not isinstance(fx, dict):
+        raise ValueError("Supported reporting currency and direct FX required")
+    values = journal_values(db, scope, as_of=now.date())
+    book = marked_book(db, scope, marks, now, timedelta(minutes=5), values=values)
+    currencies = set(book["nav"])
+    if set(fx) != {(c, base_currency) for c in currencies if c != base_currency}:
+        raise ValueError("One direct FX quote per foreign currency required")
+    components = {}
+    total = Decimal(0)
+    with localcontext() as ctx:
+        ctx.prec = 60
+        for code in sorted(currencies):
+            quote = fx.get((code, base_currency))
+            if code != base_currency:
+                if not isinstance(quote, dict) or set(quote) != {
+                    "source",
+                    "as_of",
+                    "rate",
+                }:
+                    raise ValueError("Exact direct FX evidence required")
+                identifier(quote["source"])
+                identifier(quote["as_of"])
+            rate = cash_nav({code: "1"}, base_currency, fx, now=now)
+            ledger = {k: v for (k, c), v in values.items() if c == code}
+            positions = [r for r in book["positions"].values() if r["currency"] == code]
+            market = sum(
+                (Decimal(r["quantity"]) * Decimal(r["price"]) for r in positions),
+                Decimal(0),
+            )
+            cash = sum(
+                (
+                    ledger.get(k, Decimal(0))
+                    for k in ("cash", "trade_payable", "settlement_receivable")
+                ),
+                Decimal(0),
+            )
+            nav = Decimal(book["nav"][code])
+            if cash + market != nav or cash != Decimal(book["cash"].get(code, "0")):
+                raise ValueError("Native NAV reconciliation failed")
+            known = all(r["unrealized"] is not None for r in positions)
+            unrealized = (
+                sum((Decimal(r["unrealized"]) for r in positions), Decimal(0))
+                if known
+                else None
+            )
+            if (
+                known
+                and not ledger.get("unverified_cost_disposal")
+                and market - unrealized != ledger.get("positions_cost", Decimal(0))
+            ):
+                raise ValueError("Position cost differs from accounting journal")
+            contribution = nav * rate
+            total += contribution
+            components[code] = dict(
+                ledger={k: str(v) for k, v in sorted(ledger.items())},
+                market_value=str(market),
+                unrealized=str(unrealized) if known else None,
+                realized=None
+                if ledger.get("unverified_cost_disposal")
+                else str(-ledger.get("realized_pnl", Decimal(0))),
+                gross_income=str(
+                    -sum(
+                        ledger.get(k, Decimal(0))
+                        for k in ("dividend", "coupon", "interest")
+                    )
+                ),
+                expenses_and_withholding=str(
+                    sum(
+                        ledger.get(k, Decimal(0))
+                        for k in ("fees", "custody_fee", "withholding_tax")
+                    )
+                ),
+                fx_direction=f"{base_currency} per {code}",
+                fx_quote=quote,
+                rate=str(rate),
+                base_value=str(contribution),
+            )
+        check = sum(
+            (
+                Decimal(row["market_value"]) * Decimal(row["rate"])
+                for row in components.values()
+            ),
+            Decimal(0),
+        )
+        check += sum(
+            (
+                Decimal(book["cash"].get(c, "0")) * Decimal(row["rate"])
+                for c, row in components.items()
+            ),
+            Decimal(0),
+        )
+        if total != check:
+            raise ValueError("Translated NAV reconciliation failed")
+        for code, row in components.items():
+            row["capital_fraction"] = (
+                str(Decimal(row["base_value"]) / total) if total > 0 else None
+            )
+            row["fx_down_20pct_nav_change"] = (
+                str(-Decimal(row["base_value"]) * Decimal("0.20"))
+                if code != base_currency
+                else "0"
+            )
+    return dict(
+        mode="PAPER",
+        execution_enabled=False,
+        promotion_enabled=False,
+        base_currency=base_currency,
+        base_nav=str(total),
+        native=book,
+        components=components,
+        stress_basis="Hypothetical 20% fall in each foreign settlement currency separately, fixed local prices. Economic look-through unavailable.",
+        accounting_basis="Unadjusted market prices. Native cumulative journal amounts. Spot NAV before conversion costs.",
+    )

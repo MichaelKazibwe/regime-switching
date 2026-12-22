@@ -251,3 +251,61 @@ def test_model_review_cannot_apply_refit_or_grant_live_authority(tmp_path):
         candidate_version="isolated-test-v2",
     )
     assert not request["applied_to_trading"] and not request["release_approved"]
+
+
+def test_recovery_rejects_balanced_across_currencies_only(system, tmp_path):  # noqa: F811
+    from strategy_integrity import canonical, fingerprint
+
+    e, _, scope, *_ = system
+    entries = [
+        dict(ledger="cash", currency="USD", amount="10"),
+        dict(ledger="capital", currency="EUR", amount="-10"),
+    ]
+    with e.store.connect() as db:
+        db.execute(
+            "INSERT INTO journals VALUES (?,?,?,?,?)",
+            (
+                scope.tenant,
+                scope.account,
+                "invalid",
+                canonical(entries),
+                fingerprint(entries),
+            ),
+        )
+    with pytest.raises(ValueError, match="each currency"):
+        backup(e.store.path, tmp_path / "bad")
+    assert not (tmp_path / "bad").exists()
+
+
+def test_restore_preserves_income_link_and_fails_closed_on_orphan(system, tmp_path):  # noqa: F811
+    from managed_accounts import Principal, ManagedPaperStore
+    from managed_disaster_recovery import validate
+    from decimal import Decimal
+
+    e, _, a, *_ = system
+    p = Principal(
+        "journal", frozenset((a.tenant, a.account, x) for x in ("journal", "read"))
+    )
+    receipt = dict(
+        source_id="receipt-1",
+        kind="interest",
+        instrument="cash",
+        currency="USD",
+        gross="12",
+        withheld="2",
+        paid_on=NOW.date(),
+        as_of=NOW.date(),
+        price_basis="unadjusted",
+    )
+    e.store.post_receipt(p, a, **receipt)
+    backup(e.store.path, tmp_path / "copy")
+    restore(tmp_path / "copy", tmp_path / "recovered")
+    target = ManagedPaperStore(tmp_path / "recovered/managed.sqlite3")
+    assert target.balances(p, a)["cash", "USD"] == Decimal(310)
+    assert target.post_receipt(p, a, **receipt) == "ALREADY_POSTED"
+    with target.connect() as db:
+        db.execute(
+            "INSERT INTO cash_receipts SELECT tenant,account,'receipt:orphan',body,sha FROM cash_receipts"
+        )
+    with pytest.raises(ValueError, match="Unlinked"):
+        validate(target.path)

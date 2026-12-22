@@ -1,0 +1,25 @@
+id,parent_id,pdf_page,numerical_specification,current_behavior,code_path,test_name,evidence_path,status,dependency
+R01.1,R01,,capital and risk reconciliation,Freeze verified review-only incumbent,global_investment_baseline.py,,var/investment-redesign/global-incumbent-6c85a0b124db-verified.json,verified,
+R01.2,R01,,SHA-256 equality,Bind reference PDF to sealed PDF,global_investment_baseline.py,test_rejects_mismatched_reference_pdf,var/investment-redesign/global-incumbent-6c85a0b124db-verified.json,verified,
+R01.3,R01,,preserve full precision and displayed -15 bp,Reconcile archived matched cash benchmark,global_investment_baseline.py,test_archived_comparison_preserves_precision,var/investment-redesign/global-incumbent-6c85a0b124db-verified.json,verified,
+R01.4,R01,,full-precision equality,Reproduce four incumbent portfolios from matching sources,global_investment_baseline.py,,var/investment-redesign/global-incumbent-6c85a0b124db-verified.json,verified,
+R02.1,R02,,new flagship research candidate,Existing common-history comparison; new candidate specification pending,growth_policy_research.py,,,blocked,Authenticated flagship parameters and reviewed coverage
+R03.1,R03,,four distinct mandates,Existing policy assessment and illustrative family,investment_policy.py,,,partial,Authenticated policy columns and signed institution-specific inputs
+R04.1,R04,,dated liabilities and coverage,Existing priced funding ledger and market calendars,portfolio_mandate_checks.py,,,partial,Signed liabilities and dated executable quotes
+R05.1,R05,,65 percent equity regional subtotal,Existing asset registry and coverage panel,global_asset_registry.py,,,partial,Authenticated regional mapping and dated coverage
+R06.1,R06,,issuer-level exposure,Existing reviewed holdings loader,institutional_exposures.py,,,partial,Reviewed holdings files and economic exposures
+R07.1,R07,,separate Africa and Middle East sleeves,No new regional allocations entered,global_asset_registry.py,,,blocked,Licensed point-in-time regional histories and reviewed mandate eligibility
+R08.1,R08,,cash timing fees and NAV,Existing weekly replay reused to reproduce all four incumbent results,weekly_portfolios.py,,var/investment-redesign/global-incumbent-6c85a0b124db-verified.json,partial,Shared cross-engine ledger reconciliation
+R09.1,R09,,five return models,Existing institutional research engines,institutional_return_engines.py,,,partial,Authenticated model definitions and causal input evidence
+R10.1,R10,,factor-matched controls,Existing benchmark and attribution research,portfolio_attribution_research.py,,,partial,Observed factor inputs and stable matched control history
+R11.1,R11,,independent verification after fills,Existing constraints and solver weight checks,institutional_return_engines.py,,,partial,Authenticated mandates and post-fill control integration
+R12.1,R12,,tail risk liquidity and capacity,Existing institutional review controls,institutional_review.py,,,partial,Reviewed ADV liquidity terms and capital limits
+R13.1,R13,,FX liability matching and hedge accounting,Existing asset liability and exposure review,institutional_alm.py,,,partial,Sourced FX exposures and executable hedge terms
+R14.1,R14,,1e-8 percentage point reconciliation,Typed probability and allocation normalization,global_policy_research.py,test_normalization_and_signed_stress,,verified,
+R14.2,R14,,all regime allocations sum to one,Reject inconsistent allocations probability totals and fractional units,global_policy_research.py,test_rejects_bad_regime_and_missing_shock,,verified,
+R14.3,R14,,63-session calibration and deviation caps,Existing forecast calibration; no new overlay enabled,forecast_calibration.py,,,partial,Authenticated overlay parameters and matured data
+R15.1,R15,,signed per-asset contribution,Complete entered vectors with explicit zero shocks,global_policy_research.py,test_normalization_and_signed_stress,,verified,
+R15.2,R15,,named single and joint stress suite,No specification shocks entered,global_policy_research.py,,,blocked,Authenticated stress inventory and dated factor exposures
+R16.1,R16,,untouched holdout and crisis coverage,Existing prospective planner and historical controls,prospective_trial_planning.py,,,awaiting_prospective_evidence,Independent registration and genuinely elapsed evaluation windows
+R17.1,R17,,unrounded cash spread in basis points,Weekly cash benchmark displays candidate minus cash proxy,pilot/weekly.js,,,implemented,Local browser acceptance pending
+R18.1,R18,,offline research exports,Sealed baseline and scenario outputs with execution and promotion disabled,global_investment_baseline.py,test_archived_comparison_preserves_precision,var/investment-redesign/global-incumbent-6c85a0b124db-verified.json,verified,

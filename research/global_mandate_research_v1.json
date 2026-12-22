@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-12-22",
+  "status": "RESEARCH_ONLY",
+  "units": "decimal_fraction",
+  "policies": {
+    "private_growth": {
+      "global_equities": "0.65",
+      "government_bonds": "0.10",
+      "inflation_linked_bonds": "0.05",
+      "investment_grade_credit": "0.04",
+      "gold": "0.05",
+      "commodities": "0.03",
+      "managed_futures": "0.03",
+      "listed_property": "0.02",
+      "cash_bills": "0.03"
+    },
+    "firm_balanced": {
+      "global_equities": "0.50",
+      "government_bonds": "0.20",
+      "inflation_linked_bonds": "0.10",
+      "investment_grade_credit": "0.05",
+      "gold": "0.05",
+      "commodities": "0.02",
+      "managed_futures": "0.03",
+      "listed_property": "0.00",
+      "cash_bills": "0.05"
+    },
+    "public_long_reserve": {
+      "global_equities": "0.25",
+      "government_bonds": "0.35",
+      "inflation_linked_bonds": "0.15",
+      "investment_grade_credit": "0.05",
+      "gold": "0.05",
+      "commodities": "0.00",
+      "managed_futures": "0.00",
+      "listed_property": "0.00",
+      "cash_bills": "0.15"
+    },
+    "public_operating_treasury": {
+      "global_equities": "0.00",
+      "government_bonds": "0.15",
+      "inflation_linked_bonds": "0.00",
+      "investment_grade_credit": "0.00",
+      "gold": "0.00",
+      "commodities": "0.00",
+      "managed_futures": "0.00",
+      "listed_property": "0.00",
+      "cash_bills": "0.85"
+    }
+  },
+  "mandates": {
+    "private_investor": "private_growth",
+    "investment_firm": "firm_balanced",
+    "public_institution": null,
+    "public_operating_treasury": "public_operating_treasury",
+    "long_term_institutional_reserve": "public_long_reserve",
+    "pension_intergenerational": null
+  },
+  "growth_equity_regions": {
+    "united_states": "0.28",
+    "europe_including_uk": "0.12",
+    "japan": "0.07",
+    "emerging_asia": "0.10",
+    "latin_america": "0.03",
+    "other_developed": "0.05"
+  },
+  "private_multi_goal": {
+    "short_liquidity": {
+      "target": "0.15",
+      "min": "0.10",
+      "max": "0.25"
+    },
+    "medium_stability": {
+      "target": "0.25",
+      "min": "0.15",
+      "max": "0.35"
+    },
+    "long_growth": {
+      "target": "0.55",
+      "min": "0.40",
+      "max": "0.70"
+    },
+    "tactical": {
+      "target": "0.05",
+      "min": "0.00",
+      "max": "0.10"
+    }
+  },
+  "return_ensemble": {
+    "historical": "0.15",
+    "fundamental": "0.25",
+    "black_litterman": "0.30",
+    "macro": "0.15",
+    "momentum": "0.15"
+  },
+  "management_sleeves": {
+    "core": "0.75",
+    "factors": "0.15",
+    "tactical": "0.07",
+    "opportunistic": "0.03"
+  },
+  "reporting_currencies": [
+    "USD",
+    "EUR",
+    "GBP",
+    "UGX"
+  ]
+}

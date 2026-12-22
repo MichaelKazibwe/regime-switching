@@ -294,7 +294,9 @@ class ManagedExecution:
                 "SELECT 1 FROM position_baselines WHERE tenant=? AND account=?",
                 (scope.tenant, scope.account),
             ).fetchone():
-                cash, settled, _ = managed_positions.cash_state(db, scope)
+                cash, settled, _ = managed_positions.cash_state(
+                    db, scope, as_of=now.date()
+                )
                 positions = {
                     k: amount(v)
                     for k, v in db.execute(
@@ -458,7 +460,9 @@ class ManagedExecution:
                 or now - datetime.fromisoformat(r["as_of"]) > timedelta(seconds=60)
             ):
                 raise PermissionError("Account reconciliation stale or blocked")
-            _, _, available_cash = managed_positions.cash_state(db, scope)
+            _, _, available_cash = managed_positions.cash_state(
+                db, scope, as_of=now.date()
+            )
             cash = min(
                 amount(r["broker"]["settled_cash"].get(contract.currency, "0")),
                 available_cash.get(contract.currency, Decimal(0)),
@@ -618,7 +622,9 @@ class ManagedExecution:
                     raise PermissionError(
                         "Holdings changed before reduce-only dispatch"
                     )
-            _, _, available_cash = managed_positions.cash_state(db, scope)
+            _, _, available_cash = managed_positions.cash_state(
+                db, scope, as_of=now.date()
+            )
             if intent["side"] == "BUY" and pending > min(
                 amount(report["broker"]["settled_cash"].get(intent["currency"], "0")),
                 available_cash.get(intent["currency"], Decimal(0)),
@@ -890,12 +896,65 @@ class ManagedExecution:
                 )
         return "RECORDED"
 
+    def marked_book(self, token, scope, marks, *, max_age, now=None):
+        """Current paper NAV in native settlement units with caller-supplied marks."""
+        now = now or self.clock()
+        principal = self.sessions.resolve(token, now=now)
+        with self.store.connect() as db:
+            db.execute("BEGIN")
+            self.store.check_account(db, principal, scope, "read")
+            return managed_positions.marked_book(db, scope, marks, now, max_age)
+
+    def valuation_report(
+        self, token, scope, *, marks, base_currency, fx, seal_close=False
+    ):
+        """Value the current paper book in one consistent database snapshot."""
+        now = self.clock()
+        principal = self.sessions.resolve(token, now=now)
+        with self.store.connect() as db:
+            db.execute("BEGIN IMMEDIATE" if seal_close else "BEGIN")
+            self.store.check_account(db, principal, scope, "read")
+            if not db.execute(
+                "SELECT 1 FROM position_baselines WHERE tenant=? AND account=?",
+                (scope.tenant, scope.account),
+            ).fetchone():
+                raise ValueError("Reconciled opening book required")
+            report = managed_positions.valuation_report(
+                db, scope, marks, now, base_currency, fx
+            )
+            report.update(
+                tenant=scope.tenant,
+                account=scope.account,
+                release_id=self.release_id,
+                image_digest=self.image_digest,
+            )
+            result = {**report, "report_sha256": fingerprint(report)}
+            if seal_close:
+                from managed_performance import seal
+
+                self.store.check_account(db, principal, scope, "seal_close")
+                seal(db, scope, result)
+            return result
+
+    def performance_report(self, token, scope, base_currency, *, reference=None):
+        from managed_performance import performance
+
+        now = self.clock()
+        principal = self.sessions.resolve(token, now=now)
+        with self.store.connect() as db:
+            db.execute("BEGIN")
+            self.store.check_account(db, principal, scope, "read")
+            return performance(db, scope, base_currency, now, reference)
+
     def account_book(self, token, scope, *, now=None):
         now = now or self.clock()
         p = self.sessions.resolve(token, now=now)
         with self.store.connect() as db:
+            db.execute("BEGIN")
             self.store.check_account(db, p, scope, "read")
-            cash, settled, available = managed_positions.cash_state(db, scope)
+            cash, settled, available = managed_positions.cash_state(
+                db, scope, as_of=now.date()
+            )
             positions = {
                 symbol: qty
                 for symbol, qty in db.execute(
@@ -933,7 +992,7 @@ class ManagedExecution:
     def _portfolio_envelope(self, db, scope, client_id, intent, now, phase):
         from managed_portfolio_risk import review
 
-        cash, _, _ = managed_positions.cash_state(db, scope)
+        cash, _, _ = managed_positions.cash_state(db, scope, as_of=now.date())
         positions = {
             i: dict(quantity=q, currency=c)
             for i, q, c in db.execute(

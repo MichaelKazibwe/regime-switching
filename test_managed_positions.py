@@ -175,3 +175,157 @@ def test_fee_headroom_is_reserved_and_overrun_records_truth_then_freezes(system)
             db.execute("SELECT reason FROM managed_incidents").fetchone()[0]
             == "FEE_BUFFER_BREACH_REVIEW_REQUIRED"
         )
+
+
+def test_journal_rejects_cross_currency_netting_on_write_and_replay():
+    import sqlite3
+    from managed_accounts import AccountScope
+    from managed_positions import cash_state, post
+    from strategy_integrity import fingerprint
+
+    scope = AccountScope("fixture", "paper")
+    entries = [
+        dict(ledger="cash", currency="USD", amount="100"),
+        dict(ledger="opening_capital", currency="EUR", amount="-100"),
+    ]
+    with sqlite3.connect(":memory:") as db:
+        db.execute("CREATE TABLE journals (tenant, account, event, body, sha)")
+        with pytest.raises(ValueError, match="separately"):
+            post(db, scope, "opening", entries)
+        assert db.execute("SELECT COUNT(*) FROM journals").fetchone()[0] == 0
+        db.execute(
+            "INSERT INTO journals VALUES (?,?,?,?,?)",
+            (
+                scope.tenant,
+                scope.account,
+                "legacy",
+                canonical(entries),
+                fingerprint(entries),
+            ),
+        )
+        with pytest.raises(ValueError, match="separately"):
+            cash_state(db, scope)
+
+
+def test_marked_book_counts_unsettled_trade_once(system):  # noqa: F811
+    e, t, a, *_ = system
+    bought(system)
+    mark = dict(
+        currency="USD", price="105", observed=NOW, source="unit", basis="unadjusted"
+    )
+
+    def book(marks):
+        return e.marked_book(t, a, marks, max_age=timedelta(minutes=5))
+
+    result = book({"123": mark})
+    assert result["nav"] == {"USD": "310"}
+    assert result["positions"]["123"]["unrealized"] == "10"
+    assert result["cash"] == {"USD": "100"} and result["settled"] == {"USD": "300"}
+    for change in (
+        dict(currency="EUR"),
+        dict(price="0"),
+        dict(observed=NOW + timedelta(seconds=1)),
+        dict(observed=NOW - timedelta(minutes=6)),
+        dict(basis="adjusted"),
+    ):
+        with pytest.raises(ValueError):
+            book({"123": mark | change})
+    with pytest.raises(ValueError):
+        book({})
+
+
+def test_paper_valuation_report_fx_and_scope(system):  # noqa: F811
+    from managed_api import ManagedPaperAPI
+    from strategy_integrity import fingerprint
+
+    e, t, a, *_ = system
+    bought(system)
+    mark = dict(
+        currency="USD", price="105", observed=NOW, source="unit", basis="unadjusted"
+    )
+    quote = dict(rate="3700", as_of=NOW.isoformat(), source="test quote")
+    data = dict(marks={"123": mark}, base_currency="UGX", fx={("USD", "UGX"): quote})
+    calls = []
+
+    def read(scope):
+        calls.append(scope)
+        return data
+
+    api = ManagedPaperAPI(
+        e,
+        instruments={},
+        quote_reader=None,
+        permit_reader=None,
+        transport_reader=None,
+        broker_reader=None,
+        local_reader=None,
+        valuation_reader=read,
+    )
+    request = dict(tenant=a.tenant, account=a.account, action="valuation", payload={})
+    result = api.handle(t, request)
+    assert result.pop("report_sha256") == fingerprint(result)
+    assert result["base_nav"] == "1147000"
+    assert result["native"]["nav"] == {"USD": "310"}
+    usd = result["components"]["USD"]
+    assert usd["unrealized"] == "10" and usd["market_value"] == "210"
+    assert usd["fx_down_20pct_nav_change"] == "-229400.00"
+    assert result["execution_enabled"] is result["promotion_enabled"] is False
+    with pytest.raises(PermissionError):
+        api.handle(t, request | dict(tenant="other"))
+    with pytest.raises(ValueError):
+        api.handle(t, request | dict(payload={"marks": {}}))
+    assert calls == [a]
+    for rates in (
+        {},
+        {("UGX", "USD"): quote},
+        {("USD", "UGX"): quote | dict(as_of=(NOW - timedelta(minutes=6)).isoformat())},
+    ):
+        with pytest.raises(ValueError):
+            e.valuation_report(t, a, **(data | dict(fx=rates)))
+    with e.store.connect() as db:
+        db.execute(
+            "UPDATE managed_positions SET cost='199' WHERE tenant=? AND account=?",
+            (a.tenant, a.account),
+        )
+    with pytest.raises(ValueError, match="Position cost"):
+        api.handle(t, request)
+
+
+def test_receipt_timing_and_native_income_report(system):  # noqa: F811
+    from managed_accounts import Principal
+
+    e, t, a, *_ = system
+    bought(system)
+    principal = Principal("journal", frozenset({(a.tenant, a.account, "journal")}))
+    receipt = dict(
+        source_id="dividend-1",
+        kind="dividend",
+        instrument="123",
+        currency="USD",
+        gross="10",
+        withheld="2",
+        paid_on=NOW.date(),
+        as_of=NOW.date(),
+        price_basis="unadjusted",
+    )
+    assert e.store.post_receipt(principal, a, **receipt) == "POSTED"
+    assert e.store.post_receipt(principal, a, **receipt) == "ALREADY_POSTED"
+    mark = dict(
+        currency="USD", price="105", observed=NOW, source="unit", basis="unadjusted"
+    )
+    args = dict(marks={"123": mark}, base_currency="USD", fx={})
+    result = e.valuation_report(t, a, **args)
+    assert result["base_nav"] == "318"
+    assert result["components"]["USD"]["gross_income"] == "10"
+    assert result["components"]["USD"]["expenses_and_withholding"] == "2"
+    assert result["components"]["USD"]["fx_down_20pct_nav_change"] == "0"
+    later = NOW.date() + timedelta(days=1)
+    e.store.post_receipt(
+        principal,
+        a,
+        **(receipt | dict(source_id="dividend-2", paid_on=later, as_of=later)),
+    )
+    with pytest.raises(ValueError, match="Future cash"):
+        e.account_book(t, a)
+    with pytest.raises(ValueError, match="Future cash"):
+        e.valuation_report(t, a, **args)

@@ -5,6 +5,7 @@ Principals must eventually be derived from a verified authentication service.
 """
 
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal, InvalidOperation, localcontext
 import json
 import os
@@ -40,6 +41,29 @@ def exact_add(left, right):
     with localcontext() as ctx:
         ctx.prec = 60
         return left + right
+
+
+def validate_journal(entries):
+    totals = {}
+    if not isinstance(entries, list) or not 1 <= len(entries) <= 1000:
+        raise ValueError("Between one and 1000 journal entries required")
+    for entry in entries:
+        if set(entry) != {"ledger", "currency", "amount"}:
+            raise ValueError("Exact journal schema required")
+        identifier(entry["ledger"])
+        currency = entry["currency"]
+        if (
+            not isinstance(currency, str)
+            or len(currency) != 3
+            or not currency.isalpha()
+            or not currency.isupper()
+        ):
+            raise ValueError("Currency required")
+        totals[currency] = exact_add(
+            totals.get(currency, Decimal(0)), amount(entry["amount"])
+        )
+    if any(totals.values()):
+        raise ValueError("Journal must balance separately in each currency")
 
 
 @dataclass(frozen=True)
@@ -131,6 +155,20 @@ class ManagedPaperStore:
                 CREATE TABLE IF NOT EXISTS journals (
                     tenant TEXT, account TEXT, event TEXT, body TEXT NOT NULL, sha TEXT NOT NULL,
                     PRIMARY KEY(tenant, account, event));
+                CREATE TABLE IF NOT EXISTS cash_receipts (
+                    tenant TEXT, account TEXT, event TEXT, body TEXT NOT NULL, sha TEXT NOT NULL,
+                    PRIMARY KEY(tenant, account, event));
+                CREATE TRIGGER IF NOT EXISTS immutable_receipts_update
+                BEFORE UPDATE ON cash_receipts BEGIN SELECT RAISE(ABORT,'Immutable receipt'); END;
+                CREATE TRIGGER IF NOT EXISTS immutable_receipts_delete
+                BEFORE DELETE ON cash_receipts BEGIN SELECT RAISE(ABORT,'Immutable receipt'); END;
+                CREATE TABLE IF NOT EXISTS paper_closes (
+                    tenant TEXT, account TEXT, base TEXT, day TEXT, body TEXT NOT NULL, sha TEXT NOT NULL,
+                    PRIMARY KEY(tenant, account, base, day));
+                CREATE TRIGGER IF NOT EXISTS immutable_closes_update
+                BEFORE UPDATE ON paper_closes BEGIN SELECT RAISE(ABORT,'Immutable close'); END;
+                CREATE TRIGGER IF NOT EXISTS immutable_closes_delete
+                BEFORE DELETE ON paper_closes BEGIN SELECT RAISE(ABORT,'Immutable close'); END;
                 CREATE TABLE IF NOT EXISTS outbox (
                     client_id TEXT PRIMARY KEY, tenant TEXT, account TEXT,
                     body TEXT NOT NULL, sha TEXT NOT NULL, state TEXT NOT NULL);
@@ -184,27 +222,85 @@ class ManagedPaperStore:
 
     def post(self, principal, scope, event, entries):
         """Balanced per currency; cross-currency sums are never netted."""
-        identifier(event)
-        totals = {}
-        if not isinstance(entries, list) or not 1 <= len(entries) <= 1000:
-            raise ValueError("Between one and 1000 journal entries required")
-        for entry in entries:
-            if set(entry) != {"ledger", "currency", "amount"}:
-                raise ValueError("Exact journal schema required")
-            identifier(entry["ledger"])
-            currency = entry["currency"]
-            if (
-                not isinstance(currency, str)
-                or len(currency) != 3
-                or not currency.isalpha()
-                or not currency.isupper()
-            ):
-                raise ValueError("Currency required")
-            totals[currency] = exact_add(
-                totals.get(currency, Decimal(0)), amount(entry["amount"])
+        if identifier(event).startswith("receipt:"):
+            raise ValueError("Reserved receipt namespace")
+        if isinstance(entries, list) and any(
+            isinstance(row, dict) and row.get("ledger") in ("deposit", "withdrawal")
+            for row in entries
+        ):
+            raise ValueError("External flows require a dated receipt")
+        return self._post(principal, scope, event, entries, None)
+
+    def post_receipt(
+        self,
+        principal,
+        scope,
+        *,
+        source_id,
+        kind,
+        instrument,
+        currency,
+        gross,
+        withheld,
+        paid_on,
+        as_of,
+        price_basis,
+    ):
+        """Post confirmed paper cash movements only. No entitlement estimates."""
+        if type(paid_on) is not date or type(as_of) is not date or paid_on > as_of:
+            raise ValueError("Confirmed payment date required")
+        if (
+            kind
+            not in (
+                "dividend",
+                "coupon",
+                "interest",
+                "custody_fee",
+                "deposit",
+                "withdrawal",
             )
-        if any(totals.values()):
-            raise ValueError("Journal must balance separately in each currency")
+            or price_basis != "unadjusted"
+        ):
+            raise ValueError("Unsupported receipt or adjusted price basis")
+        if (
+            identifier(source_id).strip() != source_id
+            or not isinstance(currency, str)
+            or not currency.isascii()
+        ):
+            raise ValueError("Invalid source or currency")
+        identifier(instrument)
+        value, tax = amount(gross), amount(withheld)
+        if kind in ("deposit", "withdrawal") and (tax or instrument != "cash"):
+            raise ValueError("External flows must be cash without withholding")
+        fee = kind in ("custody_fee", "withdrawal")
+        if value <= 0 or not 0 <= tax <= value or (fee and tax):
+            raise ValueError("Invalid gross or withholding")
+        signed = value.copy_negate() if fee else value
+
+        def entry(ledger, x):
+            return dict(ledger=ledger, currency=currency, amount=format(x, "f"))
+
+        entries = [
+            entry("cash", exact_add(signed, tax.copy_negate())),
+            entry(kind, signed.copy_negate()),
+        ]
+        if tax:
+            entries.append(entry("withholding_tax", tax))
+        receipt = dict(
+            source_id=source_id,
+            kind=kind,
+            instrument=instrument,
+            paid_on=paid_on.isoformat(),
+            price_basis=price_basis,
+            journal_sha=fingerprint(entries),
+        )
+        return self._post(
+            principal, scope, "receipt:" + fingerprint(source_id), entries, receipt
+        )
+
+    def _post(self, principal, scope, event, entries, receipt):
+        identifier(event)
+        validate_journal(entries)
         body, digest = canonical(entries), fingerprint(entries)
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
@@ -214,27 +310,70 @@ class ManagedPaperStore:
                 (scope.tenant, scope.account, event),
             ).fetchone()
             if old:
+                if receipt is not None:
+                    saved = db.execute(
+                        "SELECT body,sha FROM cash_receipts WHERE tenant=? AND account=? AND event=?",
+                        (scope.tenant, scope.account, event),
+                    ).fetchone()
+                    if not saved or tuple(saved) != (
+                        canonical(receipt),
+                        fingerprint(receipt),
+                    ):
+                        raise ValueError("Conflicting receipt replay")
                 if old[0] != digest:
                     raise ValueError("Conflicting journal replay")
                 return "ALREADY_POSTED"
+            if receipt is not None:
+                if db.execute(
+                    "SELECT 1 FROM paper_closes WHERE tenant=? AND account=? AND day>=?",
+                    (scope.tenant, scope.account, receipt["paid_on"]),
+                ).fetchone():
+                    raise ValueError("Receipt would change a sealed close")
+                if receipt["kind"] == "withdrawal":
+                    from managed_positions import cash_state
+
+                    _, _, available = cash_state(
+                        db, scope, as_of=date.fromisoformat(receipt["paid_on"])
+                    )
+                    cash = entries[0]
+                    if (
+                        available.get(cash["currency"], Decimal(0))
+                        < amount(cash["amount"]).copy_negate()
+                    ):
+                        raise ValueError("Withdrawal exceeds available settled cash")
             db.execute(
                 "INSERT INTO journals VALUES (?,?,?,?,?)",
                 (scope.tenant, scope.account, event, body, digest),
             )
+            if receipt is not None:
+                db.execute(
+                    "INSERT INTO cash_receipts VALUES (?,?,?,?,?)",
+                    (
+                        scope.tenant,
+                        scope.account,
+                        event,
+                        canonical(receipt),
+                        fingerprint(receipt),
+                    ),
+                )
         return "POSTED"
 
     def balances(self, principal, scope):
         totals = {}
         with self.connect() as db:
             self.check_account(db, principal, scope, "read")
+            db.execute("BEGIN")
             rows = db.execute(
-                "SELECT body,sha FROM journals WHERE tenant=? AND account=?",
+                "SELECT event,body,sha FROM journals WHERE tenant=? AND account=?",
                 (scope.tenant, scope.account),
             ).fetchall()
-        for body, digest in rows:
+            for event, _, digest in rows:
+                verify_receipt(db, scope, event, digest)
+        for _, body, digest in rows:
             entries = json.loads(body)
             if fingerprint(entries) != digest:
                 raise ValueError("Journal integrity failure")
+            validate_journal(entries)
             for entry in entries:
                 key = (entry["ledger"], entry["currency"])
                 totals[key] = exact_add(
@@ -274,3 +413,21 @@ class ManagedPaperStore:
                 (client_id, scope.tenant, scope.account, body, digest, "PAPER_PENDING"),
             )
         return "PAPER_QUEUED"
+
+
+def verify_receipt(db, scope, event, digest):
+    if not event.startswith("receipt:"):
+        return
+    row = db.execute(
+        "SELECT body,sha FROM cash_receipts WHERE tenant=? AND account=? AND event=?",
+        (scope.tenant, scope.account, event),
+    ).fetchone()
+    if row:
+        receipt = json.loads(row[0])
+        if (
+            fingerprint(receipt) == row[1]
+            and receipt["journal_sha"] == digest
+            and event == "receipt:" + fingerprint(receipt["source_id"])
+        ):
+            return receipt
+    raise ValueError("Receipt integrity failure")

@@ -138,3 +138,42 @@ def test_cash_precision_does_not_depend_on_callers_decimal_context(store):
         ctx.prec = 3
         db.post(p, a, "x", entries(value="100.12345678"))
         assert db.balances(p, a)[("cash", "USD")] == Decimal("100.12345678")
+
+
+def test_receipt_replay_and_net_income(store):
+    from datetime import date
+
+    db, a, b, p = store
+    args = dict(
+        source_id="statement-15",
+        kind="dividend",
+        instrument="ABC",
+        currency="USD",
+        gross="12",
+        withheld="1.25",
+        paid_on=date(2026, 1, 1),
+        as_of=date(2026, 1, 2),
+        price_basis="unadjusted",
+    )
+    assert db.post_receipt(p, a, **args) == "POSTED"
+    assert db.post_receipt(p, a, **args) == "ALREADY_POSTED"
+    with pytest.raises(PermissionError):
+        db.post_receipt(p, b, **args)
+    for change in [
+        dict(instrument="DEF"),
+        dict(gross="13"),
+        dict(price_basis="adjusted"),
+        dict(paid_on=date(2027, 1, 1)),
+        dict(withheld="13"),
+        dict(kind="custody_fee"),
+    ]:
+        with pytest.raises(ValueError):
+            db.post_receipt(p, a, **(args | change))
+    for kind in ("interest", "coupon", "custody_fee"):
+        db.post_receipt(
+            p, a, **(args | dict(source_id=kind, kind=kind, withheld="0", gross="2"))
+        )
+    totals = db.balances(p, a)
+    assert totals["cash", "USD"] == Decimal("12.75")
+    assert totals["withholding_tax", "USD"] == Decimal("1.25")
+    assert sum(totals.values()) == 0

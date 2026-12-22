@@ -54,7 +54,7 @@ jobs:
         run: python build_ci_fixture.py --output var/ci/synthetic
       - name: Build exact-image browser runner
         run: docker build --build-arg PILOT_BASE_IMAGE=regime-pilot:${{ github.sha }} -f Dockerfile.pilot-qa -t regime-pilot-qa:${{ github.sha }} .
-      - name: Chromium and WebKit exact application image acceptance
+      - name: Chromium, WebKit and Firefox exact application image acceptance
         run: |
           python deploy/pilot/image-acceptance.py --app-image regime-pilot:${{ github.sha }} --browser-image regime-pilot-qa:${{ github.sha }} --fixture var/ci/synthetic --output var/ci/browser
       - name: Critical contract branch coverage

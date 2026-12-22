@@ -613,6 +613,13 @@ def handler(pilot):
                         if current is not None or any(v is not None for v in output["overlap_probability"].values()):
                             output["status"] = "QUALIFIED_POINT_ESTIMATES"
                     self.json(output)
+                elif self.path == "/api/paper-history":
+                    if session["role"] != "tester":
+                        self.json({"error": "Research editor access required"}, 403)
+                        return
+                    from pilot_history import private_history
+
+                    self.json(private_history(pilot.state, session["user_id"]))
                 elif self.path == "/api/review":
                     from review_workflow import history
 
@@ -688,11 +695,17 @@ def handler(pilot):
                             raise ValueError("Weekly report changed during delivery")
                         self.send(pdf, kind="application/pdf")
                     else:
+                        from global_mandate_research import load_research_policies
                         from strategy_integrity import fingerprint
                         from portfolio_workspace import review_target
 
+                        try:
+                            global_policies = load_research_policies()
+                        except (OSError, ValueError, KeyError, TypeError):
+                            global_policies = {"status": "UNAVAILABLE_POLICY_CONFIGURATION"}
                         self.json({
                             **verified,
+                            "global_research_policies": global_policies,
                             "stale": retained or verified["market_session"] != weekly_session(datetime.now(timezone.utc)),
                             "retained": retained,
                             "review_revisions": {
@@ -770,6 +783,14 @@ def handler(pilot):
                     return
                 if session["must_change"]:
                     self.json({"error": "Change your temporary password first"}, 403)
+                    return
+                if self.path == "/api/funding":
+                    from pilot_funding import funding_request
+
+                    if session["role"] != "tester":
+                        self.json({"error": "Research editor access required"}, 403)
+                        return
+                    self.json(funding_request(pilot.state / "funding" / session["user_id"], body))
                     return
                 if self.path == "/api/uganda-fx":
                     from uganda_fx import calculate_fx

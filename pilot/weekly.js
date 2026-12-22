@@ -166,6 +166,14 @@ async function renderWeeklyResearch(force=false){
     const details=el('details',undefined,'weekly-rationale');
     details.append(el('summary','Dated cash and mandate benchmarks'),el('p',benchmarks.method),
       ...benchmarks.display_lines.map(line=>el('p',line)));
+    const matchedReturn=label=>benchmarks.rows?.find(row=>
+      row.label===label&&row.status==='HISTORICAL_DIAGNOSTIC')?.result?.total_return;
+    const candidateReturn=matchedReturn('Candidate');
+    const cashReturn=matchedReturn('USD cash proxy');
+    if(Number.isFinite(candidateReturn)&&Number.isFinite(cashReturn)){
+      const spread=(candidateReturn-cashReturn)*10000;
+      details.append(el('p',`Candidate minus cash proxy · ${spread.toFixed(2)} bps from the archived returns before display rounding.`));
+    }
     evidence.append(details);
   }
   if(candidate.mandate_checks){
@@ -173,6 +181,35 @@ async function renderWeeklyResearch(force=false){
     checks.append(el('summary','Portfolio mandate checks'),
       ...candidate.mandate_checks.display_lines.map(line=>el('p',line)));
     evidence.append(checks);
+  }
+  const globalPolicies=research.global_research_policies;
+  if(globalPolicies){
+    const details=el('details',undefined,'weekly-rationale');
+    details.append(el('summary','Global mandate research'));
+    if(globalPolicies.status==='RESEARCH_ONLY'){
+      details.append(el('p',globalPolicies.funding_rule),
+        el('p','Illustrative allocations. Independent institutional approval is required.'));
+      for(const [name,policy] of Object.entries(globalPolicies.policies)){
+        details.append(el('h4',human(name)));
+        const allocation=Object.entries(policy).filter(([,weight])=>Number(weight)>0)
+          .map(([asset,weight])=>(asset==='cash_bills'?'Cash and bills':human(asset))+' '+weeklyPct(Number(weight),0));
+        details.append(el('p',allocation.join(' · ')));
+      }
+      details.append(el('h4','Growth equity regional weights'),
+        el('p',Object.entries(globalPolicies.growth_equity_regions)
+          .map(([region,weight])=>(region==='europe_including_uk'?'Europe including UK':human(region))+' '+weeklyPct(Number(weight),0)).join(' · ')),
+        el('p','Weights shown as shares of total capital. Reviewed holdings and mandate evidence are pending.'));
+      details.append(el('h4','Private multi-goal alternative'),
+        el('p','Apply these targets only to surplus after funding. Choose this mix separately from private growth.'));
+      for(const [name,band] of Object.entries(globalPolicies.private_multi_goal)){
+        details.append(el('p',human(name)+' · target '+weeklyPct(Number(band.target),0)+
+          ' · range '+weeklyPct(Number(band.min),0)+'–'+weeklyPct(Number(band.max),0)));
+      }
+      details.append(el('p','General public institutions and pension funds require separate mandate terms.'));
+    }else{
+      details.append(el('p','The global research policy configuration is unavailable.'));
+    }
+    evidence.append(details);
   }
   if(research.strategy_controls){
     const details=el('details',undefined,'weekly-rationale');
@@ -350,3 +387,275 @@ if(typeof pilotSession!=='undefined'&&pilotSession.role!=='tester'){$('weekly-re
 
 setInterval(()=>{if(!document.hidden&&location.hash==='#weekly')renderWeeklyResearch();},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&location.hash==='#weekly')renderWeeklyResearch();});
+
+if(typeof pilotSession!=='undefined' && pilotSession.role==='tester' && $('funding-panel')){
+  $('funding-panel').hidden=false;
+  const field=name=>$('funding-'+name);
+  let snapshot=null;
+  let bufferDays=0;
+  let reference=null;
+  function comparePlans(){
+    const box=field('comparison');
+    box.replaceChildren();
+    field('unpin').hidden=!reference;
+    if(!reference)return;
+    const label=item=>(item.inputs.name||human(item.inputs.mandate))+' · '+item.inputs.as_of.slice(0,10)+' · '+item.revision.slice(0,8);
+    box.append(el('p','Reference · '+label(reference)));
+    if(!snapshot||snapshot.revision===reference.revision)return;
+    box.append(el('p','Current · '+label(snapshot)));
+    const a=reference.plan,b=snapshot.plan;
+    if(a.status!=='ILLUSTRATIVE_SURPLUS_ONLY'||b.status!=='ILLUSTRATIVE_SURPLUS_ONLY'){
+      box.append(el('p','Comparison requires two funded plans with allocation policies.'));
+      return;
+    }
+    const table=el('table'),head=el('thead'),row=el('tr'),body=el('tbody');
+    for(const title of ['Currency and sleeve','Reference','Current','Change']){
+      const th=el('th',title);th.scope='col';row.append(th);
+    }
+    head.append(row);
+    table.append(el('caption','Discretionary amounts by currency. Change includes differences in capital and commitments.'),head,body);
+    for(const code of new Set([...Object.keys(a.allocations),...Object.keys(b.allocations)])){
+      const x=a.allocations[code]||{},y=b.allocations[code]||{};
+      for(const key of new Set([...Object.keys(x),...Object.keys(y)])){
+        const tr=el('tr'),th=el('th',code+' · '+human(key));th.scope='row';
+        const scale=code==='UGX'?1:100;
+        const change=key in x&&key in y?((Math.round(Number(y[key])*scale)-Math.round(Number(x[key])*scale))/scale).toFixed(scale===1?0:2):'—';
+        tr.append(th,el('td',x[key]??'—'),el('td',y[key]??'—'),el('td',change));body.append(tr);
+      }
+    }
+    const wrap=el('div');wrap.className='table-scroll';wrap.tabIndex=0;
+    wrap.append(table);box.append(wrap);
+  }
+  field('pin').onclick=()=>{reference=snapshot;comparePlans();};
+  field('unpin').onclick=()=>{reference=null;comparePlans();};
+  function renderEditor(saved){
+    const box=field('editor'),method=field('method').value;
+    box.replaceChildren();
+    if(method==='policy')return;
+    const config=weeklyResearch?.global_research_policies,mandate=field('mandate').value;
+    const multi=mandate==='multi';
+    const base=multi?config?.private_multi_goal:config?.policies?.[config?.mandates?.[mandate]];
+    if(!base){box.append(el('p','A configured research policy is required.'));return;}
+    box.append(el('p','Percent of surplus. Set both limits to zero to exclude a sleeve. The closest mix minimizes squared distance to policy in 0.01% steps. No return forecast is used.'));
+    for(const [key,value] of Object.entries(base)){
+      const group=el('fieldset');group.dataset.sleeve=key;
+      const weight=Math.round(Number(multi?value.target:value)*10000);
+      group.append(el('legend',human(key)+' · policy '+weight/100+'%'));
+      const defaults={min:multi?Math.round(Number(value.min)*10000):0,max:multi?Math.round(Number(value.max)*10000):(weight?10000:0)};
+      if(method==='manual')defaults.weight=weight;
+      for(const [kind,bps] of Object.entries(defaults)){
+        const input=el('input');input.type='number';input.required=true;
+        input.min='0';input.max='100';input.step='0.01';input.dataset.kind=kind;
+        input.id='funding-'+key+'-'+kind;input.value=String((saved?.rows[key]?.[kind]??bps)/100);
+        const label=el('label',human(kind)+' %');label.htmlFor=input.id;
+        label.append(input);group.append(label);
+      }
+      box.append(group);
+    }
+  }
+  for(const name of ['method','mandate'])field(name).onchange=()=>{clearFunding();renderEditor();};
+  function editorInputs(){
+    const method=field('method').value;
+    if(method==='policy')return {};
+    const rows={};
+    for(const group of field('editor').querySelectorAll('fieldset')){
+      const row={};
+      for(const input of group.querySelectorAll('input')){
+        if(!/^\d+(?:\.\d{1,2})?$/.test(input.value))throw Error('Use percentages with at most two decimal places.');
+        row[input.dataset.kind]=Math.round(Number(input.value)*100);
+      }
+      rows[group.dataset.sleeve]=row;
+    }
+    return {editor:{method,rows}};
+  }
+  let sequence=0;
+  function clearFunding(){
+    sequence++;
+    snapshot=null;
+    comparePlans();
+    field('pin').disabled=field('copy').disabled=field('save').disabled=field('export').disabled=true;
+    field('results').replaceChildren();
+    field('status').textContent='';
+  }
+  function lines(name){
+    return field(name).value.split(/\r?\n/).filter(line=>line.trim()).map(line=>{
+      const cells=line.split(',').map(cell=>cell.trim());
+      if(cells.length!==3||cells.some(cell=>!cell))throw Error('Use three comma-separated values per line.');
+      return cells;
+    });
+  }
+  function cashAmount(code,text){
+    const pattern=code==='UGX'?/^\d+$/:/^\d+(?:\.\d{1,2})?$/;
+    if(!pattern.test(text)||Number(text)>1e12)throw Error('Use plain amounts up to one trillion, whole UGX or at most two decimal places for USD, EUR and GBP.');
+    return Number(text);
+  }
+  function fundingInputs(){
+    const accounts={};
+    for(const [code,balance,reserve] of lines('cash')){
+      if(!/^[A-Z]{3}$/.test(code)||Object.hasOwn(accounts,code))throw Error('Use one row per currency, with a three-letter uppercase code.');
+      accounts[code]={opening_cash:cashAmount(code,balance),reserve:cashAmount(code,reserve)};
+    }
+    const selected=field('mandate').value;
+    const name=field('name').value.trim();
+    const tags=field('tags').value.split(',').map(tag=>tag.trim()).filter(Boolean);
+    return {...editorInputs(),...(tags.length?{tags}:{}),...(name?{name}:{}),mandate:selected==='multi'?'private_investor':selected,multi_goal:selected==='multi',
+      as_of:field('date').value+'T00:00:00+00:00',cash_accounts:accounts,settlement_buffer_days:bufferDays,
+      obligations:lines('due').map(([currency,due,value])=>({currency,due,amount:cashAmount(currency,value)}))};
+  }
+  async function fundingAction(action){
+    const previous=snapshot;
+    clearFunding();
+    const ticket=sequence;
+    try{
+      const payload={action};
+      if(action==='preview')payload.inputs=fundingInputs();
+      if(action==='save')Object.assign(payload,{inputs:previous.inputs,revision:previous.revision});
+      if(action==='open')payload.revision=field('id').value.trim();
+      const response=await fetch('/api/funding',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});
+      const result=await response.json();
+      if(sequence!==ticket)return;
+      if(!response.ok)throw Error(result.error||'Funding request failed.');
+      const {inputs,plan}=result;
+      if(action==='open'){
+        bufferDays=inputs.settlement_buffer_days;
+        field('name').value=inputs.name||'';
+        field('mandate').value=inputs.multi_goal?'multi':inputs.mandate;
+        field('tags').value=(inputs.tags||[]).join(', ');
+        field('method').value=inputs.editor?.method||'policy';
+        renderEditor(inputs.editor);
+        field('date').value=inputs.as_of.slice(0,10);
+        field('cash').value=Object.entries(inputs.cash_accounts).map(([code,row])=>[code,row.opening_cash,row.reserve].join(', ')).join('\n');
+        field('due').value=inputs.obligations.map(row=>[row.currency,row.due,row.amount].join(', ')).join('\n');
+      }
+      field('status').textContent=(result.saved_at?'Saved '+result.saved_at+' · ':'Preview · ')+human(plan.status);
+      if(result.saved_at)field('id').value=result.revision;
+      for(const [code,row] of Object.entries(plan.funding.accounts)){
+        const box=field('results');
+        box.append(el('h4',code+' · '+human(row.status)),
+          el('p','Reserve '+(inputs.cash_accounts[code]?.reserve??'unknown')+' · cash after commitments '+(row.discretionary_cash??'unknown')+
+          ' · coverage '+(row.funded_ratio==null?'unavailable':weeklyPct(row.funded_ratio,2))));
+        for(const due of row.schedule)box.append(el('p',due.due+' · due '+due.amount+' · available '+(due.available_before??'unknown')+' · gap '+(due.funding_gap??'unknown')));
+        for(const [name,value] of Object.entries(plan.allocations[code]||{})){
+          const target=plan.research_weights?.[name];
+          const weight=target==null?'':' · target '+weeklyPct(Number(target),2);
+          box.append(el('p',human(name)+' · '+code+' '+value+weight));
+        }
+      }
+      snapshot=result;
+      field('pin').disabled=false;
+      comparePlans();
+      field('save').disabled=Boolean(result.saved_at);
+      field('copy').disabled=field('export').disabled=false;
+    }catch(error){if(ticket===sequence)field('status').textContent=error.message;}
+  }
+  field('form').addEventListener('input',clearFunding);
+  field('form').addEventListener('submit',event=>{event.preventDefault();fundingAction('preview');});
+  field('save').onclick=()=>fundingAction('save');
+  field('copy').onclick=()=>{
+    if(!snapshot)return;
+    clearFunding();
+    field('id').value=field('history').value='';
+    field('name').value=('Copy of '+(field('name').value||'research plan')).slice(0,80);
+    field('name').focus();
+    field('status').textContent='New draft. Review inputs and preview before saving. Existing versions are unchanged.';
+  };
+  field('open').onclick=()=>fundingAction('open');
+  field('history').onchange=()=>{field('id').value=field('history').value;};
+  field('list').onclick=async()=>{
+    field('list').disabled=true;
+    try{
+      const response=await fetch('/api/funding',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action:'list'}),signal:AbortSignal.timeout(15000)});
+      if(!response.ok)throw Error('Saved plans unavailable. Check your session and retry.');
+      const {records,unavailable}=await response.json();
+      field('history').replaceChildren(new Option('Select a saved plan',''));
+      for(const row of records){
+        field('history').add(new Option(row.name+(row.tags?.length?' ['+row.tags.join(', ')+']':'')+' · '+row.saved_at.slice(0,16)+' UTC · '+row.revision.slice(0,8),row.revision));
+      }
+      field('status').textContent=records.length+' saved versions · '+unavailable+' unavailable. Select a version and choose Reopen revision.';
+    }catch(error){field('status').textContent=error.message;}
+    finally{field('list').disabled=false;}
+  };
+  field('export').onclick=()=>{
+    if(!snapshot)return;
+    const link=el('a');
+    link.href=URL.createObjectURL(new Blob([JSON.stringify(snapshot,null,2)],{type:'application/json'}));
+    link.download='funding-'+snapshot.revision+'.json';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  };
+}
+
+if(typeof pilotSession!=='undefined' && pilotSession.role==='tester' && $('paper-history')){
+  const panel=$('paper-history'),status=$('paper-history-status'),box=$('paper-history-results');
+  const refresh=$('paper-history-refresh'),download=$('paper-history-export');
+  let current=null;
+  panel.hidden=false;
+  async function loadHistory(){
+    if(refresh.disabled)return;
+    current=null;
+    refresh.disabled=download.disabled=true;
+    box.replaceChildren();
+    status.textContent='Checking recorded closes…';
+    try{
+      const response=await fetch('/api/paper-history',{cache:'no-store',signal:AbortSignal.timeout(15000)});
+      if(!response.ok)throw Error('Paper history could not be verified. Retry or contact the operator.');
+      const raw=await response.text();
+      const report=JSON.parse(raw);
+      if(report.status!=='OBSERVED_PAPER_HISTORY'){
+        const messages={
+          NO_ASSIGNED_PAPER_HISTORY:'No paper account is assigned to this profile.',
+          INSUFFICIENT_OBSERVED_CLOSES:'At least two recorded closes are required.',
+          MISSING_FLOW_DATE_VALUATION:'A cash flow has no matching closing valuation.',
+          UNCLASSIFIED_JOURNAL_MOVEMENT:'A journal movement needs classification before returns can be calculated.'
+        };
+        status.textContent=messages[report.status]||'Performance unavailable · '+human(report.status);
+        return;
+      }
+      const percent=value=>value==null?'Unavailable':weeklyPct(Number(value),2);
+      status.textContent=report.start+' to '+report.end+' · '+report.observations+' closes · '+report.base_currency+' · Paper only';
+      for(const [label,key] of [['Net time-weighted return','time_weighted_return'],['Before recorded costs and withholding','return_before_recorded_costs_and_withholding'],
+        ['Annualised time-weighted return','annualized_time_weighted_return'],['Annual money-weighted return','annual_money_weighted_return'],
+        ['Maximum observed drawdown','observed_max_drawdown'],['Current observed drawdown','observed_current_drawdown'],
+        ['Benchmark return','benchmark_return'],['Active return','active_return'],['Inflation-adjusted return','real_return']]){
+        box.append(el('p',label+' · '+percent(report[key])));
+      }
+      if(report.irr_status!=='SOLVED')box.append(el('p','Money-weighted return unavailable · '+human(report.irr_status)));
+      for(const [kind,title] of [['benchmark','Benchmark'],['inflation','Inflation index']]){
+        const reference=report.references[kind];
+        if(!reference){
+          box.append(el('p',title+' unavailable · matching dated observations are required.'));
+          continue;
+        }
+        const start=reference.observations[report.start],end=reference.observations[report.end];
+        box.append(el('p',title+' · '+reference.index_id+' · '+reference.source+' · '+reference.currency+
+          ' · '+start.level+' to '+end.level+' · published '+start.published_at+' and '+end.published_at));
+      }
+      const table=el('table'),head=el('thead'),row=el('tr'),body=el('tbody');
+      for(const label of ['Close','External cash','Local result including income and costs','FX effect','Net gain','Net return']){
+        const th=el('th',label);th.scope='col';row.append(th);
+      }
+      head.append(row);
+      table.append(el('caption','Recorded periods · '+report.base_currency),head,body);
+      for(const period of report.periods){
+        const tr=el('tr'),th=el('th',period.end);th.scope='row';tr.append(th);
+        for(const key of ['external_flow','local_result_at_closing_fx','opening_balance_fx_effect','net_gain'])tr.append(el('td',period[key]));
+        tr.append(el('td',percent(period.net_return)));body.append(tr);
+      }
+      const wrap=el('div');wrap.className='table-scroll';wrap.tabIndex=0;
+      wrap.append(table);box.append(wrap);
+      current={raw,sha:report.report_sha256};download.disabled=false;
+    }catch(error){status.textContent=error.message;}
+    finally{refresh.disabled=false;}
+  }
+  panel.ontoggle=()=>{if(panel.open)loadHistory();};
+  refresh.onclick=loadHistory;
+  download.onclick=()=>{
+    if(!current)return;
+    const link=el('a');
+    link.href=URL.createObjectURL(new Blob([current.raw],{type:'application/json'}));
+    link.download='paper-performance-'+current.sha+'.json';
+    link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+  };
+}

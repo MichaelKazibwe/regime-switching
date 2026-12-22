@@ -386,6 +386,9 @@ def test_weekly_read_retains_verified_revision_only_until_evidence_changes(servi
     cookie, _ = sign_in(request)
     status, _, body = request("/api/weekly", cookie=cookie)
     assert status == 200 and not json.loads(body)["retained"]
+    global_policies = json.loads(body)["global_research_policies"]
+    assert global_policies["policies"]["public_operating_treasury"]["cash_bills"] == "0.85"
+    assert global_policies["execution_enabled"] is global_policies["promotion_enabled"] is False
 
     pointer.write_text(json.dumps({"research_id": "b" * 64}))
     status, _, body = request("/api/weekly", cookie=cookie)
@@ -464,3 +467,54 @@ def test_uganda_fx_requires_authentication_and_csrf(service, monkeypatch):
     assert status == 200 and json.loads(response)["estimated_amount"] == "1000.00"
     status, _, response = request("/api/uganda-fx", dict(inputs, rate="0"), cookie=cookie, csrf=csrf)
     assert status == 400 and "supported range" in json.loads(response)["error"]
+
+
+def test_private_funding_receipt(service):
+    _, request = service
+    inputs = dict(mandate="private_investor", multi_goal=False, as_of="2026-12-22T00:00:00+00:00",
+                  cash_accounts={"USD": {"opening_cash": 100.01, "reserve": 10}},
+                  obligations=[dict(due="2027-01-01", amount=10, currency="USD")], settlement_buffer_days=0)
+    body = dict(action="preview", inputs=inputs)
+    cookie, csrf = sign_in(request)
+    def post(data):
+        return request("/api/funding", data, cookie=cookie, csrf=csrf)
+    assert request("/api/funding", body, cookie=cookie)[0] == 403
+    result = json.loads(post(body)[2])
+    assert round(sum(map(float, result["plan"]["allocations"]["USD"].values())), 2) == 80.01
+    save = dict(body, action="save", revision=result["revision"])
+    saved = post(save)
+    assert saved[0] == 200 and saved[2] == post(save)[2]
+    reopen = dict(action="open", revision=result["revision"])
+    assert post(reopen)[2] == saved[2]
+    assert json.loads(post({"action": "list"})[2])["records"][0]["revision"] == result["revision"]
+    inputs["name"] = "Long-term research"
+    named = json.loads(post(body)[2])
+    assert post(dict(body, action="save", revision=named["revision"]))[0] == 200
+    records = json.loads(post({"action": "list"})[2])["records"]
+    assert len(records) == 2 and records[0]["name"] == inputs["name"]
+    inputs["cash_accounts"]["USD"]["reserve"] = 20
+    assert post(save)[0] == 400
+    cookie, csrf = sign_in(request, "bob@example.test")
+    assert post(reopen)[0] == 400
+    assert json.loads(post({"action": "list"})[2])["records"] == []
+    cookie, csrf = sign_in(request, "viewer@example.test")
+    assert post(body)[0] == 403
+
+
+def test_paper_history_session_scope_and_fail_closed(service):
+    pilot, request = service
+    path = "/api/paper-history"
+    assert request(path)[0] == 401
+    cookie, _ = sign_in(request)
+    assert json.loads(request(path, cookie=cookie)[2])["status"] == "NO_ASSIGNED_PAPER_HISTORY"
+    assert request(path + "?account=other", cookie=cookie)[0] == 404
+    folder = pilot.state / "paper-history"
+    folder.mkdir()
+    with pilot.auth.connection() as db:
+        actor = db.execute("SELECT id FROM users WHERE username=?", ("alice@example.test",)).fetchone()[0]
+    (folder/"bindings.json").write_text(json.dumps({actor: dict(tenant="t", account="a", base_currency="USD")}))
+    assert request(path, cookie=cookie)[0] == 503
+    bob, _ = sign_in(request, "bob@example.test")
+    assert json.loads(request(path, cookie=bob)[2])["status"] == "NO_ASSIGNED_PAPER_HISTORY"
+    viewer, _ = sign_in(request, "viewer@example.test")
+    assert request(path, cookie=viewer)[0] == 403

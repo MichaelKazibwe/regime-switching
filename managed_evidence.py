@@ -33,6 +33,7 @@ SOURCES = (
     "managed_release.py",
     "Dockerfile.managed-paper",
     "managed_positions.py",
+    "managed_performance.py",
     "managed_adapters.py",
     "managed_accounts.py",
     "managed_boundary.py",

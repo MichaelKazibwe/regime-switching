@@ -20,8 +20,12 @@ class ManagedPaperAPI:
         transport_reader,
         broker_reader,
         local_reader,
+        valuation_reader=None,
+        reference_reader=None,
     ):
         self.engine = engine
+        self.valuation_reader = valuation_reader
+        self.reference_reader = reference_reader
         self.instruments = dict(instruments)
         self.quote_reader, self.permit_reader = quote_reader, permit_reader
         self.transport_reader = transport_reader
@@ -40,6 +44,9 @@ class ManagedPaperAPI:
         action, payload = request["action"], request["payload"]
         permission = {
             "orders": "read",
+            "valuation": "read",
+            "seal_close": "seal_close",
+            "performance": "read",
             "prepare": "enqueue",
             "dispatch": "dispatch",
             "cancel": "cancel",
@@ -50,6 +57,31 @@ class ManagedPaperAPI:
         if not permission:
             raise PermissionError("Unknown paper operation")
         principal.require(scope, permission)
+        if action == "performance":
+            if set(payload) != {"base_currency"}:
+                raise ValueError("Only reporting currency may be selected")
+            base = payload["base_currency"]
+            if base not in ("USD", "GBP", "EUR", "UGX"):
+                raise ValueError("Unsupported reporting currency")
+            with e.store.connect() as db:
+                e.store.check_account(db, principal, scope, "read")
+            refs = self.reference_reader(scope, base) if self.reference_reader else None
+            return e.performance_report(token, scope, base, reference=refs)
+        if action in ("valuation", "seal_close"):
+            if payload or self.valuation_reader is None:
+                raise ValueError("Server-owned valuation inputs required")
+            with e.store.connect() as db:
+                e.store.check_account(db, principal, scope, "read")
+            data = self.valuation_reader(scope)
+            if not isinstance(data, dict) or set(data) != {
+                "marks",
+                "base_currency",
+                "fx",
+            }:
+                raise ValueError("Incomplete valuation inputs")
+            return e.valuation_report(
+                token, scope, seal_close=action == "seal_close", **data
+            )
         if action == "orders":
             if payload:
                 raise ValueError("No order read overrides allowed")

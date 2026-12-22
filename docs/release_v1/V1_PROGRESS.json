@@ -1,0 +1,311 @@
+{
+  "directive_sha256": "76e04eb6c008ceb8444fdf0ea3fa04315ab8841d8ed9f6a3f2379f06a41d522b",
+  "classification": "C",
+  "section_count": 33,
+  "verified_sections": 0,
+  "current": "Three-engine Linux candidate passed functional checks. Security gate failed. No deployment.",
+  "next_action": "Require corrected supported runtime, clean reviewed release, fresh scan and full requalification. Reconcile authorised account evidence and remaining clauses.",
+  "last_completed": "Post-restart paper accounting, funding receipt recovery, WebKit and serial regression",
+  "tests": {
+    "python": "3.14.3",
+    "pytest": "1649 passed in 139.01s (0:02:19)",
+    "chromium": "PASSED",
+    "firefox": "BLOCKED_PROFILE_CREATION",
+    "webkit": "PASSED",
+    "release_runtime": "UNVERIFIED",
+    "source_sha256": {
+      "pilot_funding.py": "9ff4eb527bad315ceed5c13ff93f4033e45b0792d5a592487a5facfcac12bd34",
+      "pilot/weekly.html": "6fbf2b8f0ed62e5e58f3f2677537435518fa38d50d8420f420f53c7e462ec585",
+      "pilot/weekly.js": "ed896438c2d43566566f13a7b1824129137c208c6724670e909e4ef4accae7dc",
+      "test_pilot.py": "12c12aaaee3a635d79090bf8f4d782128bad42d6edaa8873bf958937c583b7c6",
+      "pilot_browser_test.py": "3f837092cff5c96d700ed70020405981188fb3587931ec85ba8938c6a766f9bf"
+    },
+    "crosswalk_tests_passed": 2,
+    "accounting_suite": "1653 passed in 142.07s (0:02:22)",
+    "additional_cycle_reconciliation": "passed separately after test collection",
+    "pilot_restore": "isolated local restore passed"
+  },
+  "remaining": "All 33 sections require clause-level closure",
+  "evidence": "var/investment-redesign/v1-checkpoint",
+  "restart": {
+    "inventory": 746,
+    "sqlite_integrity_ok": 824,
+    "previous_complete_suite": 1653,
+    "interrupted_suite": "No completion receipt",
+    "browser": "webkit-1797952549373599000/acceptance.json",
+    "stage": "Development regression and WebKit acceptance passed",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart",
+    "targeted": 26,
+    "funding_and_policy": 11,
+    "cycle_sessions": 252,
+    "cycle_status": "RECONCILED_DAILY_PATH",
+    "guard_and_recovery": 4,
+    "ruff": "passed",
+    "full_suite": "1659 passed in 120.21s (0:02:00)",
+    "page_errors": [],
+    "sha256": {
+      "var/investment-redesign/v1-checkpoint/restart/pytest-1797952594496363000.log": "4e5b0b9690324cb86b33ddd1a7cc920dfb7c61a7848a229297b822cc13c315ae",
+      "var/investment-redesign/v1-checkpoint/restart/webkit-1797952549373599000/acceptance.json": "bbd8e564f2505ca98432d7c854e262c83630c458dff74a741b93722c0518edec",
+      "var/investment-redesign/v1-checkpoint/restart/webkit-1797952549373599000/webkit-funding.png": "ab15008b70a371d7181c64eef5102ddf767859f408d72df02279b7b741e32559",
+      "var/investment-redesign/v1-checkpoint/restart/cycle.log": "780dbe8df9b9cd7dc0e3f899bc61ae4ba0a0e09a9621a56c1ade8cee84962bd3",
+      "var/investment-redesign/v1-checkpoint/restart/database.jsonl": "9477942d08db448b884f0ca0e6474e98483c4ac7e845d275701725c40a44d018",
+      "var/investment-redesign/v1-checkpoint/restart/targeted.log": "39ef099ad758be04d2ad3553daeb0b03677458979f607e3f11cfa2febd3726e9",
+      "managed_accounts.py": "ab8e64801e60286b505dc15ec52f71b34e00f46264b8dfba1b3c3f039d741938",
+      "managed_execution.py": "a586bd2df8eb1a9df1411aa30f56ec59ce9c4c7d00023232272844bc1950770d",
+      "managed_positions.py": "71d694cf0febf7ed978129e8ac7e646bf0d6c26082925fa7bd49bec86ac1b778",
+      "pilot_funding.py": "e65940ab94923e2a2855a9416038d94f8f49d056cbafaa6c7b2265e19e2cf40d",
+      "pilot/weekly.html": "c7a1209e1120da9a0d5b5718c710da6ed3407d9942cd5954a4dc20341d00d69f",
+      "pilot/weekly.js": "e6672575ef0fbe59bd2cb0206d091d175d61fc46ce25ac0bb4f52092402c866e",
+      "pilot/pilot.css": "4a01334621074a8ed0656a9155a40df1a7099fe69b7fdec9dbf75eca1ce5440c",
+      "pilot_server.py": "64f0a31684e253c408701aa26d6a475e449d484898839904589a48faabb58442",
+      "pilot_browser_test.py": "39fb7117e019803d87a472ae422e0b15189f35ffa835fe91e4045bda5700fc6e",
+      "local_v1_check.py": "030ac1c44edb4fd1e7cb68076daa0d0283d4c85678f05971196343e5907aee99",
+      "test_local_v1_check.py": "0b3cda91948ce363faa90d9b410427b5340dcadae5f38d278bf60d9e5c989dab",
+      "test_v1_pilot_recovery.py": "d785db17197bd927def353d317c8933bf480eb37606ddb602faa8e8210033be1",
+      "var/investment-redesign/v1-checkpoint/restart/chromium-1797952882592778000/acceptance.json": "e0e0df242a804890c71e745b06926fb7b64fd67dfbcf03e032819840664a1a09"
+    },
+    "chromium": "var/investment-redesign/v1-checkpoint/restart/chromium-1797952882592778000/acceptance.json"
+  },
+  "qualification": {
+    "firefox_1572": "Profile startup failed before dashboard access",
+    "python312": {
+      "platform": "macOS arm64",
+      "version": "3.12.16",
+      "packages": 55,
+      "log": "pytest-1797953304488662000.log",
+      "result": "1660 passed in 137.21s (0:02:17)"
+    },
+    "new_receipts": [
+      "var/investment-redesign/v1-checkpoint/restart/chromium-1797953451662875000/acceptance.json",
+      "var/investment-redesign/v1-checkpoint/restart/webkit-1797953683144403000/acceptance.json"
+    ],
+    "guard": "8 load maximum exclusive and at least 25 percent memory free",
+    "receipts": {
+      "status": "INCOMPLETE",
+      "engines": {
+        "chromium": "d882fd4c3752d0eb9530abc70e8cbab114a05b2bbff5ed005fad2b911717cdce",
+        "webkit": "ea6aa080b16c20094837dfd4ade98602e89ab1d2af90c6230ea8115a425e0372"
+      },
+      "missing": [
+        "firefox"
+      ],
+      "execution_enabled": false
+    },
+    "firefox_1509": "Diagnostic only. BrowserType.launch timeout at 180 seconds, SWGL framebuffer error. No dashboard assertions.",
+    "logs": {
+      "firefox-1797952932820170000.log": "e955aa07a02817ee8f09464b5bb002933cbc2e3241fb0f894b92e68a3edf4646",
+      "firefox-1797953744392387000.log": "3bc68f5ed341d8e4184251502dc738093d0341e2eca72e856cead78d62044e08",
+      "webkit-1797953683144474000.log": "f6c6c5ddb9fc5baa5b5d0341a101832cf00b30f7585105c3e952f1be08e0e1b3",
+      "pytest-1797953304488662000.log": "2f41769bd848b850042886440a74171767091224cafa7a4e48ebf1a5161b8596",
+      "firefox-1797953556151099000.log": "7f79d7955ed2053d26b8c036cc92775d71a0780debf4d03b4e23141f484477d6",
+      "chromium-1797953451662943000.log": "36804590e745b7d6d4c894333a25fb395e89ea0ca7597238a65d2ffcb2179e5a"
+    }
+  },
+  "editor": {
+    "targeted": "pytest-1797954147918240000.log",
+    "browser": {
+      "status": "INCOMPLETE",
+      "engines": {
+        "chromium": "2bc1b3354cf30698f40ed319fdb34bb50e7baa01bbc1865c4400ae1fffa050ce",
+        "webkit": "557137a751b58319ced305145030d7d8bd66e33a5849c83af4057a1672b86351"
+      },
+      "missing": [
+        "firefox"
+      ],
+      "execution_enabled": false
+    },
+    "regression": "1662 passed in 131.63s (0:02:11)",
+    "paths": [
+      "var/investment-redesign/v1-checkpoint/restart/chromium-1797954940868987000/acceptance.json",
+      "var/investment-redesign/v1-checkpoint/restart/webkit-1797955102196204000/acceptance.json"
+    ],
+    "regression_log": "pytest-1797954793795983000.log"
+  },
+  "ledger_report": {
+    "pilot": "80bb42f3cff3de0bcc59e6662ca7d1bfd3fae69ea22dddda2fd12898623c8a62",
+    "managed": "6257ca4c7459bd7bada9ceaed5b314e375de0b070a96df40886d8769de78a6e0",
+    "verification": "Candidate source only",
+    "focused_tests": [
+      28,
+      29,
+      14
+    ],
+    "firefox": "Pinned engine could not open disposable profile before navigation",
+    "regression": "1666 passed in 131.73s (0:02:11)",
+    "log": "var/investment-redesign/v1-checkpoint/restart/pytest-1797955669692580000.log",
+    "log_sha256": "4e79a5500f8513531bde04520ede1edfa94448960fa92f52267ebffd36b3e83c",
+    "python": "3.12.16",
+    "browser_scope": "Prior editor receipts only, not a Linux image test",
+    "editor_recheck": {
+      "status": "INCOMPLETE",
+      "engines": {
+        "chromium": "2bc1b3354cf30698f40ed319fdb34bb50e7baa01bbc1865c4400ae1fffa050ce",
+        "webkit": "557137a751b58319ced305145030d7d8bd66e33a5849c83af4057a1672b86351"
+      },
+      "missing": [
+        "firefox"
+      ],
+      "execution_enabled": false
+    }
+  },
+  "performance_history": {
+    "regression": "1672 passed in 128.24s (0:02:08)",
+    "log": "var/investment-redesign/v1-checkpoint/restart/pytest-1797956120643362000.log",
+    "sha256": "79e988edca37f787766fc27476f554995e01f13b9b1f01e4dd929f2accde9513",
+    "pilot": "5baf3d8fc790f6b854c300029d86206087e5d986dd167f2e510a8cd2a1e73b10",
+    "managed": "8f1168b6d9d67e3de3180fc90fa0bad3711a9cbc736ac6efe6fbe89376bdb0a5",
+    "verification": "Candidate source only",
+    "real_account_history": "No observations manufactured"
+  },
+  "dashboard_history": {
+    "regression": "1674 passed in 130.94s (0:02:10)",
+    "log": "var/investment-redesign/v1-checkpoint/restart/pytest-1797956622531727000.log",
+    "sha256": "98f9545b9c41965658feed9b595f7e28ba2972f4ea4c1a7e847d6d4f74ee0a1c",
+    "pilot": "b12d057ce6f753d7ce2a41ea34d73a74dfd3d3ea93acab32f8541e05d5989948",
+    "verification": "Candidate source only",
+    "browser": {
+      "status": "INCOMPLETE",
+      "engines": {
+        "chromium": "c6f8c30b51ce5be238473f63d92e3496b2691fb974c5a5be00ce63679255aec1",
+        "webkit": "3acf50fa6da9230f7c7175198b561cf4c31cc1a04ff6e3d2b1edd1fd01332a58"
+      },
+      "missing": [
+        "firefox"
+      ],
+      "execution_enabled": false
+    },
+    "paths": [
+      "var/investment-redesign/v1-checkpoint/restart/chromium-1797956766167215000/acceptance.json",
+      "var/investment-redesign/v1-checkpoint/restart/webkit-1797956806812724000/acceptance.json"
+    ],
+    "limitations": "No user account mapped. Browser checks cover missing history and viewer denial. Assigned snapshot verified by unit tests."
+  },
+  "reference_integration": {
+    "paths": [
+      "var/investment-redesign/v1-checkpoint/restart/chromium-1797957134885506000/acceptance.json",
+      "var/investment-redesign/v1-checkpoint/restart/webkit-1797957355753703000/acceptance.json",
+      "var/investment-redesign/v1-checkpoint/restart/firefox-1797957067564947000/acceptance.json"
+    ],
+    "browser": {
+      "status": "MATCHED_BROWSER_RUNS",
+      "engines": {
+        "chromium": "826bd6fc6e00a83d71b4b6f23c02d083c3297148e2a94e8070124709888d55fb",
+        "webkit": "e84f5a9260de6d768c182dac78c91577455ad1396f137bcd3ad89d5cae317556",
+        "firefox": "304cbf454a3fa158a9fe2a6787c278116dd0827209c09ba6de38c7dc62dad2a0"
+      },
+      "missing": [],
+      "execution_enabled": false
+    },
+    "focused_tests": "8 passed, pytest-1797956978888129000.log",
+    "regression": "1676 passed in 131.15s (0:02:11)",
+    "log": "var/investment-redesign/v1-checkpoint/restart/pytest-1797957211981972000.log",
+    "sha256": "22e03045e1d0a8e5315e87c264008d010128df96887ff676dc450e0436300319"
+  },
+  "linux_candidate": {
+    "image": "sha256:82ede712adb36abeb1321328e6b6c0651737769eaf2d612a85695684b1f8d942",
+    "release": "96426983463ae71cbd5593dde9dcf8267fa14d7e801f492fb3ada320ed0c6568",
+    "build": "linux-build-1797957457885340000.log",
+    "network_disabled_imports": "passed",
+    "deployment": false,
+    "browser": {
+      "status": "MATCHED_BROWSER_RUNS",
+      "engines": {
+        "chromium": "7f83cb7fa8bcdaf6686a9d2107554768b5bf24ad493a7871517055a0c842a650",
+        "firefox": "7f83cb7fa8bcdaf6686a9d2107554768b5bf24ad493a7871517055a0c842a650",
+        "webkit": "7f83cb7fa8bcdaf6686a9d2107554768b5bf24ad493a7871517055a0c842a650"
+      },
+      "missing": [],
+      "execution_enabled": false
+    },
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/image-check-1797958581135673000",
+    "health": {
+      "image": "sha256:82ede712adb36abeb1321328e6b6c0651737769eaf2d612a85695684b1f8d942",
+      "status": "healthy"
+    },
+    "requests": 24,
+    "workers": 2,
+    "p95": 0.8581846509998741,
+    "security_gate": "FAILED",
+    "issues": [
+      {
+        "VulnerabilityID": "CVE-2026-146838",
+        "Severity": "HIGH",
+        "PkgName": "libc6",
+        "InstalledVersion": "2.41-12+deb13u6",
+        "FixedVersion": null
+      }
+    ],
+    "sbom_components": 63,
+    "qa_vm": "stopped",
+    "scan_inventory": {
+      "var/investment-redesign/v1-checkpoint/restart/linux-scan-82ede712adb36abe.json": "78cd1e5a1d9b7df7ca6d887aed64c85ed3dc4a0167d95d212e491f9da7a31c42",
+      "var/investment-redesign/v1-checkpoint/restart/linux-sbom-82ede712adb36abe.json": "495796e9f0e72ec4d590b48934a580ae8fe8758c797fc72d3458838130da95ea"
+    },
+    "final_regression": {
+      "log": "var/investment-redesign/v1-checkpoint/restart/pytest-1797958836352918000.log",
+      "result": "1676 passed in 129.35s (0:02:09)",
+      "sha256": "10ce96cc1f8403d59d8f1e0c313c5f9b8a8ca82294423b2c6802dabcc92ca2aa"
+    }
+  },
+  "export_reconciliation": {
+    "evidence": {
+      "path": "var/investment-redesign/v1-checkpoint/restart/replayed-financial-exports.json",
+      "sha256": "162768831f0ae9602ee60e3fe9977acbb50b5ae0c263fdf91ded4a71aa1d2b0f"
+    },
+    "status": "RECONCILED_SYNTHETIC_EXPORTS",
+    "valid_macro_rows": {
+      "chromium": 57,
+      "firefox": 57,
+      "webkit": 57
+    },
+    "journey": {
+      "path": "docs/release_v1/V1_JOURNEY_EVIDENCE.csv",
+      "sha256": "18bed23f04c8c04ea4d5d8c3285fb7b9673694dc0e18a07c7a5f0a9b7c7697a5"
+    },
+    "journey_counts": {
+      "FIXTURE_CHECKED": 11,
+      "PARTIAL": 16,
+      "OPEN": 3
+    },
+    "gate": {
+      "path": "deploy/pilot/image-acceptance.py",
+      "sha256": "a305babeac334f72ad6f11e18e7e91f8a02147c172c35b27052ce35f0fa160cb"
+    },
+    "tests": {
+      "path": "test_release_v1_evidence.py",
+      "sha256": "b5ca6676499014793366a06ed649b46756936fb7835bd40787485a5edfc098d5"
+    },
+    "targeted": {
+      "path": "var/investment-redesign/v1-checkpoint/restart/pytest-1797959145518826000.log",
+      "sha256": "a16f52946370439d779c6b61cc21730048e20229ddcad21111838bd30f838d6b",
+      "result": "5 passed in 0.95s"
+    },
+    "sandbox": {
+      "path": "var/investment-redesign/v1-checkpoint/restart/pytest-1797959146938480000.log",
+      "sha256": "ab506dbec87cd17bf09cd578fa1008c591e32ee3ba05b7d6952230f5db1b3bc8",
+      "result": "1660 passed, 17 errors in 99.70s (0:01:39)"
+    },
+    "sandbox_issue": "17 setup errors at socket.bind",
+    "release": "HOLD",
+    "fresh_image_run": false,
+    "serial_regression": {
+      "path": "var/investment-redesign/v1-checkpoint/restart/pytest-1797959254805721000.log",
+      "sha256": "820294290aa683100edbe9530cd7fcf6b913ab8818c1eee36aa0b57079b3f9e8",
+      "result": "1677 passed in 131.31s (0:02:11)"
+    }
+  },
+  "local_workflow_verification": {
+    "receipt": "var/investment-redesign/v1-checkpoint/restart/workflow-1797959779641866000.json",
+    "sha256": "9ac7c40e7539a6f9b71211edaaade9bcb51d2cf0eecc69e7a9fc66998e8070ab",
+    "matrix": "docs/release_v1/V1_JOURNEY_LOCAL.csv",
+    "counts": {
+      "FIXTURE_CHECKED": 14,
+      "PARTIAL": 13,
+      "OPEN": 3
+    },
+    "scope": "Synthetic local source only",
+    "regression": "var/investment-redesign/v1-checkpoint/restart/pytest-1797959688908210000.log",
+    "outcome": "44 passed in 47.60s",
+    "release": "HOLD"
+  }
+}

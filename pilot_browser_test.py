@@ -74,10 +74,12 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
     if os.environ.get("PLAYWRIGHT_BROWSERS_PATH"):
         os.environ["PLAYWRIGHT_BROWSERS_PATH"] = str(Path(os.environ["PLAYWRIGHT_BROWSERS_PATH"]).resolve())
     evidence = {}
-    with sync_playwright() as playwright:
+    with tempfile.TemporaryDirectory(dir=temporary, prefix="regime-mozilla-") as app_data, sync_playwright() as playwright:
         for name in browsers:
-            browser = getattr(playwright, name).launch(headless=True)
-            context = browser.new_context(viewport=dict(width=1440, height=1000), accept_downloads=True,
+            # A separate Mozilla app-data root avoids macOS 27 personal profile access.
+            options = {"env": {**os.environ, "MOZ_APP_DATA": app_data}} if name == "firefox" else {}
+            browser = getattr(playwright, name).launch(headless=True, **options)
+            context = browser.new_context(locale="en-US", viewport=dict(width=1440, height=1000), accept_downloads=True,
                                           reduced_motion="reduce")
             page = context.new_page()
             if os.environ.get("PILOT_REQUIRE_DAILY") == "1":
@@ -146,10 +148,16 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                 navigate('weekly')
                 def daily_status(route):
                     route.fulfill(json=dict(version="synthetic-new-daily-run", market_session="2026-11-13", stale=False, error=None))
-                    page.unroute('**/api/dashboard-status', daily_status)
-                page.route('**/api/dashboard-status', daily_status)
-                with page.expect_navigation(wait_until='domcontentloaded'):
+                expect(page.locator('[data-panel="weekly"]')).to_be_visible()
+                expect(page.locator('#weekly-status')).to_contain_text('Week closed')
+                page.evaluate("document.documentElement.dataset.qaBeforeRefresh = 'yes'")
+                page.route('**/api/dashboard-status', daily_status, times=1)
+                with page.expect_response(lambda response: response.request.is_navigation_request()
+                                          and response.frame == page.main_frame) as refreshed:
                     page.clock.fast_forward(60000)
+                assert refreshed.value.status == 200
+                expect(page.locator("html")).not_to_have_attribute("data-qa-before-refresh", "yes")
+                expect(page.locator('#weekly-status')).to_contain_text('Week closed')
                 expect(page.locator('#pilot-account')).to_contain_text('alice@example.test', timeout=90000)
                 expect(page.locator('[data-panel="weekly"]')).to_be_visible()
             if os.environ.get('PILOT_REQUIRE_MACRO_ALPHA') == '1':
@@ -171,6 +179,7 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
             assert dashboard_requests, "Opening research should load the research payload"
             sections = page.locator("[data-view]").evaluate_all("nodes=>nodes.map(n=>n.dataset.view)")
             visited = []
+            funding_revision = None
             navigation_ms = []
             for section in sections:
                 started = time.perf_counter()
@@ -327,6 +336,76 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                 navigate('weekly')
                 expect(page.locator('#weekly-status')).to_contain_text('Week closed')
                 weekly = page.request.get(origin + '/api/weekly').json()
+                policies = page.locator('details').filter(has=page.get_by_text('Global mandate research', exact=True))
+                policies.locator(':scope > summary').click()
+                expect(policies).to_contain_text('Private growth', ignore_case=True)
+                expect(policies).to_contain_text('Cash and bills 85%')
+                expect(policies).to_contain_text('target 55% · range 40%–70%')
+                expect(policies).to_contain_text('United states 28%', ignore_case=True)
+                assert weekly['global_research_policies']['execution_enabled'] is False
+                page.locator('#paper-history summary').click()
+                expect(page.locator('#paper-history-status')).to_contain_text('No paper account')
+                expect(page.locator('#paper-history-export')).to_be_disabled()
+                page.locator('#paper-history summary').click()
+                page.locator('#funding-panel summary').click()
+                page.locator('#funding-name').fill('Research reserve')
+                page.locator('#funding-date').fill('2026-12-22')
+                page.locator('#funding-cash').fill('USD, 1200, 100')
+                page.locator('#funding-due').fill('USD, 2027-01-05, 100')
+                page.locator('#funding-form button').click()
+                expect(page.locator('#funding-results')).to_contain_text('USD 650.00')
+                page.locator('#funding-save').click()
+                expect(page.locator('#funding-status')).to_contain_text('Saved')
+                revision = page.locator('#funding-id').input_value()
+                page.locator('#funding-cash').fill('USD, 100, 100')
+                expect(page.locator('#funding-export')).to_be_disabled()
+                page.locator('#funding-id').fill('')
+                page.locator('#funding-list').click()
+                page.locator('#funding-history').select_option(revision)
+                page.locator('#funding-open').click()
+                expect(page.locator('#funding-results')).to_contain_text('USD 650.00')
+                with page.expect_download() as downloaded:
+                    page.locator('#funding-export').click()
+                receipt = strict_json(downloaded.value.path())
+                assert receipt['revision'] == revision
+                assert receipt['plan']['allocations']['USD']['global_equities'] == '650.00'
+                assert receipt['execution_enabled'] is False and receipt['promotion_enabled'] is False
+                funding_revision = revision
+                page.locator('#funding-panel').screenshot(path=str(root / f'{name}-funding.png'))
+                page.locator('#funding-pin').click()
+                page.locator('#funding-copy').click()
+                page.locator('#funding-tags').fill('Review, Example')
+                expect(page.locator('#funding-name')).to_have_value('Copy of Research reserve')
+                expect(page.locator('#funding-save')).to_be_disabled()
+                page.locator('#funding-cash').fill('USD, 1200.00000000000001, 100')
+                page.locator('#funding-form button').click()
+                expect(page.locator('#funding-status')).to_contain_text('plain amounts')
+                page.locator('#funding-cash').fill('USD, 1300, 100')
+                page.locator('#funding-form button').click()
+                expect(page.locator('#funding-results')).to_contain_text('USD 715.00')
+                page.locator('#funding-save').click()
+                expect(page.locator('#funding-status')).to_contain_text('Saved')
+                assert page.locator('#funding-id').input_value() != revision
+                expect(page.locator('#funding-comparison')).to_contain_text('65.00')
+                page.locator('#funding-method').select_option('closest_policy')
+                page.locator('#funding-global_equities-max').fill('57')
+                page.locator('#funding-form button').click()
+                expect(page.locator('#funding-results')).to_contain_text('USD 627.00')
+                page.locator('#funding-method').select_option('manual')
+                page.locator('#funding-global_equities-weight').fill('60')
+                page.locator('#funding-cash_bills-weight').fill('8')
+                page.locator('#funding-form button').click()
+                expect(page.locator('#funding-results')).to_contain_text('USD 660.00')
+                page.locator('#funding-save').click()
+                expect(page.locator('#funding-status')).to_contain_text('Saved')
+                page.locator('#funding-tags').fill('')
+                page.locator('#funding-open').click()
+                expect(page.locator('#funding-tags')).to_have_value('Review, Example')
+                expect(page.locator('#funding-global_equities-weight')).to_have_value('60')
+                page.locator('#funding-unpin').click()
+                page.locator('#funding-id').fill(revision)
+                page.locator('#funding-open').click()
+                expect(page.locator('#funding-results')).to_contain_text('USD 650.00')
                 if "investment_foundations" in weekly:
                     foundations = page.locator('#weekly-investment-foundations')
                     foundations.locator(':scope > summary').click()
@@ -595,6 +674,8 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
             page.get_by_label("Password", exact=True).fill("Synthetic-test-password-123!")
             page.get_by_role("button", name="Sign in", exact=True).click()
             expect(page.locator("#workspace-search")).to_be_visible(timeout=90000)
+            assert page.request.get(origin + "/api/paper-history").status == 403
+            expect(page.locator("#paper-history")).to_be_hidden()
             navigate("macro")
             expect(page.locator("#lab-prob-0")).to_be_disabled()
             expect(page.locator("#lab-quarters")).to_be_disabled()
@@ -602,10 +683,41 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                 expect(page.locator('#weekly-review-submit')).to_be_disabled()
             page.locator("#pilot-logout").click()
             expect(page).to_have_url(origin + "/login")
+            if funding_revision:
+                for user in ("bob", "alice"):
+                    context.close()
+                    context = browser.new_context(locale="en-US", reduced_motion="reduce")
+                    page = context.new_page()
+                    page.on("pageerror", lambda error: errors.append(str(error)))
+                    page.goto(origin + "/login")
+                    page.get_by_label("Username", exact=True).fill(user + "@example.test")
+                    page.get_by_label("Password", exact=True).fill("Synthetic-test-password-123!")
+                    page.get_by_role("button", name="Sign in", exact=True).click()
+                    expect(page.locator("#pilot-account")).to_contain_text(user + "@example.test")
+                    if user == "alice" and os.environ.get("PILOT_REQUIRE_RESEARCH_REVIEW") == "1":
+                        page.locator("#decision-queue-filter").select_option("reviewed")
+                        expect(page.locator(".decision-queue-card")).to_have_count(1)
+                        expect(page.locator(".decision-queue-card")).to_contain_text("Changes Requested")
+                    navigate("weekly")
+                    page.locator("#funding-panel summary").click()
+                    page.locator("#funding-list").click()
+                    expect(page.locator("#funding-status")).to_contain_text("saved versions")
+                    if user == "bob":
+                        expect(page.locator("#funding-history option")).to_have_count(1)
+                    else:
+                        page.locator("#funding-history").select_option(funding_revision)
+                        page.locator("#funding-open").click()
+                        expect(page.locator("#funding-results")).to_contain_text("USD 650.00")
+                        expect(page.locator("#funding-name")).to_have_value("Research reserve")
+                        page.locator("#funding-panel").screenshot(path=str(root / f"{name}-restored.png"))
+                    page.locator("#pilot-logout").click()
+                    expect(page).to_have_url(origin + "/login")
             assert not errors, errors
             assert len(benchmark_requests) == 1
-            evidence[name] = dict(sections=visited, viewport_desktop=[1440, 1000], viewport_mobile=[390, 844],
+            evidence[name] = dict(sections=visited, funding_revision=funding_revision, viewport_desktop=[1440, 1000], viewport_mobile=[390, 844],
                                   benchmark_scenarios=len(report["scenarios"]), page_errors=errors,
+                                  fresh_session_restore=bool(funding_revision), tester_list_isolated=bool(funding_revision),
+                                  review_reopened=bool(funding_revision and os.environ.get("PILOT_REQUIRE_RESEARCH_REVIEW") == "1"),
                                   logout_revoked=True, viewer_controls_disabled=True, scenario_busy_retry=True,
                                   scenario_metric_cases=len(report['scenarios']),
                                   grouped_navigation=True, command_search=True,
@@ -626,6 +738,10 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                                                            "pilot/decision-workspace.html", "pilot/decision-workspace.css",
                                                            "pilot/weekly.html", "pilot/macro-monitor.html", "dashboard/investor.js",
                                                            "dashboard/investor.html", "dashboard/investor.css"]})
+    if os.environ.get("PILOT_REQUIRE_WEEKLY") == "1":
+        for source in ("pilot_history.py", "managed_performance.py", "managed_accounts.py", "pilot_funding.py", "global_mandate_research.py", "global_policy_research.py",
+                       "portfolio_mandate_checks.py", "research/global_mandate_research_v1.json"):
+            receipt["source_hashes"][source] = file_hash(source)
     if Path('pilot-release.json').is_file():
         release = strict_json('pilot-release.json')
         receipt['source_release_id'] = release['release_id']
