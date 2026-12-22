@@ -76,6 +76,10 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
     evidence = {}
     with tempfile.TemporaryDirectory(dir=temporary, prefix="regime-mozilla-") as app_data, sync_playwright() as playwright:
         for name in browsers:
+            # The disposable container shares a single peer and a 60-second
+            # request budget with the preceding load probe and browser engines.
+            if os.environ.get("PILOT_QA_IMAGE_DIGEST"):
+                time.sleep(61)
             # A separate Mozilla app-data root avoids macOS 27 personal profile access.
             options = {"env": {**os.environ, "MOZ_APP_DATA": app_data}} if name == "firefox" else {}
             browser = getattr(playwright, name).launch(headless=True, **options)
@@ -86,6 +90,9 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                 page.clock.install()
             errors = []
             dashboard_requests = []
+            page.on("response", lambda response: print(
+                name, "weekly request HTTP", response.status, flush=True
+            ) if response.url.endswith("/api/weekly") else None)
             page.on("request", lambda request: dashboard_requests.append(request.url) if request.url.endswith("/api/dashboard") else None)
             benchmark_requests = []
             page.on("pageerror", lambda error: errors.append(str(error)))
@@ -349,6 +356,10 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                 page.locator('#paper-history summary').click()
                 page.locator('#funding-panel summary').click()
                 page.locator('#funding-name').fill('Research reserve')
+                page.locator('#funding-objective').select_option('growth')
+                page.locator('#funding-base').select_option('UGX')
+                page.locator('#funding-months').fill('120')
+                page.locator('#funding-loss').fill('12.25')
                 page.locator('#funding-date').fill('2026-12-22')
                 page.locator('#funding-cash').fill('USD, 1200, 100')
                 page.locator('#funding-due').fill('USD, 2027-01-05, 100')
@@ -387,6 +398,8 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                 expect(page.locator('#funding-status')).to_contain_text('Saved')
                 assert page.locator('#funding-id').input_value() != revision
                 expect(page.locator('#funding-comparison')).to_contain_text('65.00')
+                expect(page.locator('#funding-comparison')).to_contain_text('Rebalancing unavailable')
+                page.locator('#funding-pin').click()
                 page.locator('#funding-method').select_option('closest_policy')
                 page.locator('#funding-global_equities-max').fill('57')
                 page.locator('#funding-form button').click()
@@ -396,6 +409,10 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                 page.locator('#funding-cash_bills-weight').fill('8')
                 page.locator('#funding-form button').click()
                 expect(page.locator('#funding-results')).to_contain_text('USD 660.00')
+                expect(page.locator('#funding-comparison')).to_contain_text('Capital shifted once · USD 55.00')
+                expect(page.locator('#funding-comparison')).to_contain_text('Reduce Global equities · USD 55.00', ignore_case=True)
+                expect(page.locator('#funding-comparison')).to_contain_text('Increase Cash bills · USD 55.00', ignore_case=True)
+                page.locator('#funding-comparison').screenshot(path=str(root / f'{name}-rebalance.png'))
                 page.locator('#funding-save').click()
                 expect(page.locator('#funding-status')).to_contain_text('Saved')
                 page.locator('#funding-tags').fill('')
@@ -709,6 +726,10 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                         page.locator("#funding-open").click()
                         expect(page.locator("#funding-results")).to_contain_text("USD 650.00")
                         expect(page.locator("#funding-name")).to_have_value("Research reserve")
+                        expect(page.locator("#funding-objective")).to_have_value("growth")
+                        expect(page.locator("#funding-base")).to_have_value("UGX")
+                        expect(page.locator("#funding-months")).to_have_value("120")
+                        expect(page.locator("#funding-loss")).to_have_value("12.25")
                         page.locator("#funding-panel").screenshot(path=str(root / f"{name}-restored.png"))
                     page.locator("#pilot-logout").click()
                     expect(page).to_have_url(origin + "/login")
@@ -716,6 +737,7 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
             assert len(benchmark_requests) == 1
             evidence[name] = dict(sections=visited, funding_revision=funding_revision, viewport_desktop=[1440, 1000], viewport_mobile=[390, 844],
                                   benchmark_scenarios=len(report["scenarios"]), page_errors=errors,
+                                  profile_restored=bool(funding_revision), rebalance_compared=bool(funding_revision),
                                   fresh_session_restore=bool(funding_revision), tester_list_isolated=bool(funding_revision),
                                   review_reopened=bool(funding_revision and os.environ.get("PILOT_REQUIRE_RESEARCH_REVIEW") == "1"),
                                   logout_revoked=True, viewer_controls_disabled=True, scenario_busy_retry=True,

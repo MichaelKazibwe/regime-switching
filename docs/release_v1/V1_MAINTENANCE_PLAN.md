@@ -107,7 +107,7 @@ if hashlib.sha256(raw).hexdigest() != first["receipt_sha256"]:
 receipt = json.loads(raw)
 image = "sha256:82ede712adb36abeb1321328e6b6c0651737769eaf2d612a85695684b1f8d942"
 checks = runpy.run_path("deploy/pilot/image-acceptance.py")
-checks["verify_browser_receipt"](receipt, image, path.parent)
+checks["verify_image_downloads"](receipt, image, path.parent)
 print(checks["reconcile_exports"](path.parent, receipt))
 PY
 ```

@@ -14,6 +14,14 @@ import uuid
 
 
 def verify_browser_receipt(receipt, image_id, output):
+    verify_image_downloads(receipt, image_id, output)
+    for row in receipt["browsers"].values():
+        if any(row.get(key) is not True for key in ("profile_restored", "rebalance_compared",
+                                                   "fresh_session_restore", "tester_list_isolated", "review_reopened")):
+            raise ValueError("Incomplete profile, comparison or recovery checks")
+
+
+def verify_image_downloads(receipt, image_id, output):
     """Require the same image, 14 views, and downloaded evidence on every engine."""
     import hashlib
 

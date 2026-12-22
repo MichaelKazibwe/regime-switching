@@ -11,12 +11,21 @@ from strategy_receipts import atomic_json
 
 def preview(inputs):
     required = {"mandate", "multi_goal", "as_of", "cash_accounts", "obligations", "settlement_buffer_days"}
-    if not isinstance(inputs, dict) or set(inputs) - {"name", "tags", "editor"} != required:
+    if not isinstance(inputs, dict) or set(inputs) - {"name", "tags", "editor", "profile"} != required:
         raise ValueError("Complete cash-only funding inputs required")
     if "name" in inputs:
         name = inputs["name"]
         if not isinstance(name, str) or not name.strip() or len(name) > 80 or not name.isprintable():
             raise ValueError("Invalid plan name")
+    if "profile" in inputs:
+        profile = inputs["profile"]
+        if (not inputs.get("name") or not isinstance(profile, dict)
+                or set(profile) != {"objective", "horizon_months", "base_currency", "loss_limit_bps"}
+                or profile["objective"] not in ("liquidity", "preservation", "income", "growth", "balanced")
+                or profile["base_currency"] not in ("USD", "EUR", "GBP", "UGX")
+                or type(profile["horizon_months"]) is not int or profile["horizon_months"] < 1
+                or type(profile["loss_limit_bps"]) is not int or not 0 <= profile["loss_limit_bps"] <= 10000):
+            raise ValueError("Invalid research profile")
     tags = inputs.get("tags", [])
     if (not isinstance(tags, list) or len(tags) > 8 or any(
             not isinstance(tag, str) or not tag or tag.strip() != tag or len(tag) > 32

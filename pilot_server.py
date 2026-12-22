@@ -544,6 +544,7 @@ def handler(pilot):
                 self.json({"error": "Unrecognized origin"}, 403)
                 return
             if not pilot.throttle(pilot.peer_identity(self.client_address[0], self.headers.get("X-Forwarded-For"))):
+                LOG.warning("Pilot GET request limit reached")
                 self.json({"error": "Request limit reached; retry shortly"}, 429)
                 return
             if self.path == "/healthz":

@@ -105,3 +105,28 @@ def test_manual_policy_and_mandate_restrictions():
     horizons = {k: dict(min=0, max=10000) for k in config["private_multi_goal"]}
     with pytest.raises(ValueError, match="bands"):
         bounded_policy(config, "private_growth", True, dict(method="closest_policy", rows=horizons))
+
+
+def test_revision_bound_research_profile(tmp_path):
+    from pilot_funding import funding_request, preview
+    inputs = dict(name="Reserve", mandate="private_investor", multi_goal=False,
+                  as_of="2026-12-22T00:00:00+00:00", settlement_buffer_days=0,
+                  cash_accounts={"USD": dict(opening_cash=1200, reserve=100)}, obligations=[])
+    original = preview(inputs)
+    profile = dict(objective="growth", base_currency="UGX", horizon_months=120, loss_limit_bps=1225)
+    named = inputs | dict(profile=profile)
+    result = preview(named)
+    assert result["revision"] != original["revision"]
+    assert result["plan"] == original["plan"]
+    save = dict(action="save", inputs=named, revision=result["revision"])
+    funding_request(tmp_path, save)
+    opened = funding_request(tmp_path, dict(action="open", revision=result["revision"]))
+    assert opened["inputs"]["profile"] == profile
+    assert not opened["execution_enabled"] and not opened["promotion_enabled"]
+    with pytest.raises(ValueError):
+        funding_request(tmp_path, save | dict(inputs=inputs))
+    for patch in (dict(objective="unknown"), dict(base_currency="XYZ"), dict(horizon_months=True),
+                  dict(loss_limit_bps=-1), dict(loss_limit_bps=10001), dict(horizon_months=0),
+                  dict(approved=True)):
+        with pytest.raises(ValueError):
+            preview(inputs | dict(profile=profile | patch))

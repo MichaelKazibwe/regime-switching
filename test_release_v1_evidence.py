@@ -72,6 +72,8 @@ def test_exact_image_requires_three_matching_downloads(tmp_path):
         artifact = tmp_path / f"{name}-benchmark.json"
         artifact.write_text("{}")
         engines[name] = dict(page_errors=[], logout_revoked=True, viewer_controls_disabled=True,
+                             profile_restored=True, rebalance_compared=True, fresh_session_restore=True,
+                             tester_list_isolated=True, review_reopened=True,
                              sections="decision-home proposal-analysis weekly overview portfolio dynamic growth engines benchmark macro performance news risk observations".split(),
                              funding_revision="a"*64, benchmark_download_sha256=file_hash(artifact))
     receipt = dict(image_digest="image", status="PASSED_BROWSER_ACCEPTANCE", execution_enabled=False, browsers=engines)
@@ -79,6 +81,12 @@ def test_exact_image_requires_three_matching_downloads(tmp_path):
     for patch in (dict(image_digest="other"),dict(browsers={"webkit":engines["webkit"]}),dict(execution_enabled=True)):
         with pytest.raises(ValueError):
             verify(receipt|patch, "image", tmp_path)
+    for key in ("profile_restored", "rebalance_compared", "fresh_session_restore",
+                "tester_list_isolated", "review_reopened"):
+        engines["firefox"][key] = False
+        with pytest.raises(ValueError):
+            verify(receipt, "image", tmp_path)
+        engines["firefox"][key] = True
     engines["firefox"]["funding_revision"]="b"*64
     with pytest.raises(ValueError,match="differs"):
         verify(receipt,"image",tmp_path)

@@ -168,3 +168,21 @@ or misbound reference invalidates the request. A missing optional series
 leaves only its comparisons unavailable. Assignment and backup integrity
 are rechecked before returning the report. An operator must independently
 verify licensing, index suitability and the identity of assigned users.
+
+## Optional research profile and comparison
+
+In Weekly research, name a funding plan and select an objective. Enter a base
+currency, horizon in months and maximum acceptable loss in percent. The loss
+preference is stored as integer basis points in the private revision. These
+are preferences for review, not suitability checks or enforced portfolio
+limits. Older versions without a profile still open. No balances are converted.
+
+Pin a funded plan, then change its allocation method or sleeve weights and
+preview again. The comparison only describes a hypothetical shift when the
+mandate, profile, dates, currency accounts, reserve, settlement buffer and
+payment schedule match. It reports positive differences once per currency.
+For example, shifting five percentage points of USD 1,100 from equities to
+cash moves USD 55. Gross changes across both sleeves total USD 110.
+Changing capital alone is not a rebalance. Current holdings, exchange rates,
+transaction costs, settlement feasibility and suitability are not assumed.
+No instruction is sent to a broker.

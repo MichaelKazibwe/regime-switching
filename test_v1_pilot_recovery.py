@@ -17,6 +17,7 @@ def test_recover_private_funding_review_and_authentication(tmp_path):
     actor = auth.session(auth.login(email, password, "fixture"))["user_id"]
     account = source / "funding" / actor
     inputs = dict(name="Test plan", mandate="private_investor", multi_goal=False,
+                  profile=dict(objective="income", base_currency="EUR", horizon_months=36, loss_limit_bps=500),
                   as_of="2026-12-22T00:00:00+00:00", settlement_buffer_days=0,
                   cash_accounts={"USD": {"opening_cash": 1000, "reserve": 200}},
                   obligations=[dict(due="2027-01-03", amount=100, currency="USD")])

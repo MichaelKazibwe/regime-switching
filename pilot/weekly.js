@@ -121,6 +121,7 @@ async function renderWeeklyResearch(force=false){
     weeklyRequest ??= (async () => {
       try {
         const response = await fetch('/api/weekly', {signal: AbortSignal.timeout(15000)});
+        if (response.status===429)throw Error('Weekly request limit reached. Wait one minute and reopen this view.');
         if (!response.ok) throw Error('Weekly evidence unavailable');
         weeklyResearch = await response.json();
         weeklyFetchedAt = Date.now();
@@ -132,9 +133,10 @@ async function renderWeeklyResearch(force=false){
             weeklyReviewHistoryAvailable=true;
           }
         }catch(_){/* Weekly research remains available if review history is unreachable. */}
-      } catch (_) {
+      } catch (error) {
         weeklyRefreshError = 'Refresh failed · retained published snapshot';
-        text('weekly-status', 'Verified weekly research is unavailable. The operator must complete the weekly data job.');
+        text('weekly-status', error.message?.startsWith('Weekly request limit')?error.message:
+          'Verified weekly research is unavailable. Reopen this view to retry. If the problem persists, contact the operator.');
       } finally {
         weeklyRequest = null;
       }
@@ -394,6 +396,13 @@ if(typeof pilotSession!=='undefined' && pilotSession.role==='tester' && $('fundi
   let snapshot=null;
   let bufferDays=0;
   let reference=null;
+  // Saved receipts sort object keys. Preserve schedule order, ignore object insertion order.
+  function sameInput(x,y){
+    if(x===y)return true;
+    if(!x||!y||typeof x!=='object'||typeof y!=='object'||Array.isArray(x)!==Array.isArray(y))return false;
+    const keys=Object.keys(x);
+    return keys.length===Object.keys(y).length&&keys.every(key=>Object.hasOwn(y,key)&&sameInput(x[key],y[key]));
+  }
   function comparePlans(){
     const box=field('comparison');
     box.replaceChildren();
@@ -407,6 +416,25 @@ if(typeof pilotSession!=='undefined' && pilotSession.role==='tester' && $('fundi
     if(a.status!=='ILLUSTRATIVE_SURPLUS_ONLY'||b.status!=='ILLUSTRATIVE_SURPLUS_ONLY'){
       box.append(el('p','Comparison requires two funded plans with allocation policies.'));
       return;
+    }
+    const sameBasis=['mandate','multi_goal','as_of','profile','cash_accounts','obligations','settlement_buffer_days']
+      .every(key=>sameInput(reference.inputs[key],snapshot.inputs[key]));
+    if(!sameBasis)box.append(el('p','Rebalancing unavailable. Keep the mandate, profile, balances, dates and commitments unchanged.'));
+    else{
+      box.append(el('h4','Illustrative rebalancing review'),
+        el('p','From the pinned allocation to the current target. These are hypothetical sleeve changes before fees and taxes. Confirm holdings, prices, costs and account eligibility before any decision. No orders.'));
+      for(const [code,x] of Object.entries(a.allocations)){
+        const y=b.allocations[code],scale=code==='UGX'?1:100;
+        const amount=units=>code+' '+(units/scale).toFixed(scale===1?0:2);
+        const changes=Object.keys(x).map(key=>[key,Math.round(Number(y?.[key])*scale)-Math.round(Number(x[key])*scale)]);
+        if(!y||Object.keys(x).length!==Object.keys(y).length||changes.some(([,n])=>!Number.isSafeInteger(n))||
+          changes.reduce((sum,[,n])=>sum+n,0)!==0){
+          box.append(el('p',code+' · Incompatible allocations. Review both plans.'));continue;
+        }
+        const moved=changes.reduce((sum,[,n])=>sum+Math.max(n,0),0);
+        box.append(el('p',moved?'Capital shifted once · '+amount(moved):code+' · No allocation change.'));
+        for(const [key,n] of changes)if(n)box.append(el('p',(n>0?'Increase ':'Reduce ')+human(key)+' · '+amount(Math.abs(n))));
+      }
     }
     const table=el('table'),head=el('thead'),row=el('tr'),body=el('tbody');
     for(const title of ['Currency and sleeve','Reference','Current','Change']){
@@ -489,6 +517,14 @@ if(typeof pilotSession!=='undefined' && pilotSession.role==='tester' && $('fundi
     if(!pattern.test(text)||Number(text)>1e12)throw Error('Use plain amounts up to one trillion, whole UGX or at most two decimal places for USD, EUR and GBP.');
     return Number(text);
   }
+  function showProfile(){
+    const enabled=Boolean(field('objective').value);
+    field('profile').hidden=!enabled;
+    for(const key of ['months','loss','base'])field(key).disabled=!enabled;
+    for(const key of ['months','loss','name'])field(key).required=enabled;
+  }
+  field('objective').onchange=()=>{showProfile();clearFunding();};
+  showProfile();
   function fundingInputs(){
     const accounts={};
     for(const [code,balance,reserve] of lines('cash')){
@@ -498,7 +534,12 @@ if(typeof pilotSession!=='undefined' && pilotSession.role==='tester' && $('fundi
     const selected=field('mandate').value;
     const name=field('name').value.trim();
     const tags=field('tags').value.split(',').map(tag=>tag.trim()).filter(Boolean);
-    return {...editorInputs(),...(tags.length?{tags}:{}),...(name?{name}:{}),mandate:selected==='multi'?'private_investor':selected,multi_goal:selected==='multi',
+    const objective=field('objective').value;
+    const profile={objective,base_currency:field('base').value,horizon_months:field('months').valueAsNumber,
+      loss_limit_bps:Math.round(field('loss').valueAsNumber*100)};
+    if(objective&&(!name||!Number.isSafeInteger(profile.horizon_months)||!/^\d+(?:\.\d{1,2})?$/.test(field('loss').value)))
+      throw Error('Name the profile and use whole months and a loss percentage to two decimal places.');
+    return {...(objective?{profile}:{}),...editorInputs(),...(tags.length?{tags}:{}),...(name?{name}:{}),mandate:selected==='multi'?'private_investor':selected,multi_goal:selected==='multi',
       as_of:field('date').value+'T00:00:00+00:00',cash_accounts:accounts,settlement_buffer_days:bufferDays,
       obligations:lines('due').map(([currency,due,value])=>({currency,due,amount:cashAmount(currency,value)}))};
   }
@@ -520,6 +561,11 @@ if(typeof pilotSession!=='undefined' && pilotSession.role==='tester' && $('fundi
       if(action==='open'){
         bufferDays=inputs.settlement_buffer_days;
         field('name').value=inputs.name||'';
+        field('objective').value=inputs.profile?.objective||'';
+        field('base').value=inputs.profile?.base_currency||'USD';
+        field('months').value=inputs.profile?.horizon_months??'';
+        field('loss').value=inputs.profile?inputs.profile.loss_limit_bps/100:'';
+        showProfile();
         field('mandate').value=inputs.multi_goal?'multi':inputs.mandate;
         field('tags').value=(inputs.tags||[]).join(', ');
         field('method').value=inputs.editor?.method||'policy';
