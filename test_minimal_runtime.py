@@ -53,3 +53,29 @@ def test_snapshot_import_uses_the_same_configured_macro_stream_as_its_forecast(t
     assert strict_json(copied)['scope']=='configured stream'
     assert file_hash(copied)==file_hash(configured/'latest.json')
     assert strict_json(inputs/'cohort-import.json')['monitoring_streams']['macro-alpha/latest.json']==file_hash(copied)
+
+
+def test_pilot_native_converter_acceptance(monkeypatch):
+    import ctypes
+    import errno
+    from pathlib import Path
+    import runpy
+    from unittest.mock import Mock
+
+    check = runpy.run_path("deploy/pilot/image-acceptance.py")["check_native_encoding"]
+    library = Mock()
+    monkeypatch.setattr(ctypes, "CDLL", lambda *args, **kwargs: library)
+    monkeypatch.setattr(ctypes, "get_errno", lambda: errno.EINVAL)
+    monkeypatch.setattr(Path, "rglob", lambda self, pattern: iter(()))
+    monkeypatch.setattr(Path, "read_text", lambda self: "Package: libc6\nVersion: fixture")
+    invalid = ctypes.c_void_p(-1).value
+    library.iconv_open.side_effect = lambda target, source: 1 if target == source else invalid
+    checks = check()
+    assert checks["UTF-8 to UTF-8"] and sum(checks.values()) == 1 and len(checks) == 5
+    library.iconv_open.side_effect = lambda target, source: 1
+    with pytest.raises(RuntimeError, match="Unexpected native converter"):
+        check()
+    library.iconv_open.side_effect = lambda target, source: 1 if target == source else invalid
+    monkeypatch.setattr(ctypes, "get_errno", lambda: errno.ENOMEM)
+    with pytest.raises(RuntimeError, match="Indeterminate"):
+        check()

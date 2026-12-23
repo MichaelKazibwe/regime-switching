@@ -36,6 +36,8 @@ ENV LD_LIBRARY_PATH=/usr/local/lib
 RUN ["/usr/local/bin/python", "-I", "-B", "-c", "from pathlib import Path; files=[p for p in Path('/usr/lib').glob('*/gconv/CP125[58].so')]; [p.unlink() for p in files]"]
 
 FROM scratch
+# Preserve the trust store selection previously inherited from distroless.
+ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 COPY --from=assembled / /
 COPY --from=build /app/ /app/
 ENV PATH=/usr/local/bin LD_LIBRARY_PATH=/usr/local/lib PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HOME=/tmp XDG_CACHE_HOME=/tmp/regime-cache

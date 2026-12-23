@@ -31,7 +31,7 @@ def check_native_encoding():
             if handle != invalid:
                 library.iconv_close(handle)
             elif ctypes.get_errno() != errno.EINVAL:
-                raise RuntimeError("Indeterminate converter availability")
+                raise RuntimeError(f"Indeterminate {source} to {target} conversion, errno {ctypes.get_errno()}")
             checks[source + " to " + target] = handle != invalid
             if (handle != invalid) != (encoding == "UTF-8"):
                 raise RuntimeError("Unexpected native converter availability: " + encoding)
@@ -365,7 +365,11 @@ libraries={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in
 print(json.dumps(dict(native_converters=encoding_checks,openssl=ssl.OPENSSL_VERSION,receipt=receipt,libraries=libraries,
                      quic_excluded=True,duplicate_system_ssl_absent=True,tls_checks=handshakes.getvalue())))
 """
-        native = json.loads(command(["exec", app, "python", "-c", native_script]))
+        try:
+            native = json.loads(command(["exec", app, "python", "-c", native_script]))
+        except subprocess.CalledProcessError as error:
+            (output / "native-runtime-error.log").write_text(error.stderr or "No runtime diagnostic")
+            raise RuntimeError("Exact image runtime check failed. See native-runtime-error.log.") from error
         (output / "native-runtime.json").write_text(json.dumps(native, indent=2))
         performance_script = r"""
 import json,time,urllib.request,urllib.error,http.cookiejar,concurrent.futures,math,sys
