@@ -133,7 +133,9 @@ This checks current source hashes, matching receipts, exports, new sessions and
 file boundaries. PDF boundaries do not verify page contents. Use V1_JOURNEY_LOCAL.csv
 for the newer local run. V1_JOURNEY_EVIDENCE.csv retains the older Linux evidence.
 The first Firefox navigation wait returned NS_ERROR_UNEXPECTED. The revised test
-waits for the weekly view, requires a new main-document response with HTTP 200,
-checks replacement of a DOM marker, then verifies authentication and weekly data.
+waits for the weekly view, uses the real refresh interval and verifies a completed reload, replacement
+of a DOM marker, authentication and weekly data. Each hosted engine receives
+a separate 60-second peer budget after the load probe. Security evidence is
+collected whenever the image builds, even if a later functional gate fails.
 One WebKit run stopped for resource pressure and was discarded from acceptance.
 No release build or production route is qualified by these checks.

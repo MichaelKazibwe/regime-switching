@@ -64,8 +64,10 @@ jobs:
           python -m coverage json -o var/ci/critical-coverage.json
           python -m coverage report
       - name: Evidence directory
+        if: always()
         run: mkdir -p security-reports
       - name: Image vulnerability gate
+        if: ${{ !cancelled() && steps.candidate_image.outcome == 'success' }}
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:
           version: v0.76.2

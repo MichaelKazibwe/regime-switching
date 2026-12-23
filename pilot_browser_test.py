@@ -86,8 +86,6 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
             context = browser.new_context(locale="en-US", viewport=dict(width=1440, height=1000), accept_downloads=True,
                                           reduced_motion="reduce")
             page = context.new_page()
-            if os.environ.get("PILOT_REQUIRE_DAILY") == "1":
-                page.clock.install()
             errors = []
             dashboard_requests = []
             page.on("response", lambda response: print(
@@ -153,18 +151,23 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                 expect(page.locator("#reporting-research")).to_be_visible()
             if os.environ.get("PILOT_REQUIRE_DAILY") == "1":
                 navigate('weekly')
-                def daily_status(route):
-                    route.fulfill(json=dict(version="synthetic-new-daily-run", market_session="2026-11-13", stale=False, error=None))
+                # Keep the actual refresh timer running. Advancing virtual time while
+                # startup fetches are pending can skip a cycle or abort navigation.
                 expect(page.locator('[data-panel="weekly"]')).to_be_visible()
-                expect(page.locator('#weekly-status')).to_contain_text('Week closed')
+                expect(page.locator('#weekly-status')).to_contain_text('Week closed', timeout=30000)
                 page.evaluate("document.documentElement.dataset.qaBeforeRefresh = 'yes'")
+                changed = []
+                def daily_status(route):
+                    changed.append(True)
+                    route.fulfill(json=dict(version="synthetic-new-daily-run", market_session="2026-11-13", stale=False, error=None))
                 page.route('**/api/dashboard-status', daily_status, times=1)
-                with page.expect_response(lambda response: response.request.is_navigation_request()
-                                          and response.frame == page.main_frame) as refreshed:
-                    page.clock.fast_forward(60000)
-                assert refreshed.value.status == 200
-                expect(page.locator("html")).not_to_have_attribute("data-qa-before-refresh", "yes")
-                expect(page.locator('#weekly-status')).to_contain_text('Week closed')
+                # The replacement document must actually finish loading. A response
+                # event alone cannot establish that the visible page was replaced.
+                expect(page.locator("html:not([data-qa-before-refresh]) #weekly-status")).to_contain_text(
+                    "Week closed", timeout=95000)
+                assert changed == [True]
+                page.wait_for_load_state("load")
+                assert page.evaluate("performance.getEntriesByType('navigation')[0]?.type") == "reload"
                 expect(page.locator('#pilot-account')).to_contain_text('alice@example.test', timeout=90000)
                 expect(page.locator('[data-panel="weekly"]')).to_be_visible()
             if os.environ.get('PILOT_REQUIRE_MACRO_ALPHA') == '1':
@@ -332,12 +335,10 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                     def unavailable_workspace(route):
                         route.fulfill(status=503, json={'error':'Synthetic update failure'})
                     page.route('**/api/workspace', unavailable_workspace)
-                    page.clock.fast_forward(61000)
-                    expect(page.locator('#decision-status')).to_contain_text('retaining the last verified proposal')
+                    expect(page.locator('#decision-status')).to_contain_text('retaining the last verified proposal', timeout=85000)
                     assert page.locator('[data-panel="decision-home"]').get_attribute('data-context-id') == retained_context
                     page.unroute('**/api/workspace', unavailable_workspace)
-                    page.clock.fast_forward(61000)
-                    expect(page.locator('#decision-status')).not_to_contain_text('Update failed')
+                    expect(page.locator('#decision-status')).not_to_contain_text('Update failed', timeout=85000)
                 page.set_viewport_size(dict(width=1440,height=1000))
             if os.environ.get("PILOT_REQUIRE_WEEKLY") == "1":
                 navigate('weekly')

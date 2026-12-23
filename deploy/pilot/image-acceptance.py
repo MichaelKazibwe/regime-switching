@@ -412,7 +412,7 @@ print(json.dumps({'status':'PASSED_LOCAL_PILOT_LOAD_BUDGET' if passed else 'FAIL
                 "webkit",
                 "firefox",
             ],
-            timeout=900,
+            timeout=1320,
         )
         command(["cp", seed + ":/qa/browser/.", str(output)])
         receipt = json.loads((output / "acceptance.json").read_text())
