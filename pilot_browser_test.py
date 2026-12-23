@@ -338,7 +338,11 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                     expect(page.locator('#decision-status')).to_contain_text('retaining the last verified proposal', timeout=85000)
                     assert page.locator('[data-panel="decision-home"]').get_attribute('data-context-id') == retained_context
                     page.unroute('**/api/workspace', unavailable_workspace)
-                    expect(page.locator('#decision-status')).not_to_contain_text('Update failed', timeout=85000)
+                    with page.expect_response(lambda response: response.url.endswith('/api/workspace')) as recovered:
+                        page.locator('#decision-queue-refresh').click()
+                    assert recovered.value.status == 200
+                    expect(page.locator('#decision-status')).not_to_contain_text('Update failed', timeout=30000)
+                    expect(page.locator('.decision-queue-card')).to_have_count(4)
                 page.set_viewport_size(dict(width=1440,height=1000))
             if os.environ.get("PILOT_REQUIRE_WEEKLY") == "1":
                 navigate('weekly')

@@ -1242,7 +1242,9 @@ const decisionWorkspace=(()=>{
   document.addEventListener('regime:view-changed',event=>{if(['decision-home','proposal-analysis'].includes(event.detail.name))load();});
   $('weekly-horizon').addEventListener('change',()=>{if(payload?.portfolios[$('weekly-horizon').value])selected=$('weekly-horizon').value;});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&['#decision-home','#proposal-analysis'].includes(location.hash))load();});
-  setInterval(()=>{if(!document.hidden&&['#decision-home','#proposal-analysis'].includes(location.hash))load();},60000);
+  // A response finishes after the interval starts. Applying the navigation
+  // cache here would skip the next tick. load still coalesces pending requests.
+  setInterval(()=>{if(!document.hidden&&['#decision-home','#proposal-analysis'].includes(location.hash))load(true);},60000);
   if(['#decision-home','#proposal-analysis'].includes(location.hash))load();
   return {refresh:()=>load(true)};
 })();
