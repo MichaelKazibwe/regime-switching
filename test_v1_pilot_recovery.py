@@ -63,3 +63,26 @@ def test_damaged_receipts_do_not_hide_valid_history(tmp_path):
     assert history["unavailable"] == 4
     assert [row["revision"] for row in history["records"]] == [saved["revision"]]
     assert funding_request(tmp_path, dict(action="open", revision=saved["revision"])) == saved
+
+
+def test_empty_history_is_frozen_personal_and_cannot_replace_existing(tmp_path):
+    import pytest
+    import sqlite3
+    from pilot_admin import provision_empty_history
+    from pilot_history import private_history
+
+    auth = AuthStore(tmp_path / "auth.sqlite3")
+    password = "Synthetic-recovery-password-123!"
+    auth.add_user("alice@example.test", password, role="tester", must_change=False)
+    auth.add_user("bob@example.test", password, role="viewer", must_change=False)
+    with pytest.raises(ValueError):
+        provision_empty_history(auth, "bob@example.test", "USD")
+    report = provision_empty_history(auth, "alice@example.test", "USD")
+    assert report["observations"] == 0 and not report["execution_enabled"]
+    assert report["status"] == "INSUFFICIENT_OBSERVED_CLOSES" and not report["promotion_enabled"]
+    assert private_history(tmp_path, "unrelated")["status"] == "NO_ASSIGNED_PAPER_HISTORY"
+    with sqlite3.connect(tmp_path / "paper-history/managed.sqlite3") as db:
+        assert db.execute("SELECT frozen FROM accounts").fetchall() == [(1,)]
+        assert db.execute("SELECT COUNT(*) FROM journals").fetchone()[0] == 0
+    with pytest.raises(ValueError, match="preserved"):
+        provision_empty_history(auth, "alice@example.test", "EUR")

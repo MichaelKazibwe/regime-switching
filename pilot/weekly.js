@@ -652,7 +652,7 @@ if(typeof pilotSession!=='undefined' && pilotSession.role==='tester' && $('paper
       if(report.status!=='OBSERVED_PAPER_HISTORY'){
         const messages={
           NO_ASSIGNED_PAPER_HISTORY:'No paper account is assigned to this profile.',
-          INSUFFICIENT_OBSERVED_CLOSES:'At least two recorded closes are required.',
+          INSUFFICIENT_OBSERVED_CLOSES:'Paper account assigned · '+report.base_currency+' · '+report.observations+' recorded closes. At least two recorded closes are required. No return has been calculated.',
           MISSING_FLOW_DATE_VALUATION:'A cash flow has no matching closing valuation.',
           UNCLASSIFIED_JOURNAL_MOVEMENT:'A journal movement needs classification before returns can be calculated.'
         };

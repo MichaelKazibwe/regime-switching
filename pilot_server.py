@@ -44,6 +44,62 @@ def file_stamp(path):
     return info.st_dev, info.st_ino, info.st_mode, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
+def pilot_news(cache):
+    """Live preview sources are separate from the sealed historical headline capture."""
+    if cache.synthetic:
+        return cache.get()
+    from concurrent.futures import ThreadPoolExecutor
+    import market_news
+
+    with cache.lock:
+        if cache.updated is not None and time.monotonic() - cache.updated < 300:
+            return cache.value
+        sources = dict(market_news.SOURCES)
+        sources["Yahoo Finance"] = "https://feeds.finance.yahoo.com/rss/2.0/headline?s=SPY&region=US&lang=en-US"
+        market_news.HOSTS.add("feeds.finance.yahoo.com")
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            responses = list(pool.map(market_news.fetch_source, sources.items()))
+        now = datetime.now(timezone.utc)
+        rows, providers = {}, []
+        previous = cache.value or {}
+        for headlines, meta in responses:
+            if meta["source"] == "Yahoo Finance":
+                meta["scope"] = "SPY headlines"
+            if not headlines:
+                # A retained row must have a dated publication and the same feed URL.
+                prior = next((p for p in previous.get("sources", [])
+                              if p.get("source") == meta["source"] and p.get("url") == meta["url"]), None)
+                if prior:
+                    for item in previous.get("headlines", []):
+                        if item.get("source") != meta["source"]:
+                            continue
+                        try:
+                            age = (now - datetime.fromisoformat(item["published_at"])).total_seconds()
+                        except (TypeError, ValueError, KeyError):
+                            continue
+                        if 0 <= age <= 14 * 86400 and market_news.safe_link(item.get("url", "")):
+                            rows.setdefault(item["url"], dict(item, retained=True))
+                            meta["status"] = "CACHED_AFTER_REFRESH_FAILURE"
+                            meta["original_fetched_at"] = prior.get("original_fetched_at") or previous.get("fetched_at")
+            providers.append(meta)
+            for item in headlines:
+                if datetime.fromisoformat(item["published_at"]) <= now:
+                    rows[item["url"]] = item
+        items = sorted(rows.values(), key=lambda item: item["published_at"], reverse=True)[:45]
+        status = "UNAVAILABLE"
+        if items:
+            status = "AGED_HEADLINES"
+            if any(item.get("retained") for item in items):
+                status = "CACHED_AFTER_REFRESH_FAILURE"
+            if any(not item.get("aged") and not item.get("retained") for item in items):
+                status = "LIVE_HEADLINES"
+        cache.value = dict(status=status, fetched_at=now.isoformat(), headlines=items,
+                           sources=providers, refresh_seconds=300,
+                           use="Information only. No trading signal or order authority.")
+        cache.updated = time.monotonic()
+        return cache.value
+
+
 def shell(*, live_ui=False):
     research = "\n".join((PILOT_ASSETS / name).read_text() for name in (
         "benchmark.js", "weekly.js", "macro-monitor.js", "workspace.js",
@@ -582,7 +638,7 @@ def handler(pilot):
                     status, payload = pilot.strategy_experiment(self.path.rsplit("/", 1)[-1])
                     self.json(payload, status)
                 elif self.path == "/api/news":
-                    self.json(app.news.get())
+                    self.json(pilot_news(app.news) if not pilot.secure else app.news.get())
                 elif self.path == "/api/resilience-outlook":
                     from portfolio_resilience import outlook
 

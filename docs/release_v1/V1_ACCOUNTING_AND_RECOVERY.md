@@ -186,3 +186,45 @@ cash moves USD 55. Gross changes across both sleeves total USD 110.
 Changing capital alone is not a rebalance. Current holdings, exchange rates,
 transaction costs, settlement feasibility and suitability are not assumed.
 No instruction is sent to a broker.
+
+### First local paper history
+
+For a new local preview with no paper-history directory, an operator can run
+`python pilot_admin.py --database var/development-preview/state/auth.sqlite3 init-paper-history USERNAME --base-currency USD`
+after the tester has established a private password. Confirm the database,
+tester and reporting currency first. This provisions one frozen, empty
+account for that tester. It refuses to replace an existing history.
+It records no opening capital, returns or closes. At least two verified
+closes are needed to measure a return. Use the reviewed snapshot process
+for subsequent history. Preserve the entire directory including its bindings
+when backing up or restoring the state.
+
+### Missing regime sensitivity
+
+The performance view separates the observed quarterly average from the
+probability-weighted scenario. The sensitivity adds the unsupported
+probability mass times a user-entered quarterly return to the supported
+contribution. The same assumption applies to all missing regimes.
+This calculation stays in the browser and cannot fill gaps in published
+history, validate a forecast or change a portfolio.
+
+### Adjusted close recovery
+
+If the provider omits the immediately preceding exchange session but supplies
+the latest one, the USD collector requests four earlier sessions ending
+before the latest close. It requires the same instruments and three matching
+adjusted closes per instrument (relative tolerance 1e-7, no absolute tolerance).
+If every instrument is blank on the omitted date, only a hash-checked USD
+capture for that exact date linked to the prior dashboard bundle and training
+report may supply the observation. The same overlap tests apply. Partial
+blanks, conflicts and unresolved gaps fail validation. No forward fill is used.
+The recovery CSV is included in the capture file hashes. An archive filename
+contains the prior capture digest. Compare the latest price session with the
+served dashboard status separately.
+
+A changed collector alters the research source hashes. Keep existing sealed
+reports with their original runtime until replacement daily and weekly
+artifacts pass their checks. Never edit a stored digest to force a match.
+A successful market capture does not establish model validation or publication.
+If the local container runtime is unavailable, keep the previous verified
+snapshot and stale indicator until the approved publication route is restored.

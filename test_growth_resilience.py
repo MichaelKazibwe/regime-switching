@@ -135,3 +135,31 @@ def test_training_selection_has_no_legacy_drawdown_ceiling():
     selections, trials = select({0: frame}, [policy.config["proxy_parameters"]], policy)
     assert trials[0]["max_drawdown"] < -0.05 and trials[0]["eligible"]
     assert not selections[0].get("fallback", False)
+
+
+def test_preview_feed_is_scoped_cached_and_isolated(monkeypatch):
+    import market_news
+    from pilot_server import pilot_news
+    monkeypatch.setattr(market_news, "HOSTS", set(market_news.HOSTS))
+    calls = []
+
+    def source(pair):
+        name, url = pair
+        calls.append(url)
+        rows = []
+        if name == "Yahoo Finance" and len(calls) <= 3:
+            rows = [dict(title="Example", url="https://finance.yahoo.com/example",
+                         published_at=datetime.now(timezone.utc).isoformat(), source=name, aged=False)]
+        return rows, dict(source=name, url=url, status="FETCHED" if rows else "UNAVAILABLE")
+
+    monkeypatch.setattr(market_news, "fetch_source", source)
+    assert pilot_news(NewsCache(synthetic=True))["headlines"] == [] and not calls
+    cache = NewsCache()
+    result = pilot_news(cache)
+    assert result["status"] == "LIVE_HEADLINES" and result["sources"][-1]["scope"] == "SPY headlines"
+    assert pilot_news(cache) == result and len(calls) == 3
+    assert any("s=SPY&" in url for url in calls)
+    cache.updated -= 301
+    retained = pilot_news(cache)
+    assert retained["status"] == "CACHED_AFTER_REFRESH_FAILURE"
+    assert retained["headlines"][0]["retained"] is True

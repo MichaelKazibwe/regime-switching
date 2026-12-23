@@ -8,7 +8,7 @@ import yfinance as yf
 from market_news import fetch_news
 from strategy_integrity import file_hash
 from strategy_receipts import atomic_json
-from strategy_training_data import usable_session
+from strategy_training_data import recover_provider_session, usable_session
 
 
 def capture_growth_inputs():
@@ -32,6 +32,11 @@ def capture_growth_inputs():
     close = raw["Close"]
     close.columns = ["XLV"] if isinstance(close, pd.DataFrame) else close.name
     close = close.loc[:session]
+    close, evidence = recover_provider_session(
+        close, session, yf.download, root, pointer=Path("var/dashboard-live/latest.json"))
+    import pandas_market_calendars as mcal
+    if close.empty or not close.index.equals(mcal.get_calendar("NYSE").schedule(close.index[0], session).index):
+        raise ValueError("Incomplete healthcare exchange sessions")
     if (
         close.index[-1].date() != session.date()
         or close.isna().any().any()
@@ -48,6 +53,7 @@ def capture_growth_inputs():
             "captured_at": datetime.now(timezone.utc).isoformat(),
             "price_source": "Yahoo Finance adjusted daily close",
             "prices_sha256": file_hash(root / "XLV-adjusted.csv"),
+            "recovery": {p.name: file_hash(p) for p in evidence},
             "news_sha256": file_hash(root / "news.json"),
         },
     )

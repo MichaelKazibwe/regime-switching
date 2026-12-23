@@ -60,6 +60,69 @@ def validate_prices(prices, session, *, required_symbols=None):
     return prices
 
 
+def archived_window(days, columns, pointer):
+    """Read only the immediately preceding completed USD research capture."""
+    from strategy_integrity import strict_json, file_hash
+
+    latest = strict_json(pointer)
+    expected = str(days[-1].date())
+    if latest["market_session"] != expected or file_hash(latest["bundle"]) != latest["bundle_sha256"]:
+        raise ValueError("Prior dashboard bundle mismatch")
+    bundle = strict_json(latest["bundle"])
+    report = strict_json(bundle["training_report"])
+    if report["market_session"] != expected or file_hash(bundle["capture"]) != report["capture_sha256"]:
+        raise ValueError("Prior capture mismatch")
+    capture = strict_json(bundle["capture"])
+    path = Path(bundle["capture"]).parent / "prices.csv"
+    if (capture["price_session"] != expected or capture["base_currency"] != "USD"
+            or file_hash(path) != capture["files"]["prices.csv"]):
+        raise ValueError("Prior price hash or session mismatch")
+    panel = pd.read_csv(path, index_col=0, parse_dates=True)
+    if not panel.index.is_unique or not panel.index[-len(days):].equals(days):
+        raise ValueError("Invalid archived sessions")
+    return panel.loc[days, columns], report["capture_sha256"]
+
+
+def recover_provider_session(prices, session, download, root, *, pointer=None):
+    """Retry a single omitted penultimate close, never interpolate or carry prices."""
+    import pandas_market_calendars as mcal
+
+    calendar = mcal.get_calendar("NYSE")
+    days = calendar.schedule(session - pd.Timedelta(days=14), session).index
+    if (len(days) < 5 or days[-1] != session or prices.empty
+            or prices.index[-1] != session or not prices.index.is_unique
+            or not prices.index.is_monotonic_increasing or not prices.columns.is_unique
+            or not days[-5:].difference(prices.index).equals(days[-2:-1])):
+        return prices, []
+    start, missing = days[-5], days[-2]
+    raw = download(list(prices.columns), start=str(start.date()), end=str(session.date()),
+                   auto_adjust=True, threads=False, progress=False, timeout=20)
+    if raw.empty:
+        raise ValueError("No provider response for missing session")
+    retry = raw["Close"] if isinstance(raw.columns, pd.MultiIndex) else raw[["Close"]]
+    retry.index = pd.DatetimeIndex(retry.index).tz_localize(None)
+    if (not retry.index.equals(days[-5:-1]) or not retry.columns.is_unique
+            or set(retry.columns) != set(prices.columns)):
+        raise ValueError("Incomplete provider retry window")
+    retry = retry[prices.columns]
+    source = "provider"
+    if pointer is not None and retry.iloc[-1].isna().all():
+        archived, digest = archived_window(days[-5:-1], prices.columns, pointer)
+        if not np.allclose(archived.iloc[:-1], retry.iloc[:-1], rtol=1e-7, atol=0):
+            raise ValueError("Prior capture adjustment mismatch")
+        retry = archived
+        source = "archive-" + digest
+    values = retry.to_numpy(dtype=float)
+    if (not np.isfinite(values).all() or (values <= 0).any()
+            or not np.allclose(values[:-1], prices.loc[days[-5:-2]].to_numpy(dtype=float),
+                               rtol=1e-7, atol=0)):
+        raise ValueError("Conflicting or invalid adjusted prices in provider retry")
+    evidence = root / f"adjusted-close-{source}.csv"
+    private_write(evidence, retry.to_csv())
+    print(f"Recovered {missing.date()} from {source} with three matching sessions.", flush=True)
+    return pd.concat([prices, retry.loc[[missing]]]).sort_index(), [evidence]
+
+
 def capture(output, base_macro_manifest, *, clock=None, global_panel_manifest=None):
     import yfinance as yf
     from fetch_strategy_macro import SERIES, fetch_series
@@ -95,6 +158,9 @@ def capture(output, base_macro_manifest, *, clock=None, global_panel_manifest=No
     if raw is not None:
         prices = raw["Close"] if isinstance(raw.columns, pd.MultiIndex) else raw[["Close"]]
     prices.index = pd.DatetimeIndex(prices.index).tz_localize(None)
+    if raw is not None:
+        prices, extra_files = recover_provider_session(
+            prices, session, yf.download, root, pointer=Path("var/dashboard-live/latest.json"))
     prices = validate_prices(prices, session)
     private_write(root / "prices.csv", prices.to_csv())
     print(

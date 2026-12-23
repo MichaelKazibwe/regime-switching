@@ -89,3 +89,36 @@ body[data-current-view="decision-home"] #download-plan,body[data-current-view="d
 #resilience > .field { max-width: 24rem; }
 #resilience-payments .audience-fields { margin-block: .6rem; align-items: end; }
 #resilience-signoff { margin-block: 1rem; border: 1px solid var(--border); }
+
+/* Ink, lagoon and iris. Reserve warning and loss colours for evidence states. */
+@media screen {
+  body:not(.night) {
+    --accent:#5240a8; --terminal-ink:#202748; --ink:#202748; --muted:#52617d;
+    --green:#00695e; --border:#dce1ef; --line:#dce1ef; --surface-soft:#f6f7fe;
+    --chart-ink:#52617d; --chart-grid:#e3e7f2;
+    background:radial-gradient(ellipse at 98% 0%,#dcf6f2,transparent 36rem),
+               linear-gradient(125deg,#edeaff,#f6f7fc 42%) fixed;
+    color:var(--terminal-ink);
+  }
+  body.night {--accent:#c5bbff; --surface:#1d2942; --surface-soft:#23314c; --border:#384765}
+  body .sidebar {background:linear-gradient(155deg,#30295b,#182342 50%,#103942)}
+  body .hub-button {color:#dae2ff}
+  body .hub-button:hover {background:#ffffff17;color:white}
+  body .hub-button.active {background:#534d92;color:white;box-shadow:inset 3px 0 #83ead7}
+  body:not(.night) .workspace-subnav .nav.active {background:#e5e0ff;color:#40318f}
+  body:not(.night) :is(.panel,.decision-metric,.decision-queue-card) {
+    border-color:var(--border);box-shadow:0 5px 18px #22265309;
+  }
+  body:not(.night) :is(.decision-metric,#reporting-metrics>div):nth-child(4n+1) {background:linear-gradient(130deg,#edeaff,#fff)}
+  body:not(.night) :is(.decision-metric,#reporting-metrics>div):nth-child(4n+2) {background:linear-gradient(130deg,#ddf7f1,#fff)}
+  body:not(.night) :is(.decision-metric,#reporting-metrics>div):nth-child(4n+3) {background:linear-gradient(130deg,#ffedf3,#fff)}
+  body:not(.night) :is(.decision-metric,#reporting-metrics>div):nth-child(4n) {background:linear-gradient(130deg,#e3f0ff,#fff)}
+  body :is(button,a,summary,input,select,textarea):focus-visible {
+    outline:3px solid var(--accent);outline-offset:3px;
+  }
+  #reporting-metrics dd {font-size:1.15rem;font-weight:650;font-variant-numeric:tabular-nums}
+  body .sidebar :focus-visible {outline-color:#95f5e1}
+}
+@media screen and (prefers-reduced-motion:no-preference) {
+  .hub-button,.workspace-subnav .nav {transition:background-color .16s ease,color .16s ease}
+}

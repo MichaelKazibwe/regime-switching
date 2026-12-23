@@ -403,6 +403,11 @@ def link_portfolio_scenarios(overlay, diagnostics):
     records = {row["regime"]: row for row in diagnostics.get("regimes", [])}
     quarters = []
     for row in overlay.get("quarterly", []):
+        frequencies = row["regime_frequencies"]
+        if (not isinstance(frequencies, dict) or not frequencies or any(type(w) not in (int, float) or not math.isfinite(w) or not 0 <= w <= 1
+                                   for w in frequencies.values())
+                or not math.isclose(math.fsum(frequencies.values()), 1, abs_tol=1e-8, rel_tol=0)):
+            raise ValueError("Invalid scenario probabilities")
         samples = {
             key: records.get(key, {}).get("quarters", 0)
             for key in row["regime_frequencies"]
@@ -414,14 +419,14 @@ def link_portfolio_scenarios(overlay, diagnostics):
         }
         coverage = math.fsum(supported.values()) if records else None
         enough = coverage is not None and coverage >= 0.8
+        component = math.fsum(weight * records[key]["mean_quarter_return"] for key, weight in supported.items())
         scenario = dict(
             coverage=coverage, minimum_coverage=0.8, minimum_quarters=4,
             sample_counts=samples if records else {},
             excluded_weights={key: weight for key, weight in row["regime_frequencies"].items()
                               if weight > 0 and key not in supported} if records else {},
-            mean_quarter_return=float(sum(
-                weight * records[key]["mean_quarter_return"] for key, weight in supported.items()
-            ) / coverage) if enough else None,
+            mean_quarter_return=component / coverage if enough else None,
+            supported_contribution=component if coverage else None,
             reason=None if enough else (
                 "Fewer than 80% of conditional weights are supported by regimes with at least four historical quarters."
                 if records else diagnostics.get("reason", "No historical regime samples for this saved portfolio.")

@@ -252,3 +252,19 @@ def test_latest_macro_overlay_gets_portfolio_specific_scenario_coverage():
     quarter["regime_frequencies"] = {"stagflation": .18, "inflationary_growth": .82}
     row = dashboard_scenario_context(context)["plans"]["saved"]["latest_macro"]["quarterly"][0]
     assert row["portfolio_scenario"]["mean_quarter_return"] == pytest.approx(.04)
+
+
+def test_scenario_contribution_never_fills_missing_return():
+    from investor_analytics import link_portfolio_scenarios
+    diagnostics = {"regimes": [{"regime": "inflationary_growth", "quarters": 11, "mean_quarter_return": .04}]}
+    def scenario(weights):
+        return link_portfolio_scenarios({"quarterly": [{"regime_frequencies": weights}]},
+                                        diagnostics)["quarterly"][0]["portfolio_scenario"]
+    row = scenario({"stagflation": .21, "inflationary_growth": .79})
+    assert row["mean_quarter_return"] is None
+    assert row["supported_contribution"] == pytest.approx(.0316)
+    assert row["supported_contribution"] + .21 * -.1 == pytest.approx(.0106)
+    assert scenario({"stagflation": 1})["supported_contribution"] is None
+    for bad in ({"x": 1.1, "y": -.1}, {"x": .7}, {"x": True}, {"x": float("nan")}):
+        with pytest.raises(ValueError):
+            scenario(bad)

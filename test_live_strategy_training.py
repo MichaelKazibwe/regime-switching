@@ -147,3 +147,81 @@ def test_unavailable_macro_quarantines_strategy_to_cash_without_fabricated_label
     assert (frame.cash == 1).all() and (frame["return"] == 0).all()
     assert set(frame.macro_quadrant) == {"DATA_UNAVAILABLE"}
     assert audit["rejections"] == []
+
+
+@pytest.mark.parametrize("failure", [None, "conflict", "nan", "wrong_day", "missing_symbol"])
+def test_observed_penultimate_close_only(tmp_path, failure):
+    from strategy_training_data import recover_provider_session
+
+    days = pd.to_datetime(["2026-12-17", "2026-12-18", "2026-12-21", "2026-12-22",
+                           "2026-12-23", "2026-12-24", "2026-12-28"])
+    data = pd.DataFrame({"A": np.arange(7.) + 10, "B": np.arange(7.) + 12}, index=days)
+    original = data.drop(days[-2])
+
+    def download(symbols, **kwargs):
+        assert kwargs["end"] == "2026-12-28" and kwargs["threads"] is False
+        frame = data.iloc[-5:-1].copy()
+        if failure == "conflict":
+            frame.iloc[0, 0] += 1
+        if failure == "nan":
+            frame.iloc[-1, 0] = np.nan
+        if failure == "wrong_day":
+            frame.index = days[-4:]
+        if failure == "missing_symbol":
+            frame = frame.drop(columns="B")
+        return pd.concat({"Close": frame}, axis=1)
+
+    if failure:
+        with pytest.raises(ValueError, match="provider retry"):
+            recover_provider_session(original, days[-1], download, tmp_path)
+        assert not list(tmp_path.iterdir())
+    else:
+        recovered, evidence = recover_provider_session(original, days[-1], download, tmp_path)
+        pd.testing.assert_frame_equal(data, recovered)
+        assert evidence[0].is_file()
+        for other in (data, original.iloc[:-1], original.drop(days[-3])):
+            result, files = recover_provider_session(other, days[-1], None, tmp_path)
+            assert result is other and not files
+
+
+def test_archived_observation_requires_matching_session_hash_and_adjustments(tmp_path):
+    import json
+    from strategy_integrity import file_hash
+    from strategy_training_data import recover_provider_session
+
+    days = pd.to_datetime(["2026-12-17", "2026-12-18", "2026-12-21", "2026-12-22",
+                           "2026-12-23", "2026-12-24", "2026-12-28"])
+    data = pd.DataFrame({"XLV": np.arange(7.) + 20}, index=days)
+    prices = tmp_path / "prices.csv"
+    data.iloc[:-1].to_csv(prices)
+
+    def save(name, **fields):
+        path = tmp_path / name
+        path.write_text(json.dumps(fields))
+        return str(path)
+
+    session = "2026-12-24"
+    capture = save("capture.json", price_session=session, base_currency="USD",
+                   files={"prices.csv": file_hash(prices)})
+    report = save("report.json", market_session=session, capture_sha256=file_hash(capture))
+    bundle = save("bundle.json", capture=capture, training_report=report)
+    pointer = save("latest.json", market_session=session, bundle=bundle, bundle_sha256=file_hash(bundle))
+
+    def download(*args, **kwargs):
+        retry = data.iloc[-5:-1].copy()
+        retry.iloc[-1] = np.nan
+        return pd.concat({"Close": retry}, axis=1)
+
+    current = data.drop(days[-2])
+
+    def recover(frame):
+        return recover_provider_session(frame, days[-1], download, tmp_path, pointer=pointer)
+
+    recovered, evidence = recover(current)
+    pd.testing.assert_frame_equal(data, recovered)
+    assert file_hash(capture) in evidence[0].name
+    with pytest.raises(ValueError, match="Conflicting"):
+        recover(current + 1)
+    prices.write_text("changed")
+    with pytest.raises(ValueError, match="price hash"):
+        recover(current)

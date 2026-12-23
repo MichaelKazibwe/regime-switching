@@ -646,7 +646,7 @@ const decisionWorkspace=(()=>{
       : 'Live recession probabilities are unavailable. Publication requires independent recession episodes and a model that beats its baselines.');
     const check = matching ? research.forecast.diagnostics['12'] : null;
     text('resilience-calibration',check
-      ? `12-month qualification · ${check.mature_months} mature months, ${check.training_episodes} recession episodes in development and ${check.test_episodes} in expanding-window tests. Requires at least 3 development and 2 test episodes.`
+      ? `12-month qualification · ${check.mature_months} mature months, ${check.training_episodes} recession episodes in development and ${check.test_episodes} in expanding-window tests. Requires at least 3 development and 2 test episodes, 120 scored months, better Brier and log scores than both baselines and calibration bias of 5 percentage points or less.`
       : 'Forecast qualification evidence unavailable for this revision.');
     const paths = matching ? research.paths[p.horizon] : null;
     const episodes = Object.entries(paths?.historical_episode_average_loss || {})
@@ -1066,7 +1066,7 @@ const decisionWorkspace=(()=>{
     const scale=Math.max(.35,...holdings.map(r=>Math.abs(r.risk_share)));
     for(const row of holdings){const line=el('div',undefined,'decision-risk-row'),track=el('div',undefined,'decision-risk-track'),bar=el('span');bar.style.width=Math.min(100,Math.abs(row.risk_share)/scale*100)+'%';bar.className=row.risk_share<0?'hedge':'';track.append(bar);line.append(el('span',row.symbol),track,el('strong',pct(row.risk_share,2)+(row.risk_share<0?' · hedge':'')));bars.append(line);}
     const stress=$('decision-stresses');stress.replaceChildren();for(const [name,value] of Object.entries(p.shocks)){const row=el('div',undefined,'decision-change-row');row.append(el('span',name),el('strong',pct(value,2)));stress.append(row);}
-    const e=p.exposure_evidence;text('decision-coverage',e.covered_risky_fraction===null||e.covered_risky_fraction===undefined?'Verified underlying holdings have not been supplied. Listing country is not underlying exposure.':`${pct(e.covered_risky_fraction)} of risky capital covered · ${human(e.status)}. Coverage is not execution approval.`);
+    const e=p.exposure_evidence;text('decision-coverage',e.covered_risky_fraction===null||e.covered_risky_fraction===undefined?'Underlying holdings need dated review for '+p.allocations.filter(row=>row.symbol!=='USD_CASH'&&row.weight>0).map(row=>row.symbol).join(', ')+'. Listing country cannot establish economic exposure.':`${pct(e.covered_risky_fraction)} of risky capital covered · ${human(e.status)}. Coverage is not execution approval.`);
     const projection=p.projections.periods[$('decision-period').value],cards=$('decision-projection');cards.replaceChildren();
     if(projection){metric(cards,'5th / median / 95th scenario return',[projection.p05_return,projection.median_return,projection.p95_return].map(v=>pct(v,2)).join(' / '));metric(cards,'Sampled paths ending below entry',pct(projection.loss_frequency),'Simulation frequency, not a calibrated probability');metric(cards,'95th scenario drawdown',pct(projection.p95_drawdown,2),'Losses can exceed modeled scenarios');}
     text('decision-projection-note',projection?`Selected period: ${projection.weeks} weeks. Four-week historical blocks are resampled and holdings are rebalanced to the current targets each week. Includes modeled entry and rebalance costs. Residual cash yield and tax are set to zero.`:'Projection unavailable for this period.');
