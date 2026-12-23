@@ -28,3 +28,17 @@ never deleted to conceal a copied library. A fresh image scan is still required.
 - https://security-tracker.debian.org/tracker/CVE-2026-124709
 
 The final base explicitly excludes the distribution OpenSSL copy. Only the patched upstream runtime is retained; required GCC/C++ libraries are copied with their own Debian provenance by the dependency collector. Exact-image acceptance verifies that no second system OpenSSL remains.
+
+## Pilot native conversion scope
+
+The pilot uses UTF-8. Its assembly stage removes the unused CP1255 and CP1258
+glibc conversion modules from the combined filesystem, then copies the result
+into an empty final stage. This also avoids shipping them in lower layers.
+The final process still runs as UID 10001. The image acceptance check requires
+UTF-8 support, an explicit unsupported-conversion response for both excluded
+encodings in both directions, no remaining module files and the original
+Debian libc6 package record. Python's own codecs are separate.
+
+This is a runtime mitigation for CVE-2026-146838. It does not update libc6
+or qualify the package as patched. Keep the unfiltered High/Critical gate,
+package inventory and release hold until a corrected supported runtime passes.

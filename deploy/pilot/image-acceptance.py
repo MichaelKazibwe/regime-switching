@@ -13,6 +13,36 @@ import time
 import uuid
 
 
+def check_native_encoding():
+    """Probe only converter availability, without converting any user input."""
+    import ctypes
+    import errno
+    from pathlib import Path
+
+    library = ctypes.CDLL(None, use_errno=True)
+    library.iconv_open.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+    library.iconv_open.restype = ctypes.c_void_p
+    library.iconv_close.argtypes = [ctypes.c_void_p]
+    invalid = ctypes.c_void_p(-1).value
+    checks = {}
+    for encoding in ("UTF-8", "CP1255", "CP1258"):
+        for target, source in ((encoding, "UTF-8"), ("UTF-8", encoding)):
+            handle = library.iconv_open(target.encode(), source.encode())
+            if handle != invalid:
+                library.iconv_close(handle)
+            elif ctypes.get_errno() != errno.EINVAL:
+                raise RuntimeError("Indeterminate converter availability")
+            checks[source + " to " + target] = handle != invalid
+            if (handle != invalid) != (encoding == "UTF-8"):
+                raise RuntimeError("Unexpected native converter availability: " + encoding)
+    if any(Path("/usr/lib").rglob("CP125[58].so")):
+        raise RuntimeError("Excluded converter present")
+    metadata = Path("/var/lib/dpkg/status.d/libc6").read_text()
+    if "Package: libc6" not in metadata or "Version:" not in metadata:
+        raise RuntimeError("Missing Debian libc6 scanner inventory")
+    return checks
+
+
 def verify_browser_receipt(receipt, image_id, output):
     verify_image_downloads(receipt, image_id, output)
     for row in receipt["browsers"].values():
@@ -314,7 +344,9 @@ def run(app_image, browser_image, fixture, output, *, two_readers=False):
             logs = subprocess.run([docker, "logs", app], capture_output=True, text=True, timeout=15)
             (output / "app-startup.log").write_text(logs.stdout + logs.stderr)
             raise RuntimeError("Isolated exact-image app failed to start")
-        native_script = r"""
+        import inspect
+        native_script = inspect.getsource(check_native_encoding) + r"""
+encoding_checks = check_native_encoding()
 import ctypes,json,ssl,hashlib,contextlib,io
 from pathlib import Path
 from deploy.runtime.verify_native_tls import verify
@@ -330,7 +362,7 @@ assert not list(Path('/usr/lib').rglob('libssl.so*'))
 assert not list(Path('/usr/lib').rglob('libcrypto.so*'))
 libraries={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in
  [Path('/usr/local/lib/libssl.so.3'),Path('/usr/local/lib/libcrypto.so.3')]}
-print(json.dumps(dict(openssl=ssl.OPENSSL_VERSION,receipt=receipt,libraries=libraries,
+print(json.dumps(dict(native_converters=encoding_checks,openssl=ssl.OPENSSL_VERSION,receipt=receipt,libraries=libraries,
                      quic_excluded=True,duplicate_system_ssl_absent=True,tls_checks=handshakes.getvalue())))
 """
         native = json.loads(command(["exec", app, "python", "-c", native_script]))

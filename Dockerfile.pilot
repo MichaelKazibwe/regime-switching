@@ -27,8 +27,16 @@ COPY research/ ./research/
 RUN mkdir -p /app/var/pilot /app/output && chown -R 10001:10001 /app
 
 
-FROM gcr.io/distroless/base-nossl-debian13:nonroot@sha256:4006ac92504be607b70de01d1f64f38288c69fcd8faa820f6d3aed266ea32ac5
+FROM gcr.io/distroless/base-nossl-debian13:nonroot@sha256:4006ac92504be607b70de01d1f64f38288c69fcd8faa820f6d3aed266ea32ac5 AS assembled
 COPY --from=build /runtime/ /
+# Exclude unused native converters after both sources of libc files are merged.
+# Flatten this stage so the excluded modules are absent from all shipped layers.
+USER 0
+ENV LD_LIBRARY_PATH=/usr/local/lib
+RUN ["/usr/local/bin/python", "-I", "-B", "-c", "from pathlib import Path; files=[p for p in Path('/usr/lib').glob('*/gconv/CP125[58].so')]; [p.unlink() for p in files]"]
+
+FROM scratch
+COPY --from=assembled / /
 COPY --from=build /app/ /app/
 ENV PATH=/usr/local/bin LD_LIBRARY_PATH=/usr/local/lib PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HOME=/tmp XDG_CACHE_HOME=/tmp/regime-cache
 WORKDIR /app
