@@ -281,6 +281,8 @@ def test_forward_ledger_registers_before_fills_and_never_credits_same_close(
     s = ledger.summary(db)
     assert s["return_sessions"] == 1 and 0.999 < s["metrics"]["test"]["nav"] < 1
     assert s["forecast_outcomes"]["matured"] == 0
+    assert s["forecast_outcomes"]["model_brier"] is None
+    assert s["forecast_outcomes"]["baseline_brier"] is None
     assert s["metrics"]["test"]["annualized_volatility"] is None
     assert (
         ledger.advance_from_bundle(
@@ -316,6 +318,7 @@ def test_forward_ledger_registers_before_fills_and_never_credits_same_close(
     complete = ledger.summary(db)
     assert complete["forecast_outcomes"]["matured"] == 1
     assert complete["forecast_outcomes"]["model_brier"] == pytest.approx(0.75)
+    assert complete["forecast_outcomes"]["baseline_brier"] == pytest.approx(0.75)
     assert complete["observed_decision_sessions"] == 3
     assert len(complete["missed_decision_sessions"]) > 1
     import sqlite3

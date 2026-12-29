@@ -202,6 +202,10 @@ def run(engine, root):
                     locate(f'[data-view="{view}"]').click()
                     panel = locate(f'[data-panel="{view}"]')
                     expect(panel).to_be_visible(timeout=25000)
+                    if view == "observations":
+                        expect(locate("#observations-forecast")).to_contain_text("Prospective baseline Brier", timeout=15000)
+                        print(locate("#observations-summary").inner_text()[:100],
+                              locate("#observations-forecast").inner_text()[:390], flush=True)
                     page.wait_for_timeout(440)
                     result["views"][theme + view] = [
                         page.evaluate(

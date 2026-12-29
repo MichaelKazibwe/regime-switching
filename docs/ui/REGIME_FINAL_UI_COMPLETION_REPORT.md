@@ -85,3 +85,9 @@ and inspect the authenticated panel with
 ` .venv/bin/python pilot_ui_verification.py chromium `.
 
 The guarded sequential regression run passed 133 tests in 55.20 seconds (artifacts/ui-redesign/test-results/freshness-regression.log). Ruff passed on changed Python files. After local snapshot validation and preview restart, Chromium matched the served revision and displayed the 2026-12-28 market close for all three symbols. The 28 view checks returned empty error lists. This verifies the local preview only.
+
+## Observation monitor · 29 December
+
+For the isolated local preview, set `export PILOT_TELEMETRY_ROOT="$PWD/var/pilot-telemetry"` from the repository root before changing into the reviewed runtime and launching pilot_server.py. The scheduler writes current.json there. Keep this absolute path in the preview launch environment. Without it this isolated build can fall back to dated snapshot evidence. A recent heartbeat can accompany a failed collection. Check the pipeline stage and cohort review before interpreting freshness.
+
+Chromium verified both themes and 28 views. The 22 December historical gate had 152 matured predictions, model Brier 0.7275 versus frequency baseline 0.7249. Lower is better. The 20 registered prospective forecasts had zero matured outcomes at verification. Their scores stay separate. No portfolio promotion or ledger reset was performed.

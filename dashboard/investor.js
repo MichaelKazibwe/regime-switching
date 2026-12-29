@@ -356,7 +356,7 @@ async function refreshObservations(){
  if(!labToken()){text('observations-status','Saved file view: runtime monitoring requires the authenticated local service. No live status is available in this file.');$('observations-refresh').disabled=true;return;}
  observationsBusy=true;$('observations-refresh').disabled=true;
  try{const response=await fetch('/api/observations',{headers:{Authorization:`Bearer ${labToken()}`},signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error('Observation service unavailable');const r=await response.json(),p=r.prospective||{},f=p.forecast_outcomes||{};
- $('observations-summary').replaceChildren();[['Scheduler heartbeat',r.scheduler?.heartbeat_recent?'Recent check':'Missing / delayed'],['Current eligible session',r.current_expected_session||r.expected_session],['Decision observations',p.observed_decision_sessions??'Unavailable'],['Forward return sessions',p.return_sessions??'Unavailable']].forEach(([label,value])=>{const n=el('div',undefined,'macro-card');n.append(el('span',label),el('strong',String(value)));$('observations-summary').append(n);});
+ $('observations-summary').replaceChildren();[['Scheduler heartbeat',r.scheduler?.heartbeat_recent?(r.scheduler.healthy?'Recent check':'Recent · '+human(r.scheduler.status)):'Missing / delayed'],['Current eligible session',r.current_expected_session||r.expected_session],['Decision observations',p.observed_decision_sessions??'Unavailable'],['Forward return sessions',p.return_sessions??'Unavailable']].forEach(([label,value])=>{const n=el('div',undefined,'macro-card');n.append(el('span',label),el('strong',String(value)));$('observations-summary').append(n);});
  const timestamp = value => value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString() : 'unavailable';
  const source = r.evidence_source === 'SEALED_SNAPSHOT' ? 'Saved evidence' : 'Runtime evidence';
  text('observations-status',`${source} as of ${timestamp(r.checked_at)} · scheduler ${human(r.scheduler?.status||'unavailable')} · checked ${timestamp(r.scheduler?.checked_at)} · observation session ${p.last_session||'unavailable'}.`);
@@ -374,7 +374,27 @@ async function refreshObservations(){
   cell.colSpan=5;row.append(cell);$('observations-rows').append(row);
  }
  renderOperationsPipeline(r.pipeline,$('operations-pipeline'));
- $('observations-forecast').replaceChildren();[['Registered forecasts',f.registered],['Matured forecasts',f.matured],['Model Brier · lower is better',f.model_brier],['Baseline Brier',f.baseline_brier]].forEach(([k,v])=>pair($('observations-forecast'),k,v==null?'Not available':String(v)));
+ const outcomes=$('observations-forecast');
+ outcomes.replaceChildren();
+ const classifier=data.training?.classifier, gate=classifier?.latest_gate;
+ const paired=(count,model,baseline)=>Number.isInteger(count)&&count>0&&[model,baseline].every(x=>Number.isFinite(x)&&x>=0&&x<=2);
+ const historical=paired(gate?.mature_predictions,gate?.brier_model,gate?.brier_baseline);
+ const observed=paired(f.matured,f.model_brier,f.baseline_brier);
+ const alpha=classifier?.latest_forecast;
+ const active=historical&&gate.enabled===true&&gate.brier_model<gate.brier_baseline&&alpha?.enabled===true&&alpha.input_valid===true;
+ pair(outcomes,'Predictive alpha',active?'Historical gate passed · research only':alpha?.trained&&alpha.input_valid?'Shadow only · baseline retained':'Forecast unavailable');
+ if(historical){
+  pair(outcomes,'Historical gate · '+data.training.market_session,gate.mature_predictions+' matured predictions');
+  pair(outcomes,'Historical model Brier',score(gate.brier_model));
+  pair(outcomes,'Historical baseline Brier',score(gate.brier_baseline));
+ }
+ pair(outcomes,'Registered forecasts',String(f.registered??'Unavailable'));
+ pair(outcomes,'Matured forecasts',String(f.matured??'Unavailable'));
+ if(f.unavailable)pair(outcomes,'Missing outcome inputs',String(f.unavailable));
+ const pending=f.registered>0&&f.matured===0&&f.registered>(f.unavailable??0)?'Awaiting maturity':'Unavailable';
+ pair(outcomes,'Prospective model Brier',observed?score(f.model_brier):pending);
+ pair(outcomes,'Prospective baseline Brier',observed?score(f.baseline_brier):pending);
+ pair(outcomes,'Scoring rule','Lower is better · compare within each period');
  }catch(error){text('observations-status',`${error.message}. Any retained values are from the previous read; they have not been refreshed.`);}finally{observationsBusy=false;$('observations-refresh').disabled=false;}
 }
 $('observations-refresh').addEventListener('click',refreshObservations);if(typeof pilotResearchPayload==='undefined')refreshObservations();setInterval(()=>{if(!document.hidden&&!document.querySelector('[data-panel="observations"]').hidden)refreshObservations();},60000);
