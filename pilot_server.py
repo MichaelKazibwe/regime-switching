@@ -44,6 +44,55 @@ def file_stamp(path):
     return info.st_dev, info.st_ino, info.st_mode, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
+class CloseMonitor:
+    """Local reference quotes. No writes to the model dataset or account ledgers."""
+
+    symbols = ("SPY", "IEF", "GLD")
+
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.previous = None
+        self.cache = None
+        self.checked = None
+
+    @staticmethod
+    def download(symbols, **options):
+        import yfinance as yf
+        return yf.download(symbols, **options)
+
+    def read(self, now):
+        import math
+        from datetime import timedelta
+
+        day = usable_session(now)
+        expected = str(day.date())
+        with self.lock:
+            if self.cache and self.cache["expected"] == expected:
+                ttl = 900 if self.cache["status"] == "CURRENT" else 60
+                if 0 <= time.monotonic() - self.checked < ttl:
+                    return self.cache
+            try:
+                raw = self.download(list(self.symbols), start=str((day - timedelta(days=14)).date()),
+                                    end=str((day + timedelta(days=1)).date()), auto_adjust=True,
+                                    threads=False, progress=False, timeout=6)
+                close = raw["Close"]
+                if (not close.index.is_unique or not close.index.is_monotonic_increasing
+                        or not close.columns.is_unique or close.index[-1] != day):
+                    raise ValueError("Reference session mismatch")
+                quotes = {s: float(close.loc[day, s]) for s in self.symbols}
+                if not all(math.isfinite(x) and x > 0 for x in quotes.values()):
+                    raise ValueError("Invalid reference price")
+                self.previous = dict(session=expected, quotes=quotes, fetched_at=now.isoformat())
+                status = "CURRENT"
+            except Exception:
+                LOG.warning("Reference close unavailable or incomplete, retaining dated observations")
+                status = "RETAINED" if self.previous else "UNAVAILABLE"
+            self.checked = time.monotonic()
+            self.cache = dict(status=status, expected=expected, observation=self.previous,
+                              currency="USD", execution_enabled=False)
+            return self.cache
+
+
 def pilot_news(cache):
     """Live preview sources are separate from the sealed historical headline capture."""
     if cache.synthetic:
@@ -191,6 +240,7 @@ class Pilot:
         self.daily_checked = 0.
         self.snapshot_root = None
         self.live_ui = False
+        self.close_monitor = CloseMonitor()
         self.macro_monitor_cache = None
         self.macro_monitor_lock = threading.Lock()
         self.recession_lock = threading.Lock()
@@ -634,6 +684,11 @@ def handler(pilot):
                     self.send(shell(live_ui=pilot.live_ui), kind="text/html; charset=utf-8")
                 elif self.path == "/api/ui-revision" and pilot.live_ui:
                     self.json({"revision": hashlib.sha256(shell()).hexdigest()})
+                elif self.path == "/api/reference-close" and pilot.live_ui and not pilot.secure:
+                    if app.synthetic:
+                        self.json({"status": "UNAVAILABLE", "execution_enabled": False})
+                    else:
+                        self.json(pilot.close_monitor.read(datetime.now(timezone.utc)))
                 elif self.path.startswith("/api/strategy-experiment/"):
                     status, payload = pilot.strategy_experiment(self.path.rsplit("/", 1)[-1])
                     self.json(payload, status)

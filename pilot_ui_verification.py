@@ -1,0 +1,392 @@
+"""Read-only local pilot visual checks. Use only a private, disposable browser context."""
+
+import argparse
+import csv
+import fcntl
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+
+
+BASE = "http://localhost:8501"
+CONTRAST = r"""root=>{
+ const colors=s=>s.match(/[\d.]+/g)?.map(Number);
+ const lum=c=>c.slice(0,3).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0)
+ const issues=new Map();let total=0;
+ for(const el of root.querySelectorAll('*')){
+   if(!el.offsetWidth||el.matches('svg *,option,:disabled')||!Array.from(el.childNodes).some(n=>n.nodeType===3&&n.textContent.trim()))continue;
+   const s=getComputedStyle(el),fg=colors(s.color);
+   let node=el,bg;
+   while(node){
+     const p=getComputedStyle(node);bg=colors(p.backgroundColor);
+     if(p.backgroundImage!=='none'||!bg||bg[3]>0&&bg[3]<1){bg=null;break}
+     if(bg[3]!==0)break;
+     node=node.parentElement;
+   }
+   if(!bg||!node||!fg)continue;
+   total++;
+   const a=lum(fg),b=lum(bg),ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+   const threshold=parseFloat(s.fontSize)>=(Number(s.fontWeight)>=700?18.67:24)?3:4.5;
+   if(ratio<threshold){
+     const key=el.tagName+'.'+el.className+' in '+el.parentElement.className+' '+s.color+' on '+bg.join(',');
+     issues.set(key,ratio.toFixed(2));
+   }
+ }
+ return [total,Object.fromEntries(issues)];
+}
+"""
+
+
+def reconcile_reference(payload, csv_path, drawdown):
+    """Rebuild the view from dated observations, without using labels as values."""
+    data = payload["growth_resilience"]["chart"]
+    dates = data["dates"]
+    with csv_path.open(newline="") as stream:
+        reader = csv.reader(stream)
+        name = "drawdown" if drawdown else "return"
+        assert next(reader) == [
+            "date",
+            f"Growth & Resilience {name} decimal",
+            f"60/40 US {name} decimal",
+        ]
+        rows = list(reader)
+    assert len(rows) >= 2
+    start = dates.index(rows[0][0])
+    assert [row[0] for row in rows] == dates[start:]
+    for j, key in enumerate(("Growth & Resilience", "60/40 US"), 1):
+        multiples = data["series"][key][start:]
+        assert len(multiples) == len(rows)
+        anchor = multiples[0]
+        for obs, row in zip(multiples, rows, strict=True):
+            assert len(row) == 3 and math.isfinite(obs) and obs > 0
+            if drawdown:
+                anchor = max(anchor, obs)
+            assert math.isclose(
+                float(row[j]), (obs - anchor) / anchor, abs_tol=1e-12, rel_tol=0
+            )
+    return len(rows)
+
+
+def run(engine, root):
+    from playwright.sync_api import sync_playwright, expect
+    from pilot_server import shell
+
+    if not __debug__:
+        raise RuntimeError("Visual verification requires enabled Python assertions")
+    base = BASE
+    phase = "after"
+    out = root / phase
+    out.mkdir(mode=0o700, parents=True, exist_ok=False)
+    (root / "responsive").mkdir(mode=0o700)
+    (root / "test-results").mkdir(mode=0o700)
+    account = dict(
+        x.split(": ", 1)
+        for x in Path("var/development-preview/login.txt").read_text().splitlines()
+        if ": " in x
+    )
+    result = dict(
+        commit=subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+        views={},
+        errors=[],
+        http=[],
+        expected=hashlib.sha256(shell()).hexdigest(),
+    )
+    groups = {
+        "decision-home": "home",
+        "weekly": "portfolios",
+        "dynamic": "portfolios",
+        "growth": "portfolios",
+        "proposal-analysis": "analysis",
+        "benchmark": "analysis",
+        "macro": "analysis",
+        "news": "intelligence",
+        "overview": "research",
+        "portfolio": "research",
+        "engines": "research",
+        "performance": "research",
+        "risk": "research",
+        "observations": "research",
+    }
+    with tempfile.TemporaryDirectory() as app_data, sync_playwright() as pw:
+        b = getattr(pw, engine).launch(
+            headless=True,
+            **(
+                {"env": {**os.environ, "MOZ_APP_DATA": app_data}}
+                if engine == "firefox"
+                else {}
+            ),
+        )
+        page = b.new_page(
+            viewport=dict(width=1440, height=1000),
+            locale="en-US",
+            reduced_motion="reduce",
+        )
+        locate = page.locator
+        page.set_default_timeout(12000)
+        page.on("pageerror", lambda e: result["errors"].append(type(e).__name__))
+        page.on(
+            "response",
+            lambda r: (
+                result["http"].append([r.status, r.url.split("?")[0][:65]])
+                if r.status >= 400
+                else None
+            ),
+        )
+        try:
+            page.goto(base + "/login")
+            if page.url != base + "/login":
+                raise RuntimeError("Unexpected login origin")
+            page.get_by_label("Username", exact=True).fill(account["Username"].strip())
+            page.get_by_label("Password", exact=True).fill(account["Password"].strip())
+            start = time.perf_counter()
+            page.get_by_role("button", name="Sign in", exact=True).click()
+            expect(locate("#workspace-search")).to_be_visible(timeout=30000)
+            result["served"] = locate("meta[name=pilot-ui-revision]").get_attribute(
+                "content"
+            )
+            result["revision_api"] = page.request.get(base + "/api/ui-revision").json()[
+                "revision"
+            ]
+            result["match"] = (
+                result["expected"] == result["served"] == result["revision_api"]
+            )
+            print("Source matches", result["match"], flush=True)
+            expect(locate("#reporting-metrics dd").first).to_be_visible(timeout=30000)
+            result["signInToMetricsMs"] = round((time.perf_counter() - start) * 1000)
+            close = locate(".close-monitor strong")
+            expect(close).to_be_visible(timeout=30000)
+            expect(close).not_to_contain_text("Checking", timeout=30000)
+            result["referenceClose"] = close.inner_text()
+            if result["referenceClose"].startswith("Market close"):
+                for symbol in ("SPY", "IEF", "GLD"):
+                    expect(locate(".close-monitor span")).to_contain_text(symbol + " $")
+            print("Reference panel", result["referenceClose"], flush=True)
+            result["defaultNight"] = locate("body").evaluate(
+                "e=>e.classList.contains('night')"
+            )
+            expect(locate("#decision-title")).to_be_visible(timeout=20000)
+            result["metricsSha256"] = hashlib.sha256(
+                locate("#reporting-metrics").inner_text().encode()
+            ).hexdigest()
+            result["proposalSha256"] = hashlib.sha256(
+                locate("#decision-brief-facts").inner_text().encode()
+            ).hexdigest()
+            result["shellBytes"] = len(shell())
+            result["contrast"] = {}
+            result["flows"] = {}
+            result["mobile"] = {}
+
+            def snap(dest):
+                page.screenshot(
+                    path=dest,
+                    mask=[
+                        locate("#pilot-account"),
+                        locate("input[type=email]"),
+                        locate("#decision-saved-reviews"),
+                    ],
+                    mask_color="#52617d",
+                )
+
+            for theme in ["dark", "light"]:
+                if (theme == "dark") != locate("body").evaluate(
+                    "e=>e.classList.contains('night')"
+                ):
+                    locate("#theme-toggle").click()
+                for view, group in groups.items():
+                    locate(f'[data-hub="{group}"]').click()
+                    locate(f'[data-view="{view}"]').click()
+                    panel = locate(f'[data-panel="{view}"]')
+                    expect(panel).to_be_visible(timeout=25000)
+                    page.wait_for_timeout(440)
+                    result["views"][theme + view] = [
+                        page.evaluate(
+                            "document.documentElement.scrollWidth-innerWidth"
+                        ),
+                        panel.locator("canvas:visible,svg:visible").count(),
+                        panel.evaluate(
+                            "e=>Array.from(e.querySelectorAll('select,input')).filter(x=>x.offsetWidth&&getComputedStyle(x).backgroundColor==='rgb(255, 255, 255)').length"
+                        ),
+                    ]
+                    result["contrast"][theme + view] = panel.evaluate(CONTRAST)
+                    if engine == "chromium":
+                        snap(out / (theme + "-" + view + ".png"))
+                    if engine == "chromium":
+                        page.set_viewport_size(dict(width=360, height=800))
+                        page.wait_for_timeout(75)
+                        result["mobile"][theme + view] = page.evaluate(
+                            "document.documentElement.scrollWidth-innerWidth"
+                        )
+                        page.set_viewport_size(dict(width=1440, height=1000))
+                locate("[data-hub=home]").click()
+            if result["match"]:
+
+                def verify(key, fn):
+                    try:
+                        fn()
+                        result["flows"][key] = True
+                    except Exception as e:
+                        result["flows"][key] = type(e).__name__
+
+                def chart():
+                    if locate("#load-reference").is_visible():
+                        locate("#load-reference").click()
+                    expect(locate("#reference-panel")).to_be_visible(timeout=12000)
+                    locate("#ref-range").select_option("1Y")
+                    locate("#ref-mode").select_option("loss")
+                    locate("#ref-chart").press("Home")
+                    expect(locate("#ref-readout")).to_contain_text("0.00%")
+                    with page.expect_download() as dl:
+                        locate("#ref-export").click()
+                    source = page.request.get(base + "/api/dashboard")
+                    assert source.ok
+                    payload = source.json()
+                    result["drawdownRows"] = reconcile_reference(
+                        payload, dl.value.path(), True
+                    )
+                    if engine == "chromium":
+                        locate("#executive-history").screenshot(
+                            path=out / "reference.png"
+                        )
+                    locate("#ref-mode").select_option("return")
+                    locate("#ref-range").select_option("ALL")
+                    with page.expect_download() as dl:
+                        locate("#ref-export").click()
+                    result["returnRows"] = reconcile_reference(
+                        payload, dl.value.path(), False
+                    )
+                    assert result["returnRows"] == len(
+                        payload["growth_resilience"]["chart"]["dates"]
+                    )
+
+                verify("comparison", chart)
+
+                def currency():
+                    locate("#workspace-currency").click()
+                    locate("#uganda-fx-amount").fill("3750000")
+                    locate("#uganda-fx-rate").fill("3750")
+                    locate("#uganda-fx-submit").click()
+                    expect(locate("#uganda-fx-result")).to_contain_text("USD 1000.00")
+                    with page.expect_download() as dl:
+                        locate("#uganda-fx-download").click()
+                    assert (
+                        json.load(open(dl.value.path()))["estimated_amount"]
+                        == "1000.00"
+                    )
+
+                verify("currency", currency)
+
+                def assets():
+                    locate("[data-hub=research]").click()
+                    expect(locate("#full-universe")).to_be_visible()
+                    count = locate(".asset-tile").count()
+                    locate("#full-universe").check()
+                    assert locate(".asset-tile").count() >= count
+                    locate("[data-view=portfolio]").click()
+                    locate("#held-only").uncheck()
+                    locate("#sort-symbol").click()
+                    expect(locate("#sort-symbol").locator("..")).to_have_attribute(
+                        "aria-sort", "ascending"
+                    )
+                    with page.expect_download() as dl:
+                        locate("#download-csv").click()
+                    assert dl.value.path().stat().st_size > 30
+                    locate("[data-hub=home]").click()
+
+                verify("holdings", assets)
+                locate("[data-hub=home]").click()
+
+                def choices():
+                    for value in locate("#decision-portfolio option").evaluate_all(
+                        "os=>os.map(o=>o.value)"
+                    ):
+                        locate("#decision-portfolio").select_option(value)
+                        expect(locate("#proposal-strip strong")).to_have_count(4)
+                    for value in ["firm", "government", "investor", "analyst"]:
+                        locate("#decision-audience").select_option(value)
+                    locate(".rail-toggle").click()
+                    expect(locate(".rail-toggle")).to_have_attribute(
+                        "aria-expanded", "false"
+                    )
+                    locate(".rail-toggle").click()
+
+                verify("perspectives", choices)
+
+                page.evaluate("window.scrollTo(0,0)")
+                page.reload()
+                expect(locate("#reporting-metrics dd").first).to_be_visible()
+                result["lightPersisted"] = locate("body").evaluate(
+                    "e=>!e.classList.contains('night')"
+                )
+                locate("#theme-toggle").click()
+                result["widths"] = {}
+                for w, h in [
+                    (1920, 1080),
+                    (1680, 1050),
+                    (1440, 900),
+                    (1366, 768),
+                    (1280, 800),
+                    (1024, 768),
+                    (820, 1180),
+                    (768, 1024),
+                    (430, 932),
+                    (390, 844),
+                    (360, 800),
+                ]:
+                    page.set_viewport_size(dict(width=w, height=h))
+                    page.wait_for_timeout(160)
+                    result["widths"][w] = page.evaluate(
+                        "document.documentElement.scrollWidth-innerWidth"
+                    )
+                    if engine == "chromium":
+                        snap(root / "responsive" / f"{w}.png")
+        finally:
+            (root / "test-results" / f"{phase}-{engine}.json").write_text(
+                json.dumps(result, indent=2)
+            )
+            print(len(result["views"]), result["errors"], result["http"][:4])
+            if locate("#pilot-logout").is_visible():
+                locate("#pilot-logout").click()
+            b.close()
+    checks = [
+        result["match"],
+        result["defaultNight"],
+        result.get("lightPersisted"),
+        not result["errors"],
+        not result["http"],
+        len(result["views"]) == 2 * len(groups),
+        len(result["flows"]) == 4,
+        all(v is True for v in result["flows"].values()),
+        len(result.get("widths", {})) == 11 and not any(result["widths"].values()),
+        not any(result["mobile"].values()),
+        not any(
+            v[0] or (k.startswith("dark") and v[2]) for k, v in result["views"].items()
+        ),
+        not any(issues for count, issues in result["contrast"].values()),
+    ]
+    if not all(checks):
+        raise RuntimeError("Review local visual checks in " + str(root))
+    return result
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("engine", choices=["chromium", "firefox", "webkit"])
+    args = parser.parse_args()
+    os.environ.setdefault(
+        "PLAYWRIGHT_BROWSERS_PATH", str(Path("var/v1-qa-webkit").resolve())
+    )
+    from local_v1_check import STATE, sample, safe
+
+    STATE.mkdir(parents=True, exist_ok=True)
+    with (STATE / "qa.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if not safe(sample()):
+            raise SystemExit(75)
+        path = Path(tempfile.mkdtemp(prefix="ui-" + args.engine + "-", dir=STATE))
+        print(path, flush=True)
+        run(args.engine, path)

@@ -56,6 +56,8 @@ def tick(root=ROOT):
                         "local_observation_scheduler.py",
                         "scheduled_strategy_validation.py",
                         "refresh_strategy_dashboard.py",
+                        "strategy_training_data.py",
+                        "capture_growth_inputs.py",
                         "live_observation_cycle.py",
                         "strategy_operations.py",
                         "investor_macro_feed.py",

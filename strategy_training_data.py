@@ -123,6 +123,47 @@ def recover_provider_session(prices, session, download, root, *, pointer=None):
     return pd.concat([prices, retry.loc[[missing]]]).sort_index(), [evidence]
 
 
+def recover_latest_close(prices, session, download, root):
+    """Retry a missing final provider close only against matching adjusted history."""
+    import pandas_market_calendars as mcal
+
+    if prices.empty or not prices.index.is_unique or not prices.index.is_monotonic_increasing:
+        return prices, []
+    if not prices.columns.is_unique or not set(DIVERSIFIED_ASSETS).issubset(prices):
+        return prices, []
+    if prices.index[-1] == session and not prices.loc[session, list(DIVERSIFIED_ASSETS)].isna().any():
+        return prices, []
+    days = mcal.get_calendar("NYSE").schedule(session - pd.Timedelta(days=14), session).index
+    if (len(days) < 4 or days[-1] != session or prices.index[-1] not in days[-2:]
+            or not days[:-1].isin(prices.index).all()):
+        return prices, []
+    original = prices.reindex(days)[list(DIVERSIFIED_ASSETS)]
+    missing = list(original.columns[original.iloc[-1].isna()])
+    if not missing:
+        return prices, []
+    raw = download(missing, start=str(days[0].date()), end=str((session + pd.Timedelta(days=1)).date()),
+                   auto_adjust=True, threads=False, progress=False, timeout=20)
+    if raw.empty:
+        raise ValueError("Latest close retry returned no observations")
+    retry = raw["Close"]
+    if isinstance(retry, pd.Series) and len(missing) == 1:
+        retry = retry.to_frame(missing[0])
+    retry.index = pd.DatetimeIndex(retry.index).tz_localize(None)
+    if (not retry.index.equals(days) or not retry.columns.is_unique
+            or set(retry.columns) != set(missing)):
+        raise ValueError("Incomplete latest close retry")
+    values = retry[missing].to_numpy(dtype=float)
+    if (not np.isfinite(values).all() or (values <= 0).any()
+            or not np.allclose(values[:-1], original[missing].iloc[:-1].to_numpy(dtype=float),
+                               rtol=1e-7, atol=0)):
+        raise ValueError("Conflicting or incomplete latest adjusted closes")
+    result = prices.copy()
+    result.loc[session, missing] = values[-1]
+    evidence = root / "latest-adjusted-close-retry.csv"
+    private_write(evidence, retry.to_csv())
+    return result, [evidence]
+
+
 def capture(output, base_macro_manifest, *, clock=None, global_panel_manifest=None):
     import yfinance as yf
     from fetch_strategy_macro import SERIES, fetch_series
@@ -161,6 +202,8 @@ def capture(output, base_macro_manifest, *, clock=None, global_panel_manifest=No
     if raw is not None:
         prices, extra_files = recover_provider_session(
             prices, session, yf.download, root, pointer=Path("var/dashboard-live/latest.json"))
+        prices, recovered = recover_latest_close(prices, session, yf.download, root)
+        extra_files.extend(recovered)
     prices = validate_prices(prices, session)
     private_write(root / "prices.csv", prices.to_csv())
     print(

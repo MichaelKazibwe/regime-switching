@@ -27,6 +27,10 @@ function renderReporting() {
   const fact = (name, value) => {
     const row = el('div');
     row.append(el('dt', name), el('dd', value));
+    if (/return|drawdown/i.test(name) && Number.isFinite(parseFloat(value))) {
+      const n = parseFloat(value);
+      if (n) row.lastChild.className = n < 0 ? 'negative' : 'positive';
+    }
     facts.append(row);
   };
   const percent = value => Number.isFinite(value) ? `${(value * 100).toFixed(2)}%` : 'Unavailable';
@@ -74,7 +78,8 @@ async function loadReporting() {
     reportingData = data;
     text('reporting-status', data.exceptions.length ? data.exceptions.join(' ')
       : data.evidence_kind === 'SYNTHETIC_QA' ? 'Synthetic test evidence' : 'Verified market inputs · research model portfolios');
-    text('reporting-dates', `Market close ${data.market_close || data.market_session} · Collected ${data.collection_time || 'unavailable'} · Latest published allocation ${data.weekly?.allocation_session || 'unavailable'} · Client review required`);
+    const utc=value=>value&&Number.isFinite(Date.parse(value))?new Date(value).toISOString().slice(0,16).replace('T',' ')+' UTC':value||'unavailable';
+    text('reporting-dates', `Market close ${data.market_close?utc(data.market_close):data.market_session} · Collected ${utc(data.collection_time)} · Latest published allocation ${data.weekly?.allocation_session || 'unavailable'} · Client review required`);
     renderReporting();
   } catch (_) {
     if (reportingData) {
@@ -102,7 +107,7 @@ const decisionWorkspace=(()=>{
   let payload=null,selected='aggregate',fetchedAt=0,pending=false,error=null;
   const pct=(v,n=1)=>Number.isFinite(v)?`${(v*100).toFixed(n)}%`:'Unavailable';
   const active=()=>payload?.portfolios[selected]||null;
-  const palette={cash:'#7b879e',equity:'#7061d7',government:'#158679',credit:'#c58b27',real_assets:'#bc6576',alternative:'#4f8cad'};
+  const palette={cash:'var(--benchmark)',equity:'var(--accent)',government:'var(--teal)',credit:'var(--warning)',real_assets:'var(--critical)',alternative:'var(--info)'};
   function metric(parent,label,value,note){const node=el('div',undefined,'decision-metric');node.append(el('span',label),el('strong',value));if(note)node.append(el('small',note));parent.append(node);}
   function bindContext(){
     const p=active();if(!p)return;const c=p.context;
@@ -115,7 +120,20 @@ const decisionWorkspace=(()=>{
     metric(metrics,'Estimated annual price swings',pct(p.estimated_volatility,2),'Model estimate, not a loss boundary');
     renderBrief(p);drawAllocation(p);renderChanges(p);renderAnalysis(p);
     const evidence=$('decision-evidence');evidence.replaceChildren();
-    for(const [label,value] of [['Portfolio type',c.kind],['Price cutoff',c.price_as_of],['Market context',c.context_as_of],['Currency',c.currency],['Review state',c.approval_state],['Version',c.revision],['Context identity',c.context_id]]){const line=el('p');line.append(el('strong',label+': '),document.createTextNode(value));evidence.append(line);}
+    function evidenceField(label,value){
+      if(!/^[a-f0-9]{64}$/i.test(value)){
+        const line=el('p');line.append(el('strong',label+' · '),document.createTextNode(value));return line;
+      }
+      const details=el('details'),copy=el('button','Copy identifier','button quiet');
+      copy.type='button';
+      copy.onclick=async()=>{
+        try{await navigator.clipboard.writeText(value);copy.textContent='Copied';}
+        catch{copy.textContent='Select the identifier to copy manually';}
+      };
+      details.append(el('summary',label+' · '+value.slice(0,12)+'…'),el('code',value),copy);
+      return details;
+    }
+    for(const [label,value] of [['Portfolio type',c.kind],['Price cutoff',c.price_as_of],['Market context',c.context_as_of],['Currency',c.currency],['Review state',c.approval_state],['Version',c.revision],['Context identity',c.context_id]]){evidence.append(evidenceField(label,value));}
     for(const [label,value] of [['Model validation',payload.catalogue.model.independent_validation],['Responsible owner',payload.catalogue.model.owner],['Data rights',payload.catalogue.datasets.rights_qualification],['Independent securities reconciliation',payload.catalogue.datasets.independent_securities_reconciliation]]){const line=el('p');line.append(el('strong',label+': '),document.createTextNode(human(value)));evidence.append(line);}
     evidence.append(el('p',`Prepared ${c.generated_at} · Model identity ${c.model_id}`),
       el('p',`Review revision ${p.review_revision}`),el('p',p.methodology));
@@ -276,6 +294,22 @@ const decisionWorkspace=(()=>{
 
   function renderBrief(p) {
     $('decision-brief').hidden = false;
+    $('executive').hidden = false;
+    const strip = $('proposal-strip');
+    strip.replaceChildren();
+    for (const [label,value] of [['Invested assets',String(p.asset_count)],['Cash target',pct(p.cash,2)],
+        ['Est. annual volatility',pct(p.estimated_volatility,2)],['Replay drawdown',pct(p.replay.max_drawdown,2)]]) {
+      const tile = el('div');
+      tile.append(el('span',label),el('strong',value));
+      strip.append(tile);
+    }
+    const stress = $('home-stress');
+    stress.replaceChildren();
+    for (const [name,value] of Object.entries(p.shocks)) {
+      const row = el('div',undefined,'decision-change-row');
+      row.append(el('span',name),el('strong',pct(value,2),value<0?'negative':value>0?'positive':''));
+      stress.append(row);
+    }
     const review = decisionFor(p);
     const canReview = payload.role === 'tester' && !payload.retained && !error;
     const action = $('decision-review');
@@ -1075,6 +1109,7 @@ const decisionWorkspace=(()=>{
   function renderPublication(publication, stale) {
     if (!publication) return;
     const daily = publication.market_session;
+    document.dispatchEvent(new CustomEvent('regime:published',{detail:daily}));
     const weekly = publication.weekly_session || 'unavailable';
     text('decision-publication', `Daily close ${daily} · Weekly prices ${weekly} · ${stale ? 'Publication behind' : (publication.weekly_session ? 'Current' : 'Daily close current')}`);
     const pipeline = publication.pipeline || {status: 'UNAVAILABLE', stages: {}};

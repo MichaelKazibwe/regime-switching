@@ -34,3 +34,111 @@ body{background:#f2f6f6}.sidebar{background:linear-gradient(165deg,#102c3b,#132c
 }
 .growth-legend button[aria-pressed=false] { opacity: 1; border-style: dashed; }
 .growth-series-toggle[aria-pressed=false]::before { background: transparent; }
+
+/* REGIME semantic tokens. Standalone reports and the authenticated pilot share these. */
+@media screen {
+  html body {
+    color-scheme:light;
+    --paper:#f4f7fb;--navy:#0f172a;--surface:#fff;--surface-soft:#f8fafc;--hover:#eef2ff;
+    --selected:#252d52;--ink:#0f172a;--secondary:#475569;--muted:#64748b;--disabled:#606f86;
+    --accent:#4f46e5;--link:#4338ca;--teal:#0f766e;--positive:#047857;--negative:#b91c1c;
+    --warning:#b45309;--info:#1d4ed8;--critical:#be123c;--alternative:#7e22ce;
+    --border:#dce3ed;--control:#75859c;--chart-grid:#dce3ed;--benchmark:#475569;
+    --action:#0f766e;--action-hover:#115e59;--band:rgba(99,102,241,.18);
+    --chart-ink:var(--secondary);--terminal-ink:var(--ink);--green:var(--positive);--line:var(--border);
+    --unit:8px;--pad:20px;--radius:12px;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+    --shadow:0 2px 6px #0f172a06;--focus:var(--teal);
+    background:var(--paper);color:var(--ink);font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    letter-spacing:normal;font-variant-numeric:tabular-nums;
+  }
+  html body.night {
+    color-scheme:dark;--paper:#0b1120;--surface:#162236;--surface-soft:#1e293b;--hover:#24334a;
+    --ink:#f1f5f9;--secondary:#a8b5c9;--muted:#94a3b8;--disabled:#8493aa;
+    --accent:#818cf8;--link:#a5b4fc;--teal:#2dd4bf;--positive:#34d399;--negative:#f87171;
+    --warning:#fbbf24;--info:#60a5fa;--critical:#fb7185;--alternative:#c084fc;
+    --border:#2b3a50;--control:#71849f;--chart-grid:#263449;--benchmark:#cbd5e1;--shadow:none;
+  }
+  html body .sidebar {background:var(--navy);color:#f1f5f9}
+  html body :is(.panel,.card,.decision-metric,.cycle-metric,.reference-metric,.indicator-card,.asset-tile,.decision-queue-card,dialog,.kpi,.metric,.fact) {
+    background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);
+  }
+  html body :is(.panel,.card){padding:var(--pad);min-width:0}
+  html body main :is(h1,h2,h3,h4,dt,dd,strong,summary,th,td,label,legend){color:var(--ink)}
+  html body main h1 {font-size:clamp(28px,2vw,32px);font-weight:650;line-height:1.2}
+  html body main h2 {font-size:19px;font-weight:600;line-height:1.3}
+  html body main h3 {font-size:16px;font-weight:600}
+  html body main :is(.muted,.small,small,.subtitle,.eyebrow,.workspace-breadcrumb,caption,.panel p,.panel li,.panel label){color:var(--secondary);font-size:13px}
+  html body main :is(.positive,.gain){color:var(--positive)}
+  html body main :is(.negative,.loss,.error,[role=alert]){color:var(--negative)}
+  html body main :is(.warning,.stale){color:var(--warning)}
+  html body main :is(.text-button,a:not(.button)){color:var(--link)}
+  html body :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea,option,optgroup,.workspace-search,.button.quiet,button.secondary){
+    color:var(--ink);background:var(--surface-soft);border:1px solid var(--control);
+    padding:8px 12px;border-radius:8px;font-size:14px;max-width:100%;min-width:0;
+  }
+  html body :is(button,input,select,textarea,summary){accent-color:var(--teal);font-family:inherit}
+  html body :is(input,textarea)::placeholder{color:var(--secondary);opacity:1}
+  html body :is(.button:not(.quiet),button[type=submit]:not(.quiet)){
+    background:var(--action);color:white;border:1px solid transparent;padding:9px 14px;border-radius:8px;font-size:14px;
+  }
+  html body :is(.button:not(.quiet),button[type=submit]:not(.quiet)):hover{background:var(--action-hover)}
+  html body :is(.button.quiet,.workspace-search,.asset-tile):hover{background:var(--hover);color:var(--ink)}
+  html body :is(input,select,button,textarea):disabled{background:var(--surface-soft);color:var(--disabled);cursor:not-allowed;opacity:1}
+  html body :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+  html body .sidebar :focus-visible{outline-color:#2dd4bf}
+  html body :is(table,tbody,thead,tr,td,th){background:transparent;color:var(--ink);font-size:13px;border-color:var(--border)}
+  html body main table thead th{position:sticky;top:0;background:var(--surface-soft);color:var(--secondary);z-index:1;text-transform:none;letter-spacing:normal}
+  html body main tbody tr:hover{background:var(--hover)}
+  html body :is(th,td){padding:10px 12px;font-variant-numeric:tabular-nums}
+  html body td.numeric{text-align:right;font-family:var(--mono)}
+  html body .table-scroll{overflow:auto;max-height:65vh;max-width:100%}
+  html body canvas{background:transparent;max-width:100%}
+  html body main :is(.decision-evidence,.source-banner,.decision-brief-perspective,.private-chip,.portfolio-identity,.market-tile,.comparison-insight,.weekly-rationale,.asset-detail,.decision-brief-facts>div){
+    background:var(--surface-soft);color:var(--secondary);border-color:var(--border)
+  }
+  html body main :is(.eyebrow,.private-chip,.decision-state){font-size:12px;letter-spacing:.02em;color:var(--link)}
+  html body :is(.decision-view,.view,.field,.top-actions,.panel-head){min-width:0;max-width:100%}
+  html body summary {cursor:pointer;padding:6px 0}
+  html body code {font:13px var(--mono);overflow-wrap:anywhere}
+  html body [aria-busy=true]{cursor:progress}
+  html body dialog::backdrop{background:#020617ab}
+}
+@media (prefers-reduced-motion:no-preference){
+  button,a,summary{transition:background-color .15s,color .15s,border-color .15s}
+}
+@media (prefers-reduced-motion:reduce){
+  html body *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+@media print{
+  body,body.night,body.night main *{background:white!important;color:#111827!important;box-shadow:none!important}
+  .sidebar,.top-actions,.workspace-subnav,.rail-toggle{display:none!important}
+  main{margin:0!important}
+}
+@media screen {
+  html body main :is(.growth-hero,.intelligence-strip){
+    color:var(--ink);background:var(--surface);border:1px solid var(--border);
+    border-inline-start:4px solid var(--accent);border-radius:var(--radius);padding:24px;
+  }
+  html body main :is(.growth-hero,.intelligence-strip) :is(p,small,.muted,.small){color:var(--secondary)}
+  html body main :is(.growth-hero,.intelligence-strip) :is(h2,h3,strong){color:var(--ink)}
+  html body main :is(.growth-hero,.intelligence-strip) .eyebrow{color:var(--link)}
+  html body main .card h3,html body main .growth-view .card h3{color:var(--ink)}
+  html body main .panel .pill,html body main .pill,html body main .insight-number,
+  html body main .lab-probabilities,html body main .guidance-card {
+    color:var(--ink);background:var(--surface-soft);border-color:var(--border)
+  }
+  html body main .panel .muted,html body main .muted,html body main .cycle-metric>span,
+  html body main .asset-tile .tile-bucket,html body main .news-item .news-topic,
+  html body main .lab-probabilities .field :is(label,small){color:var(--secondary)}
+  html body main .chart-legend{font-size:12px;color:var(--secondary)}
+  html body main .legend-line.green{background:var(--accent)}
+  html body main .legend-band{background:var(--band)}
+  html body main .legend-line.gold{background:none;border-top:2px dashed var(--benchmark)}
+  html body main #news-refresh{background:var(--action);color:white}
+  html body main #asset-rows td:nth-child(n+3):nth-child(-n+6){text-align:right;font-family:var(--mono)}
+  html body main #asset-rows .weight-bar{background:var(--teal);margin-inline-start:auto}
+  html body main #asset-rows .text-button{color:var(--link)}
+  html body main .table-wrap{overflow:auto;max-width:100%}
+  html body main .table-tools{flex-wrap:wrap}
+  html body main button[aria-pressed=true]:not(.quiet){border-color:var(--accent)}
+}

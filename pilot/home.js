@@ -39,7 +39,13 @@ breadcrumb.className = 'workspace-breadcrumb';
 breadcrumb.id = 'workspace-breadcrumb';
 const pageTitle = document.getElementById('page-title');
 pageTitle.tabIndex = -1;
-let research, loadingResearch, requestedView;
+let research, loadingResearch, requestedView, inFlight;
+function dashboardEvidence(){
+  if(!inFlight) inFlight=fetch('/api/dashboard',{signal:AbortSignal.timeout(20000)})
+    .then(r=>{if(!r.ok)throw Error('Research unavailable');return r.json();})
+    .finally(()=>{inFlight=null;});
+  return inFlight;
+}
 
 function updateWorkspaceNav(name) {
   const group = workspaceGroups.find(group => group.views.includes(name));
@@ -47,6 +53,7 @@ function updateWorkspaceNav(name) {
   document.body.dataset.currentView = name;
   history.replaceState(null, '', '#' + name);
   homeJump.value = name;
+  if(name==='decision-home')pageTitle.textContent='Investment overview';
   breadcrumb.textContent = group.id === 'home' ? group.label : group.label + ' / ' + workspaceLabels[name];
   document.querySelector('.subtitle').textContent = {
     home:'Your current proposal and the decisions that need attention.',
@@ -62,6 +69,7 @@ function updateWorkspaceNav(name) {
   }
   for (const button of homeSubnav.children) {
     const active = name === button.dataset.view;
+    if(!button.dataset.view)continue;
     button.hidden = !group.views.includes(button.dataset.view);
     button.classList.toggle('active', active);
     if (active) button.setAttribute('aria-current', 'page');
@@ -95,9 +103,7 @@ async function pilotView(name, focus = true) {
     homeHealth.hidden = false;
     homeHealth.textContent = 'Loading research views…';
     loadingResearch = (async () => {
-      const response = await fetch('/api/dashboard', {signal: AbortSignal.timeout(20000)});
-      if (!response.ok) throw Error('Research views unavailable');
-      const payload = await response.json();
+      const payload = await dashboardEvidence();
       research = initializeResearch(payload, requestedView);
       document.body.removeAttribute('data-home-shell');
       homeHealth.hidden = true;
@@ -121,9 +127,23 @@ for (const group of workspaceGroups) {
   button.dataset.hub = group.id;
   const icon = document.createElement('span');
   icon.className = 'hub-icon';
-  icon.textContent = group.icon;
+  const paths = {
+    home:'M3 10 12 3 21 10V21H14V14H10V21H3Z',
+    portfolios:'M3 7H21V20H3Z M8 7V4H16V7 M3 12H21 M11 12V14H13V12',
+    analysis:'M4 3V20H21 M8 16V10 M13 16V5 M18 16V8',
+    intelligence:'M2 12H7L10 4L14 20L17 12H22',
+    research:'M4 4V20 M9 4V20 M14 5L20 19'
+  };
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 24 24');
+  const path=document.createElementNS(svg.namespaceURI,'path');
+  path.setAttribute('d',paths[group.id]);
+  svg.append(path);
+  icon.append(svg);
+  button.title=group.label;
+  button.setAttribute('aria-label',group.label);
   icon.setAttribute('aria-hidden', 'true');
-  button.append(icon, document.createTextNode(group.label));
+  const caption=document.createElement('span');caption.textContent=group.label;button.append(icon,caption);
   button.addEventListener('click', () => pilotView(group.views[0]));
   homeNavigation.append(button);
 }
@@ -132,7 +152,7 @@ for (const [name, label] of Object.entries(workspaceLabels)) {
   const button = document.createElement('button');
   button.className = 'nav';
   button.dataset.view = name;
-  button.textContent = label;
+  button.textContent = name === 'decision-home' ? 'Weekly proposal' : label;
   button.addEventListener('click', () => pilotView(name));
   homeSubnav.append(button);
 }
@@ -169,12 +189,29 @@ document.addEventListener('keydown', event => {
     homeSearch.click();
   }
 });
-document.getElementById('theme-toggle').addEventListener('click', event => {
-  if (research) return;
-  const dark = document.body.classList.toggle('night');
-  event.target.setAttribute('aria-pressed', String(dark));
-  event.target.textContent = dark ? 'Day mode' : 'Night mode';
+document.getElementById('theme-toggle').addEventListener('click', () => {
+  const dark = !document.body.classList.contains('night');
+  setMode(dark);
+  remember('theme',dark?'dark':'light');
+  document.dispatchEvent(new Event('regime:palette'));
 });
+const collapse = document.createElement('button');
+collapse.className = 'rail-toggle';
+collapse.type = 'button';
+collapse.setAttribute('aria-label','Collapse navigation');
+homeNavigation.after(collapse);
+function rail(compact){
+  document.body.classList.toggle('rail',compact);
+  collapse.setAttribute('aria-expanded',String(!compact));
+  collapse.setAttribute('aria-label',compact?'Expand navigation':'Collapse navigation');
+  collapse.textContent = compact?'›':'‹  Collapse';
+}
+rail(preference('rail','wide')==='compact');
+collapse.onclick=()=>{
+  const compact = !document.body.classList.contains('rail');
+  rail(compact);
+  remember('rail',compact?'compact':'wide');
+};
 document.body.dataset.homeShell = '';
 const initialView = location.hash.slice(1);
 showHomeView(homeViews.has(initialView) ? initialView : 'decision-home');
@@ -183,4 +220,203 @@ if (Object.hasOwn(workspaceLabels, initialView) || Object.hasOwn(workspaceAliase
     history.replaceState(null, '', '#' + initialView);
     pilotView(initialView, false);
   }
+}
+
+// The historical reference is independent of the selected weekly proposal.
+{
+  const byId=id=>document.getElementById(id);
+  const plot=byId('ref-chart'), range=byId('ref-range'), begin=byId('ref-start'), end=byId('ref-end');
+  const mode=byId('ref-mode'), readout=byId('ref-readout'), save=byId('ref-export');
+  const loadButton=byId('load-reference');
+  for(const [label,target] of [['Daily marks','reporting-heading'],['Review queue','decision-queue-heading'],['Allocation','decision-allocation-chart']]){
+    const jump=document.createElement('button');
+    jump.className='nav'; jump.textContent=label;
+    jump.onclick=()=>{
+      const section=byId(target).closest('section,article');
+      section.tabIndex=-1;
+      section.focus({preventScroll:true});
+      section.scrollIntoView({block:'start'});
+    };
+    jump.hidden=document.body.dataset.currentView!=='decision-home';
+    document.addEventListener('regime:view-changed',e=>{jump.hidden=e.detail.name!=='decision-home';});
+    homeSubnav.append(jump);
+  }
+  byId('home-risk').onclick=()=>pilotView('proposal-analysis');
+  byId('open-monitor').onclick=()=>pilotView('macro');
+  let rows=[],points=[],cursor=0,frame;
+  const percent=v=>(v*100).toFixed(2)+'%';
+  function draw(){
+    const width=plot.clientWidth,height=plot.clientHeight;
+    if(!width)return;
+    const pixel=Math.min(devicePixelRatio,2);
+    plot.width=width*pixel;plot.height=height*pixel;
+    if(points.length<2)return;
+    const ctx=plot.getContext('2d'), style=getComputedStyle(document.body);
+    const color=key=>style.getPropertyValue('--'+key).trim();
+    ctx.scale(pixel,pixel);
+    const values=points.flatMap(r=>r.slice(1));
+    const low=Math.min(0,...values),high=Math.max(0,...values);
+    const x=i=>66+i*(width-76)/(points.length-1);
+    const y=v=>height-28-(v-low)*(height-46)/(high-low||1);
+    ctx.font='12px system-ui';ctx.fillStyle=color('chart-ink');ctx.strokeStyle=color('chart-grid');
+    for(let i=0;i<=(high===low?0:4);i++){
+      const v=low+(high-low)*i/4;
+      ctx.fillText((v*100).toFixed(1)+'%',0,y(v)+4);
+      ctx.beginPath();ctx.moveTo(66,y(v));ctx.lineTo(width-10,y(v));ctx.stroke();
+    }
+    ctx.fillText(points[0][0],66,height-6);
+    ctx.fillText(points.at(-1)[0],width-83,height-6);
+    for(const j of [1,2]){
+      ctx.strokeStyle=color(j===1?'accent':'benchmark');ctx.lineWidth=2;
+      ctx.setLineDash(j===1?[]:[6,5]);ctx.beginPath();
+      points.forEach((row,i)=>ctx.lineTo(x(i),y(row[j])));
+      ctx.stroke();
+    }
+    ctx.strokeStyle=color('teal');ctx.lineWidth=1;ctx.beginPath();
+    ctx.moveTo(x(cursor),10);ctx.lineTo(x(cursor),height-28);ctx.stroke();
+    const [day,a,b]=points[cursor];
+    readout.textContent=day+' · Solid — Growth & Resilience '+percent(a)+' · Dashed — 60/40 US '+percent(b);
+  }
+  function refreshPlot(){
+    cancelAnimationFrame(frame);frame=requestAnimationFrame(draw);
+  }
+  function calculate(){
+    const selected=rows.filter(r=>r[0]>=begin.value&&r[0]<=end.value);
+    const peak=[0,0,0];
+    points=selected.map(row=>[row[0],...[1,2].map(j=>{
+      peak[j]=Math.max(peak[j],row[j]);
+      return row[j]/(mode.value==='loss'?peak[j]:selected[0][j])-1;
+    })]);
+    cursor=Math.max(0,points.length-1);
+    save.disabled=points.length<2;
+    if(save.disabled)readout.textContent='Select at least two observed dates.';
+    refreshPlot();
+  }
+  plot.onpointermove=e=>{
+    cursor=Math.max(0,Math.min(points.length-1,Math.round((e.offsetX-66)/(plot.clientWidth-76)*(points.length-1))));
+    refreshPlot();
+  };
+  plot.onkeydown=e=>{
+    if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+    e.preventDefault();
+    cursor=Math.max(0,Math.min(points.length-1,e.key==='Home'?0:e.key==='End'?points.length-1:cursor+(e.key==='ArrowRight'?1:-1)));
+    refreshPlot();
+  };
+  save.onclick=()=>{
+    if(points.length<2)return;
+    const name=mode.value==='loss'?'drawdown':'return';
+    const csv=['date,Growth & Resilience '+name+' decimal,60/40 US '+name+' decimal',...points.map(row=>row.join(','))];
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([csv.join('\n')],{type:'text/csv'}));
+    a.download='REGIME-historical-'+name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
+  const presets=new Map();
+  range.onchange=()=>{
+    if(range.value!=='Custom'){begin.value=presets.get(range.value);end.value=rows.at(-1)[0];calculate();}
+  };
+  begin.onchange=end.onchange=()=>{range.value='Custom';calculate();};
+  mode.onchange=calculate;
+  document.addEventListener('regime:palette',refreshPlot);
+  new ResizeObserver(refreshPlot).observe(plot);
+  let macroSession, macroPending=false;
+  async function loadSignal(session){
+    if(macroPending||!session||session===macroSession)return;
+    const hint=byId('executive-regime');
+    hint.textContent='Checking dated macro evidence…';
+    macroPending=true;
+    try{
+      const response=await fetch('/api/macro-alpha',{signal:AbortSignal.timeout(10000)});
+      if(!response.ok)throw Error();
+      const evidence=await response.json(), f=evidence.forecast;
+      const probs=f?.prediction?.probabilities;
+      if(f?.market_session!==session||!Array.isArray(probs)||!probs.length||
+          !probs.every(v=>Number.isFinite(v)&&v>=0&&v<=1)||Math.abs(probs.reduce((a,b)=>a+b,0)-1)>1e-6||
+          f.regimes?.length!==probs.length||f.portfolio_activation_enabled!==false)throw Error();
+      const best=probs.indexOf(Math.max(...probs));
+      hint.textContent=(evidence.stale?'Stale · ':'')+'Shadow forecast · '+session+' · '+f.prediction.settings.horizon_sessions+
+        ' sessions · '+f.regimes[best].replaceAll('_',' ')+' '+percent(probs[best])+
+        (f.strict_full_input_available?'':' · partial inputs')+' · no allocation override';
+      macroSession=evidence.stale?null:session;
+    }catch{hint.textContent='No matching verified regime forecast · proposal figures remain separate.';}
+    finally{macroPending=false;}
+  }
+  document.addEventListener('regime:published',e=>loadSignal(e.detail));
+  function reference(payload){
+    const g=payload.growth_resilience,c=g?.chart;
+    if(g?.name!=='Growth & Resilience'||!c||!c.series[g.name]||!c.series['60/40 US'])throw Error('Missing series');
+    rows=c.dates.map((day,i)=>[day,c.series[g.name][i],c.series['60/40 US'][i]]);
+    if(rows.length<2||rows.some(([day,a,b],i)=>!/^\d{4}-\d{2}-\d{2}$/.test(day)||(i&&day<=rows[i-1][0])||
+       ![a,b].every(v=>Number.isFinite(v)&&v>0)))throw Error('Unsupported observations');
+    const first=rows[0][0],last=rows.at(-1)[0];
+    begin.min=end.min=first;begin.max=end.max=last;
+    range.replaceChildren();
+    for(const label of ['1D','1W','1M','3M','6M','YTD','1Y','3Y','5Y','ALL','Custom']){
+      const date=new Date(last+'T00:00:00Z'),n=parseInt(label,10);
+      if(label==='ALL'||label==='Custom')date.setTime(Date.parse(first));
+      else if(label==='YTD')date.setUTCMonth(0,0);
+      else if(label.endsWith('D'))date.setUTCDate(date.getUTCDate()-1);
+      else if(label.endsWith('W'))date.setUTCDate(date.getUTCDate()-7);
+      else {
+        const d=date.getUTCDate();
+        date.setUTCMonth(date.getUTCMonth()-n*(label.endsWith('Y')?12:1),1);
+        date.setUTCDate(Math.min(d,new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,0)).getUTCDate()));
+      }
+      const target=date.toISOString().slice(0,10);
+      const start=rows.findLast(r=>r[0]<=target)?.[0];
+      const option=new Option(label,label);
+      option.disabled=!start||(label==='1D'&&start!==target);
+      presets.set(label,start);range.add(option);
+    }
+    range.value='ALL';byId('reference-panel').hidden=false;loadButton.hidden=true;
+    byId('history-note').textContent='Historical research · Growth & Resilience versus 60/40 US. Separate from your proposal and account. Returns and drawdown peaks start at the first displayed close.';
+    range.onchange();
+  }
+  loadButton.onclick=async()=>{
+    loadButton.disabled=true;
+    try{reference(await dashboardEvidence());}
+    catch{
+      byId('history-note').textContent='Historical reference unavailable. Verified matching dates and both series are required. The weekly proposal remains separate.';
+      loadButton.textContent='Retry historical comparison';
+    }
+    finally{loadButton.disabled=false;}
+  };
+}
+
+// The development preview can display provider marks independently of model approval.
+if (openedUiRevision) {
+  const closePanel=document.createElement('section');
+  closePanel.className='close-monitor';
+  closePanel.setAttribute('aria-label','Reference market close');
+  const label=document.createElement('strong'),marks=document.createElement('span');
+  const note=document.createElement('small');
+  label.textContent='Checking the latest completed market session…';
+  closePanel.append(label,marks,note);
+  document.getElementById('decision-status').after(closePanel);
+  const usd=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+  let active=false;
+  async function refreshReference(){
+    if(active||document.hidden||document.body.dataset.currentView!=='decision-home')return;
+    active=true;
+    try{
+      const response=await fetch('/api/reference-close',{cache:'no-store',signal:AbortSignal.timeout(25000)});
+      if(!response.ok)throw Error();
+      const {status,observation,expected}=await response.json();
+      if(!observation||!['CURRENT','RETAINED'].includes(status))throw Error();
+      const current=status==='CURRENT'&&expected===observation.session;
+      label.textContent=(current?'Market close · ':'Refresh failed · retained close · ')+observation.session;
+      closePanel.classList.toggle('delayed',!current);
+      marks.textContent=Object.entries(observation.quotes).map(([ticker,value])=>ticker+' '+usd.format(value)).join('   ·   ');
+      note.textContent='Yahoo Finance · adjusted USD closes · checked '+new Date(observation.fetched_at).toLocaleString()+
+        ' · Reference only. Model and proposal dates are separate.';
+    }catch{
+      closePanel.classList.add('delayed');
+      label.textContent='Reference close unavailable';
+      marks.textContent='';
+      note.textContent='The provider did not return a complete price set. The dated research snapshot remains visible.';
+    }finally{active=false;}
+  }
+  refreshReference();
+  document.addEventListener('visibilitychange',refreshReference);
+  document.addEventListener('regime:view-changed',refreshReference);
+  setInterval(refreshReference,60000);
 }

@@ -1,4 +1,18 @@
 (async()=>{try{
+function preference(key, fallback) {
+  try { return localStorage.getItem('regime.' + key) || fallback; } catch { return fallback; }
+}
+function remember(key, value) {
+  try { localStorage.setItem('regime.' + key, value); } catch { /* Session-only when storage is disabled. */ }
+}
+function setMode(night) {
+  document.body.classList.toggle('night', night);
+  const control = document.getElementById('theme-toggle');
+  control.setAttribute('aria-pressed',String(night));
+  control.textContent = night ? 'Day mode' : 'Night mode';
+}
+setMode(preference('theme','dark') !== 'light');
+
 const pilotSessionResponse=await fetch('/api/session');if(!pilotSessionResponse.ok){location.assign('/login');return;}
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
 const pilotSession=await pilotSessionResponse.json();if(pilotSession.must_change){location.assign('/password');return;}

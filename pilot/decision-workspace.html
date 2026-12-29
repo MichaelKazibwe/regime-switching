@@ -4,35 +4,21 @@
     <summary id="decision-publication">Data publication status</summary>
     <ul id="decision-pipeline"></ul>
   </details>
-  <details id="uganda-fx-panel" class="panel" open>
-    <summary>UGX / USD converter and FX stress</summary>
-    <p class="muted">USD remains the portfolio calculation currency. These estimates exclude fees and do not move funds.</p>
-    <p id="uganda-fx-source" class="muted" role="status"></p>
-    <button id="uganda-fx-refresh" type="button" class="button quiet">Refresh indicative rate</button>
-    <form id="uganda-fx-form" class="audience-fields">
-      <div class="field"><label for="uganda-fx-mode">Calculation</label><select id="uganda-fx-mode"><option value="manual">Convert using an entered rate</option><option value="latest">Convert using the latest approved rate</option><option value="historical">Convert using a dated approved rate</option><option value="stress">Stress a USD portfolio and a UGX liability</option><option value="historical_returns">Translate USD returns between two dates</option></select></div>
-      <div class="field" data-fx-modes="manual latest historical"><label for="uganda-fx-currency">Original currency</label><select id="uganda-fx-currency"><option>UGX</option><option>USD</option></select></div>
-      <div class="field" data-fx-modes="manual latest historical"><label for="uganda-fx-amount">Original amount</label><input id="uganda-fx-amount" inputmode="decimal" maxlength="27" required></div>
-      <div class="field" data-fx-modes="manual stress"><label for="uganda-fx-rate">UGX per USD</label><input id="uganda-fx-rate" inputmode="decimal" maxlength="27" required></div>
-      <div class="field" data-fx-modes="historical"><label for="uganda-fx-date">Rate observation date</label><input id="uganda-fx-date" type="date" disabled required></div>
-      <div class="field" data-fx-modes="historical_returns"><label for="uganda-fx-start-date">Return period start</label><input id="uganda-fx-start-date" type="date" disabled required></div>
-      <div class="field" data-fx-modes="historical_returns"><label for="uganda-fx-end-date">Return period end</label><input id="uganda-fx-end-date" type="date" disabled required></div>
-      <div class="field" data-fx-modes="stress historical_returns"><label for="uganda-fx-portfolio-return">USD portfolio return (%)</label><input id="uganda-fx-portfolio-return" inputmode="decimal" maxlength="27" disabled required></div>
-      <div class="field" data-fx-modes="stress historical_returns"><label for="uganda-fx-benchmark-return">USD benchmark return for the same period (%)</label><input id="uganda-fx-benchmark-return" inputmode="decimal" maxlength="27" disabled required></div>
-      <div class="field" data-fx-modes="stress"><label for="uganda-fx-fx-change">Change in UGX per USD (%)</label><input id="uganda-fx-fx-change" inputmode="decimal" maxlength="27" disabled required></div>
-      <div class="field" data-fx-modes="stress"><label for="uganda-fx-liability">Liability payable in UGX</label><input id="uganda-fx-liability" inputmode="numeric" maxlength="16" disabled required></div>
-      <button id="uganda-fx-submit" type="submit" class="button">Calculate currency impact</button>
-    </form>
-    <p id="uganda-fx-status" role="status"></p>
-    <dl id="uganda-fx-result" class="decision-brief-facts"></dl>
-    <button id="uganda-fx-download" type="button" class="button quiet" disabled>Download currency report (JSON)</button>
-  </details>
+  <section class="panel executive" aria-label="Weekly research proposal" hidden id="executive">
+    <div class="decision-context">
+      <div><h2 id="decision-title" tabindex="-1">Current proposal</h2><p id="decision-dates" class="muted"></p></div>
+      <div class="decision-brief-controls">
+        <div class="field"><label for="decision-portfolio">Portfolio</label><select id="decision-portfolio"></select></div>
+        <div class="field"><label for="decision-audience">Review perspective</label><select id="decision-audience"><option value="analyst">Investment analyst</option><option value="firm">Investment firm</option><option value="government">Public institution</option><option value="investor">Private investor</option></select></div>
+      </div>
+    </div>
+    <div id="proposal-strip"></div>
+  </section>
+  <div class="macro-strip"><span id="executive-regime">Macro evidence · open the monitor for dated signals</span><button type="button" class="text-button" id="open-monitor">Macro monitor →</button></div>
   <section class="panel" aria-labelledby="reporting-heading">
-    <h2 id="reporting-heading">Daily close and reporting calendar</h2>
+    <h2 id="reporting-heading">Daily model marks · USD</h2>
     <p id="reporting-status" role="status">Loading verified reporting data…</p>
     <div class="field"><label for="reporting-audience">Reporting audience</label><select id="reporting-audience"><option value="investor">Private investor</option><option value="firm">Investment firm</option><option value="shareholder">Company shareholder</option></select></div>
-    <ul id="reporting-calendar"></ul>
-    <p id="reporting-limitation" class="muted"></p>
     <div id="reporting-research">
       <p id="reporting-dates" class="muted"></p>
       <div class="field"><label for="reporting-model">Research model</label><select id="reporting-model"></select></div>
@@ -41,7 +27,33 @@
       <div class="field"><label for="reporting-limit">Optional drawdown alert for this view (%)</label><input id="reporting-limit" type="number" min="0.01" max="100" step="any"></div>
       <p id="reporting-alert" role="status"></p>
     </div>
+    <details class="decision-evidence"><summary>Reporting calendar and limitations</summary>
+    <ul id="reporting-calendar"></ul>
+    <p id="reporting-limitation" class="muted"></p>
+    </details>
   </section>
+  <section class="panel" id="executive-history">
+    <div class="decision-heading"><h2>Historical comparison</h2><button class="button quiet" type="button" id="load-reference">Load comparison</button></div>
+    <p class="muted" id="history-note">Growth &amp; Resilience versus 60/40 US · separate research reference, not the selected proposal or a funded account.</p>
+    <div id="reference-panel" hidden>
+      <div class="range-tools">
+        <label>Period <select id="ref-range"></select></label>
+        <label>From <input type="date" id="ref-start"></label><label>Through <input type="date" id="ref-end"></label>
+        <label>Measure <select id="ref-mode"><option value="return">Cumulative return</option><option value="loss">Drawdown</option></select></label>
+        <button id="ref-export" class="button quiet" type="button">Export CSV</button>
+      </div>
+      <canvas id="ref-chart" tabindex="0" role="img" aria-label="Historical comparison. Use the left and right arrow keys to inspect dates." aria-describedby="ref-readout"></canvas>
+      <output id="ref-readout" aria-live="polite"></output>
+    </div>
+  </section>
+  <div class="home-pair">
+  <div>
+    <article class="panel decision-allocation"><div class="decision-heading"><div><h2>Your allocation at a glance</h2><p class="muted">Proposed capital, including uninvested cash</p></div></div><div class="decision-chart-layout"><svg id="decision-allocation-chart" viewBox="0 0 220 220" role="img" aria-label="Selected proposal capital allocation"></svg><div id="decision-allocation-legend"></div></div><p id="decision-account-note" class="small muted">This proposal has no linked account performance. Historical research and conditional scenarios are available in Analysis.</p></article>
+  </div>
+  <article class="panel"><h2>Proposed risk</h2><div id="home-stress"></div>
+    <p class="muted">Hypothetical shocks, not forecasts. Open proposal analysis for variance contributions and limits.</p>
+    <button type="button" class="button quiet" id="home-risk">Explore risk</button></article>
+  </div>
   <section class="panel decision-queue" aria-labelledby="decision-queue-heading">
     <div class="decision-heading">
       <div><h2 id="decision-queue-heading">Proposal review queue</h2><p id="decision-queue-status" class="muted" role="status">Loading verified proposals…</p></div>
@@ -56,13 +68,7 @@
     </details>
   </section>
   <section id="decision-brief" class="panel" aria-labelledby="decision-title" hidden>
-    <div class="decision-context">
-      <div><h2 id="decision-title" tabindex="-1">Current proposal</h2><p id="decision-dates" class="muted"></p></div>
-      <div class="decision-brief-controls">
-        <div class="field"><label for="decision-portfolio">Portfolio</label><select id="decision-portfolio"></select></div>
-        <div class="field"><label for="decision-audience">Review perspective</label><select id="decision-audience"><option value="analyst">Investment analyst</option><option value="firm">Investment firm</option><option value="government">Public institution</option><option value="investor">Private investor</option></select></div>
-      </div>
-    </div>
+    <h2>Investment rationale</h2>
     <dl id="decision-brief-facts" class="decision-brief-facts"></dl>
     <div class="decision-brief-perspective"><h3 id="decision-perspective-title"></h3><div id="decision-perspective"></div>
       <div id="audience-analyst" hidden>
@@ -115,10 +121,30 @@
     <details class="decision-evidence"><summary>Sources, assumptions and revision</summary><div id="decision-evidence"></div></details>
   </section>
   <div id="decision-metrics" class="decision-metrics"></div>
-  <div>
-    <article class="panel decision-allocation"><div class="decision-heading"><div><h2>Your allocation at a glance</h2><p class="muted">Proposed capital, including uninvested cash</p></div></div><div class="decision-chart-layout"><svg id="decision-allocation-chart" viewBox="0 0 220 220" role="img" aria-label="Selected proposal capital allocation"></svg><div id="decision-allocation-legend"></div></div><p id="decision-account-note" class="small muted">This proposal has no linked account performance. Historical research and conditional scenarios are available in Analysis.</p></article>
-  </div>
   <article class="panel"><div class="decision-heading"><div><h2>What changed?</h2><p class="muted">Comparable proposal targets, not actual trades</p></div><span id="decision-change-date" class="small muted"></span></div><div id="decision-changes"></div></article>
+  <details id="uganda-fx-panel" class="panel" open>
+    <summary>UGX / USD converter and FX stress</summary>
+    <p class="muted">USD remains the portfolio calculation currency. These estimates exclude fees and do not move funds.</p>
+    <p id="uganda-fx-source" class="muted" role="status"></p>
+    <button id="uganda-fx-refresh" type="button" class="button quiet">Refresh indicative rate</button>
+    <form id="uganda-fx-form" class="audience-fields">
+      <div class="field"><label for="uganda-fx-mode">Calculation</label><select id="uganda-fx-mode"><option value="manual">Convert using an entered rate</option><option value="latest">Convert using the latest approved rate</option><option value="historical">Convert using a dated approved rate</option><option value="stress">Stress a USD portfolio and a UGX liability</option><option value="historical_returns">Translate USD returns between two dates</option></select></div>
+      <div class="field" data-fx-modes="manual latest historical"><label for="uganda-fx-currency">Original currency</label><select id="uganda-fx-currency"><option>UGX</option><option>USD</option></select></div>
+      <div class="field" data-fx-modes="manual latest historical"><label for="uganda-fx-amount">Original amount</label><input id="uganda-fx-amount" inputmode="decimal" maxlength="27" required></div>
+      <div class="field" data-fx-modes="manual stress"><label for="uganda-fx-rate">UGX per USD</label><input id="uganda-fx-rate" inputmode="decimal" maxlength="27" required></div>
+      <div class="field" data-fx-modes="historical"><label for="uganda-fx-date">Rate observation date</label><input id="uganda-fx-date" type="date" disabled required></div>
+      <div class="field" data-fx-modes="historical_returns"><label for="uganda-fx-start-date">Return period start</label><input id="uganda-fx-start-date" type="date" disabled required></div>
+      <div class="field" data-fx-modes="historical_returns"><label for="uganda-fx-end-date">Return period end</label><input id="uganda-fx-end-date" type="date" disabled required></div>
+      <div class="field" data-fx-modes="stress historical_returns"><label for="uganda-fx-portfolio-return">USD portfolio return (%)</label><input id="uganda-fx-portfolio-return" inputmode="decimal" maxlength="27" disabled required></div>
+      <div class="field" data-fx-modes="stress historical_returns"><label for="uganda-fx-benchmark-return">USD benchmark return for the same period (%)</label><input id="uganda-fx-benchmark-return" inputmode="decimal" maxlength="27" disabled required></div>
+      <div class="field" data-fx-modes="stress"><label for="uganda-fx-fx-change">Change in UGX per USD (%)</label><input id="uganda-fx-fx-change" inputmode="decimal" maxlength="27" disabled required></div>
+      <div class="field" data-fx-modes="stress"><label for="uganda-fx-liability">Liability payable in UGX</label><input id="uganda-fx-liability" inputmode="numeric" maxlength="16" disabled required></div>
+      <button id="uganda-fx-submit" type="submit" class="button">Calculate currency impact</button>
+    </form>
+    <p id="uganda-fx-status" role="status"></p>
+    <dl id="uganda-fx-result" class="decision-brief-facts"></dl>
+    <button id="uganda-fx-download" type="button" class="button quiet" disabled>Download currency report (JSON)</button>
+  </details>
 </section>
 <section class="view decision-view" data-panel="proposal-analysis" hidden>
   <p id="decision-analysis-status" role="status" aria-live="polite"></p>

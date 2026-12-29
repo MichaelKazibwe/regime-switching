@@ -112,6 +112,12 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
             expect(page.locator("#pilot-account")).to_contain_text("alice@example.test", timeout=90000)
             expect(page.locator('[data-panel="decision-home"]')).to_be_visible()
             assert not dashboard_requests, "Home should load without the research payload"
+            expect(page.locator("#theme-toggle")).to_have_attribute("aria-pressed", "true")
+            expect(page.locator("body")).to_have_class(__import__("re").compile("night"))
+            page.get_by_role("button", name="Day mode", exact=True).click()
+            expect(page.locator("#theme-toggle")).to_have_attribute("aria-pressed", "false")
+            expect(page.locator("#load-reference")).to_be_visible()
+            assert not dashboard_requests, "Changing theme must leave reference research lazy"
             expect(page.locator('#uganda-fx-form')).to_be_visible()
             page.locator('#uganda-fx-amount').fill('3750000')
             page.locator('#uganda-fx-rate').fill('3750')
@@ -621,6 +627,9 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
             navigate('benchmark')
             page.screenshot(path=str(root / f"{name}-benchmark-desktop.png"), full_page=True)
             navigate('portfolio')
+            expect(page.locator("#held-only")).to_be_checked()
+            page.locator("#held-only").uncheck()
+            expect(page.locator("#held-only")).not_to_be_checked()
             page.locator("#asset-search").fill("SPY")
             expect(page.locator("#asset-rows")).to_contain_text("SPY")
             page.locator("#asset-search").fill("NO-SUCH-ASSET")

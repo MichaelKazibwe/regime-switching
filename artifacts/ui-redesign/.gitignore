@@ -1,0 +1,3 @@
+# Keep browser evidence private to the workstation.
+*
+!.gitignore

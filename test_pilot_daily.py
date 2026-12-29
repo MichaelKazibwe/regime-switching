@@ -188,3 +188,41 @@ def test_telemetry_timeout_preserves_daily_publication(tmp_path, monkeypatch):
     assert strict_json(tmp_path / 'heartbeat.json') == result
     summary = dashboard_runtime.pipeline_summary({'stages': {'daily': result}})
     assert summary['stages']['daily']['telemetry_status'] == 'FAILED'
+
+
+def test_close_monitor_caches_session_and_retains_original_date(monkeypatch):
+    from datetime import datetime, timezone
+    import pandas as pd
+    import pilot_server
+
+    monitor = pilot_server.CloseMonitor()
+    now = datetime(2026, 12, 24, 21, tzinfo=timezone.utc)
+    calls = []
+
+    def provider(symbols, **options):
+        calls.append(options)
+        assert not options["threads"] and options["auto_adjust"]
+        frame = pd.DataFrame([[100., 90., 80.]], columns=symbols, index=pd.to_datetime(["2026-12-24"]))
+        return pd.concat({"Close": frame}, axis=1)
+
+    monkeypatch.setattr(monitor, "download", provider)
+    current = monitor.read(now)
+    assert current["status"] == "CURRENT" and current["observation"]["quotes"]["IEF"] == 90.
+    assert monitor.read(now) == current and len(calls) == 1
+    late = monitor.read(now.replace(day=28, hour=22))
+    assert late["expected"] == "2026-12-28" and late["status"] == "RETAINED"
+    assert late["observation"] == current["observation"] and len(calls) == 2
+    assert late["execution_enabled"] is False
+
+
+def test_close_monitor_rejects_nan_and_future_rows(monkeypatch):
+    from datetime import datetime, timezone
+    import pandas as pd
+    from pilot_server import CloseMonitor
+
+    for day, price in (("2026-12-24", float("nan")), ("2026-12-28", 100.)):
+        monitor = CloseMonitor()
+        frame = pd.DataFrame([[100., 90., price]], columns=monitor.symbols, index=pd.to_datetime([day]))
+        monkeypatch.setattr(monitor, "download", lambda *a, **k: pd.concat({"Close": frame}, axis=1))
+        value = monitor.read(datetime(2026, 12, 24, 21, tzinfo=timezone.utc))
+        assert value["status"] == "UNAVAILABLE" and value["observation"] is None

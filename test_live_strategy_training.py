@@ -225,3 +225,39 @@ def test_archived_observation_requires_matching_session_hash_and_adjustments(tmp
     prices.write_text("changed")
     with pytest.raises(ValueError, match="price hash"):
         recover(current)
+
+
+@pytest.mark.parametrize("case", ["missing", "partial", "conflict", "blank", "future", "intact"])
+def test_latest_close_retry_requires_adjusted_overlap(tmp_path, monkeypatch, case):
+    import pandas_market_calendars as mcal
+    import strategy_training_data as module
+
+    monkeypatch.setattr(module, "DIVERSIFIED_ASSETS", ["A", "B"])
+    days = mcal.get_calendar("NYSE").schedule("2026-12-10", "2026-12-24").index
+    panel = pd.DataFrame({"A": np.arange(len(days)) + 5., "B": 6.}, index=days)
+    original = panel.copy()
+    if case == "missing":
+        original = panel.iloc[:-1]
+    elif case != "intact":
+        original.iloc[-1, 0] = np.nan
+
+    def retry(symbols, **options):
+        assert case != "intact" and options["threads"] is False
+        assert symbols == (["A", "B"] if case == "missing" else ["A"])
+        frame = panel[symbols].copy()
+        if case == "conflict":
+            frame.iloc[0, 0] += 1
+        if case == "blank":
+            frame.iloc[-1, 0] = np.nan
+        if case == "future":
+            frame.loc[pd.Timestamp("2026-12-28")] = 17.
+        return pd.concat({"Close": frame}, axis=1)
+
+    if case in {"conflict", "blank", "future"}:
+        with pytest.raises(ValueError):
+            module.recover_latest_close(original, days[-1], retry, tmp_path)
+        assert not list(tmp_path.iterdir())
+    else:
+        result, evidence = module.recover_latest_close(original, days[-1], retry, tmp_path)
+        pd.testing.assert_frame_equal(result, panel, check_freq=False)
+        assert len(evidence) == int(case != "intact")
