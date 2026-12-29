@@ -9,6 +9,12 @@ import subprocess
 import sys
 from time import perf_counter
 
+# Native numerical libraries read these limits on their first import.
+if __name__ == "__main__":
+    from observation_process import limit_worker_threads
+
+    limit_worker_threads()
+
 from pilot_collect import collect
 from pilot_daily import tick as daily
 from scheduled_weekly_portfolios import tick as weekly
@@ -127,6 +133,10 @@ def run(root=Path.cwd()):
                     result["stages"][name] = dict(status="FAILED", duration_seconds=round(perf_counter() - stage_started, 3))
                     raise
                 result["stages"][name] = {**stage, "duration_seconds": round(perf_counter() - stage_started, 3)}
+                if name == "collection" and stage.get("status") in {
+                    "WAITING_FOR_OBSERVATION_LOCK", "WAITING_FOR_RESOURCES"
+                }:
+                    break
                 if result["stages"][name].get("status") in {
                     "FAILED",
                     "RETRY_LIMIT_REACHED",

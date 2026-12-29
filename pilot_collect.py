@@ -7,7 +7,7 @@ from pathlib import Path
 import json
 
 from forward_cohort import database
-from local_observation_scheduler import tick
+from local_observation_scheduler import BUSY, tick
 from strategy_monthly_report import read_events
 from strategy_training_data import usable_session
 from strategy_integrity import strict_json, file_hash
@@ -38,6 +38,9 @@ def collect(root=Path.cwd(), *, now=None):
                 atomic_json(root / "var/local-observation-scheduler/heartbeat.json", report)
                 return report
     code = tick(root)
+    if code is BUSY:
+        return dict(status="WAITING_FOR_OBSERVATION_LOCK", expected_session=expected,
+                    execution_enabled=False, promotion_enabled=False)
     report = strict_json(root / "var/local-observation-scheduler/heartbeat.json")
     if code:
         raise RuntimeError("Completed-session validation did not pass; inspect its private receipt")

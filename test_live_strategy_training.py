@@ -151,7 +151,7 @@ def test_unavailable_macro_quarantines_strategy_to_cash_without_fabricated_label
 
 @pytest.mark.parametrize("failure", [None, "conflict", "nan", "wrong_day", "missing_symbol"])
 def test_observed_penultimate_close_only(tmp_path, failure):
-    from strategy_training_data import recover_provider_session
+    from capture_growth_inputs import recover_provider_session
 
     days = pd.to_datetime(["2026-12-17", "2026-12-18", "2026-12-21", "2026-12-22",
                            "2026-12-23", "2026-12-24", "2026-12-28"])
@@ -187,7 +187,7 @@ def test_observed_penultimate_close_only(tmp_path, failure):
 def test_archived_observation_requires_matching_session_hash_and_adjustments(tmp_path):
     import json
     from strategy_integrity import file_hash
-    from strategy_training_data import recover_provider_session
+    from capture_growth_inputs import recover_provider_session
 
     days = pd.to_datetime(["2026-12-17", "2026-12-18", "2026-12-21", "2026-12-22",
                            "2026-12-23", "2026-12-24", "2026-12-28"])
@@ -230,7 +230,7 @@ def test_archived_observation_requires_matching_session_hash_and_adjustments(tmp
 @pytest.mark.parametrize("case", ["missing", "partial", "conflict", "blank", "future", "intact"])
 def test_latest_close_retry_requires_adjusted_overlap(tmp_path, monkeypatch, case):
     import pandas_market_calendars as mcal
-    import strategy_training_data as module
+    import capture_growth_inputs as module
 
     monkeypatch.setattr(module, "DIVERSIFIED_ASSETS", ["A", "B"])
     days = mcal.get_calendar("NYSE").schedule("2026-12-10", "2026-12-24").index

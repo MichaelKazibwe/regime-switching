@@ -17,7 +17,7 @@ from strategy_integrity import strict_json, fingerprint, file_hash
 from strategy_receipts import atomic_json
 from strategy_training_data import usable_session
 
-from research_publisher import docker_command, installed_image, filesystem_publish
+from research_publisher import docker_command, installed_image, filesystem_publish, mirror_preview
 FIELDS = ("dashboard_root", "document", "payload", "lab", "results", "news")
 LOG = logging.getLogger(__name__)
 
@@ -66,6 +66,28 @@ def refresh(application, root, state, active_revision):
     return revision
 
 
+class DailyImageMismatch(ValueError):
+    """The target image rejected the verified daily source binding."""
+
+
+def deliver_daily(directory, revision, previous):
+    configured = os.environ.get("PILOT_DAILY_PUBLISH_ROOT")
+    image = None if configured else installed_image()
+    target = str(Path(configured).resolve()) if configured else image
+    unchanged = previous.get("target") == target and previous.get("revision") == revision
+    if unchanged and previous.get("status") == "PUBLISHED":
+        return "PUBLISHED", target
+    waiting = "WAITING_FOR_COMPATIBLE_DAILY_IMAGE"
+    if (unchanged and previous.get("status") == waiting and image
+            and image.startswith("sha256:") and len(image) == 71):
+        return waiting, target
+    try:
+        publish(directory, image=image)
+    except DailyImageMismatch:
+        return waiting, target
+    return "PUBLISHED", target
+
+
 def publish(directory, image=None):
     if os.environ.get('PILOT_DAILY_PUBLISH_ROOT'):
         return filesystem_publish(directory, os.environ['PILOT_DAILY_PUBLISH_ROOT'], kind='daily')
@@ -92,7 +114,12 @@ try:
     staged, target = temporary / '{revision}', root / '{revision}'
     if fingerprint(verify_snapshot(staged)) != '{revision}':
         raise ValueError('Daily identity mismatch')
-    candidate(staged, temporary / 'verification')
+    try:
+        candidate(staged, temporary / 'verification')
+    except ValueError as error:
+        if str(error) == 'Artifact validation source mismatch':
+            sys.exit(78)
+        raise
     if target.exists():
         if fingerprint(verify_snapshot(target)) != '{revision}':
             raise ValueError('Existing daily identity mismatch')
@@ -109,11 +136,14 @@ finally:
     shutil.rmtree(temporary)
 """
         with archive.open("rb") as stream:
-            subprocess.run(DOCKER + ["run", "--rm", "-i", "--network", "none", "--read-only",
+            completed = subprocess.run(DOCKER + ["run", "--rm", "-i", "--network", "none", "--read-only",
                 "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--user", "10001:10001",
                 "--memory", "2g", "--cpus", "2", "--tmpfs", "/tmp:size=256m,mode=1777",
                 "--mount", "type=volume,src=regime-pilot-local-daily,dst=/daily", "--entrypoint", "python", image,
-                "-c", script], stdin=stream, check=True, timeout=180)
+                "-c", script], stdin=stream, check=False, timeout=180)
+            if completed.returncode == 78:
+                raise DailyImageMismatch("Daily snapshot requires a compatible image")
+            completed.check_returncode()
     return revision
 
 
@@ -192,10 +222,11 @@ def _tick(root=Path("var/pilot-daily"), now=None, publish_vm=False):
         if manifest["market_session"] != expected:
             raise ValueError("Published pointer and daily snapshot session differ")
         revision = fingerprint(manifest)
+        if publish_vm:
+            mirror_preview(directory, kind="daily")
         previous = strict_json(root / "heartbeat.json") if (root / "heartbeat.json").exists() else {}
-        if publish_vm and (previous.get("revision") != revision or previous.get("status") != "PUBLISHED"):
-            publish(directory)
-        result = dict(status="PUBLISHED" if publish_vm else "PREPARED", market_session=expected,
+        status, target = deliver_daily(directory, revision, previous) if publish_vm else ("PREPARED", None)
+        result = dict(status=status, target=target, market_session=expected,
                       revision=revision, directory=str(directory.resolve()),
                       checked_at=datetime.now(timezone.utc).isoformat(), execution_enabled=False)
         return record_publication(root, result, publish_vm=publish_vm)

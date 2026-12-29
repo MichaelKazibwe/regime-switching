@@ -96,3 +96,23 @@ def test_runtime_publisher_rejects_placeholder_before_writing(tmp_path, monkeypa
     with pytest.raises(ValueError, match="Invalid runtime evidence"):
         publish_runtime({"synthetic": True})
     assert path.read_text() == '{"existing": true}'
+
+
+def test_local_status_during_collection_preserves_frozen_research(tmp_path):
+    import json
+    from dashboard_runtime import observation_runtime
+
+    now = datetime(2026, 12, 18, 19, tzinfo=timezone.utc)
+    snapshot = tmp_path / "snapshot.json"
+    frozen = runtime(tmp_path, now=datetime(2026, 12, 17, 19, tzinfo=timezone.utc))
+    snapshot.write_text(json.dumps(frozen))
+    path = tmp_path / "local-observation-scheduler/heartbeat.json"
+    path.parent.mkdir()
+    path.write_text(json.dumps(dict(status="RUNNING", checked_at=now.isoformat(), log="/private/path")))
+    result = observation_runtime(None, snapshot, now=now, local_operations=tmp_path)
+    assert result["scheduler"]["heartbeat_recent"] and not result["scheduler"]["healthy"]
+    assert result["scheduler"]["status"] == "RUNNING"
+    assert result["checked_at"] == frozen["checked_at"]
+    assert result["prospective"] == frozen["prospective"]
+    assert "/private/path" not in json.dumps(result)
+    assert observation_runtime(None, snapshot, now=now)["scheduler"]["status"] == "UNAVAILABLE"

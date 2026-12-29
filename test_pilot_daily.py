@@ -226,3 +226,62 @@ def test_close_monitor_rejects_nan_and_future_rows(monkeypatch):
         monkeypatch.setattr(monitor, "download", lambda *a, **k: pd.concat({"Close": frame}, axis=1))
         value = monitor.read(datetime(2026, 12, 24, 21, tzinfo=timezone.utc))
         assert value["status"] == "UNAVAILABLE" and value["observation"] is None
+
+
+def test_local_mirror_opt_in_and_failed_delivery(tmp_path, monkeypatch):
+    import research_publisher as publisher
+
+    monkeypatch.setattr(publisher, "__file__", str(tmp_path / "research_publisher.py"))
+    root = tmp_path / "var/development-preview"
+    root.mkdir(parents=True)
+    calls = []
+
+    def publish(source, destination, *, kind):
+        calls.append((destination, kind))
+        if kind == "weekly":
+            raise ValueError("unverified")
+        return "a" * 64
+
+    monkeypatch.setattr(publisher, "filesystem_publish", publish)
+    publisher.mirror_preview(root.parent / "pilot-daily/snapshots/revision", kind="daily")
+    assert calls == []
+    (root / "enable-verified-mirror").touch()
+    publisher.mirror_preview(root.parent / "pilot-daily/snapshots/revision", kind="daily")
+    publisher.mirror_preview(root.parent / "weekly-portfolios/runs/revision", kind="weekly")
+    assert calls == [(root / "daily-current", "daily"), (root / "weekly-current", "weekly")]
+    assert (root / "daily-mirror.json").is_file()
+    assert not (root / "weekly-mirror.json").exists()
+
+
+def test_local_mirror_rejects_linked_target(tmp_path, monkeypatch):
+    import research_publisher as publisher
+
+    monkeypatch.setattr(publisher, "__file__", str(tmp_path / "research_publisher.py"))
+    root = tmp_path / "var/development-preview"
+    root.mkdir(parents=True)
+    (root / "enable-verified-mirror").touch()
+    (root / "daily-current").symlink_to(tmp_path)
+    monkeypatch.setattr(publisher, "filesystem_publish", lambda *_a, **_kw: pytest.fail("linked target"))
+    publisher.mirror_preview(root.parent / "pilot-daily/snapshots/revision", kind="daily")
+
+
+def test_daily_image_mismatch_waits_for_changed_immutable_image(tmp_path, monkeypatch):
+    monkeypatch.delenv("PILOT_DAILY_PUBLISH_ROOT", raising=False)
+    current = "sha256:" + "a" * 64
+    monkeypatch.setattr(pilot_daily, "installed_image", lambda: current)
+    calls = []
+
+    def publish(directory, image):
+        calls.append(image)
+        if image.endswith("a"):
+            raise pilot_daily.DailyImageMismatch()
+
+    monkeypatch.setattr(pilot_daily, "publish", publish)
+    status, target = pilot_daily.deliver_daily(tmp_path, "one", {})
+    assert status == "WAITING_FOR_COMPATIBLE_DAILY_IMAGE"
+    previous = dict(status=status, target=target, revision="one")
+    assert pilot_daily.deliver_daily(tmp_path, "one", previous) == (status, target)
+    assert calls == [current]
+    current = "sha256:" + "b" * 64
+    assert pilot_daily.deliver_daily(tmp_path, "one", previous) == ("PUBLISHED", current)
+    assert calls == [target, current]

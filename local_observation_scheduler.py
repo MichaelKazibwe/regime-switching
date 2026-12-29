@@ -2,11 +2,17 @@
 
 from datetime import datetime, timezone
 import fcntl
-import json
 import os
+import json
 from pathlib import Path
 import subprocess
 import sys
+
+# Native numerical libraries read these limits on their first import.
+if __name__ == "__main__":
+    from observation_process import limit_worker_threads
+
+    limit_worker_threads()
 
 from strategy_receipts import atomic_json
 from strategy_training_data import usable_session
@@ -14,6 +20,15 @@ from strategy_integrity import fingerprint, file_hash
 from observation_process import run_bounded
 
 ROOT = Path(__file__).resolve().parent
+BUSY = object()
+
+
+def resource_ready(root):
+    if sys.platform != "darwin" or root != ROOT:
+        return True
+    from local_v1_check import safe, sample
+
+    return safe(sample())
 
 
 def tick(root=ROOT):
@@ -25,17 +40,21 @@ def tick(root=ROOT):
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            return 0
+            return BUSY
         now = datetime.now(timezone.utc)
-        session = str(usable_session(now).date())
         report = dict(
             checked_at=now.isoformat(),
-            expected_session=session,
+            stage="CALENDAR",
             execution_enabled=False,
             promotion_enabled=False,
         )
         latest = root / "var/live-observation-cycle/latest.json"
         try:
+            session = str(usable_session(now).date())
+            report.update(expected_session=session, stage="CHECKPOINT")
+            if not resource_ready(root):
+                report.update(status="WAITING_FOR_RESOURCES", stage="RESOURCE_CHECK")
+                return 0
             previous = json.loads(latest.read_text()) if latest.is_file() else {}
             if (
                 previous.get("status") == "PASSED_SHADOW_ONLY"
@@ -43,11 +62,12 @@ def tick(root=ROOT):
             ):
                 from dashboard_publication import publish
 
+                report["stage"] = "PUBLICATION"
                 publish(
                     root / "var/strategy-operations-integrated-v1",
                     root / "var/dashboard-live",
                 )
-                report["status"] = "CURRENT_SESSION_ALREADY_VALIDATED"
+                report.update(status="CURRENT_SESSION_ALREADY_VALIDATED", stage="COMPLETE")
                 return 0
             identity = fingerprint(
                 {
@@ -79,7 +99,7 @@ def tick(root=ROOT):
             attempts["count"] += 1
             atomic_json(attempts_path, attempts)
             report["attempt"] = attempts["count"]
-            report["status"] = "RUNNING"
+            report.update(status="RUNNING", stage="VALIDATION")
             atomic_json(state / "heartbeat.json", report)
             log_path = state / (now.strftime("%Y%m%dT%H%M%S%fZ") + ".log")
             fd = os.open(log_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -99,10 +119,12 @@ def tick(root=ROOT):
             if result.returncode == 0:
                 from dashboard_publication import publish
 
+                report["stage"] = "PUBLICATION"
                 publish(
                     root / "var/strategy-operations-integrated-v1",
                     root / "var/dashboard-live",
                 )
+                report["stage"] = "COMPLETE"
             return result.returncode
         except Exception as exc:
             report.update(status="FAILED", error_type=type(exc).__name__)
@@ -122,4 +144,5 @@ def tick(root=ROOT):
 
 
 if __name__ == "__main__":
-    raise SystemExit(tick())
+    code = tick()
+    raise SystemExit(75 if code is BUSY else code)

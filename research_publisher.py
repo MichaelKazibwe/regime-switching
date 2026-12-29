@@ -175,3 +175,42 @@ def publish_runtime(data):
         check=True,
         timeout=90,
     )
+
+
+def mirror_preview(directory, *, kind):
+    """Opt-in local preview copy. This never satisfies the VM release gate."""
+    import logging
+
+    if kind not in {"daily", "weekly"}:
+        raise ValueError("Invalid preview type")
+    root = Path(__file__).resolve().parent / "var/development-preview"
+    marker = root / "enable-verified-mirror"
+    if root.parent.is_symlink() or root.is_symlink() or marker.is_symlink() or not marker.is_file():
+        return
+    source = root.parent / ("pilot-daily/snapshots" if kind == "daily" else "weekly-portfolios/runs")
+    if Path(directory).resolve().parent != source:
+        return
+    destination = root / (kind + "-current")
+    try:
+        if destination.is_symlink():
+            raise ValueError("Preview links forbidden")
+        key = "revision" if kind == "daily" else "research_id"
+        pointer = destination / "latest.json"
+        if pointer.is_file():
+            from pilot_release import verify_snapshot
+            from weekly_portfolios import verify
+
+            def identity(path):
+                if kind == "daily":
+                    return fingerprint(verify_snapshot(path))
+                return verify(path)["research_id"]
+
+            expected = identity(directory)
+            target = destination / expected
+            if (strict_json(pointer)[key] == expected and not target.is_symlink()
+                    and target.is_dir() and identity(target) == expected):
+                return
+        revision = filesystem_publish(directory, destination, kind=kind)
+        atomic_json(root / (kind + "-mirror.json"), {"status": "VERIFIED", key: revision})
+    except (OSError, ValueError, TypeError, KeyError, RuntimeError) as error:
+        logging.warning("Local %s preview retained previous revision (%s)", kind, type(error).__name__)

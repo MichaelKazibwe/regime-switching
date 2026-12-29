@@ -33,15 +33,9 @@ def pipeline_summary(evidence):
     }
 
 
-def runtime(root=Path("var"), *, now=None):
-    now = now or datetime.now(timezone.utc)
-    root = Path(root)
-    result = dict(
-        checked_at=now.isoformat(),
-        expected_session=str(usable_session(now).date()),
-        execution_enabled=False,
-        promotion_enabled=False,
-    )
+def operation_status(root, now):
+    """Allowlisted status only. Do not copy private logs or change evidence dates."""
+    result = {}
     try:
         result["pipeline"] = pipeline_summary(strict_json(root / "pilot-pipeline/heartbeat.json"))
     except (OSError, ValueError, TypeError, AttributeError):
@@ -56,6 +50,19 @@ def runtime(root=Path("var"), *, now=None):
         )
     except (OSError, ValueError, KeyError, TypeError):
         result["scheduler"] = dict(status="UNAVAILABLE", heartbeat_recent=False)
+    return result
+
+
+def runtime(root=Path("var"), *, now=None):
+    now = now or datetime.now(timezone.utc)
+    root = Path(root)
+    result = dict(
+        checked_at=now.isoformat(),
+        expected_session=str(usable_session(now).date()),
+        execution_enabled=False,
+        promotion_enabled=False,
+    )
+    result.update(operation_status(root, now))
     try:
         result["prospective"] = summary(
             cohort_database(root / "strategy-operations-integrated-v1")
@@ -109,8 +116,8 @@ def age_runtime(evidence, *, now=None):
     except (KeyError, TypeError, ValueError):
         scheduler['heartbeat_recent'] = False
         scheduler['heartbeat_age_seconds'] = None
-    scheduler['healthy'] = scheduler['heartbeat_recent'] and scheduler.get('status') not in {
-        'FAILED','RETRY_BUDGET_EXHAUSTED','UNAVAILABLE'}
+    scheduler['healthy'] = scheduler['heartbeat_recent'] and scheduler.get('status') in {
+        'COMPLETED', 'CURRENT_SESSION_ALREADY_VALIDATED', 'IMPORTED_SESSION_READ_ONLY'}
     return result
 
 
@@ -129,7 +136,7 @@ def runtime_evidence_time(evidence, now):
     return stamp
 
 
-def observation_runtime(telemetry, snapshot, *, now=None):
+def observation_runtime(telemetry, snapshot, *, now=None, local_operations=None):
     """Choose validated operational evidence while retaining a dated fallback."""
     now = now or datetime.now(timezone.utc)
     available = []
@@ -146,4 +153,7 @@ def observation_runtime(telemetry, snapshot, *, now=None):
         _, evidence, source = max(available, key=lambda row: row[0])
     else:
         evidence, source = runtime(now=now), "LOCAL_RUNTIME"
+    if local_operations is not None:
+        evidence = {**evidence, **operation_status(Path(local_operations), now),
+                    "operations_source": "LOCAL_RUNTIME"}
     return {**age_runtime(evidence, now=now), "evidence_source": source}

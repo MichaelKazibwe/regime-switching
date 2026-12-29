@@ -775,7 +775,8 @@ def handler(pilot):
                     app, revision = pilot.current()
                     source = pilot.evidence_root(revision)
                     source = source / "monitoring-runtime.json" if source else None
-                    self.json({**observation_runtime(pilot.telemetry_path(), source),
+                    local = Path("var") if pilot.live_ui and not pilot.secure and not app.synthetic else None
+                    self.json({**observation_runtime(pilot.telemetry_path(), source, local_operations=local),
                                "macro_alpha": pilot.macro_alpha_payload(revision)})
                 elif self.path == "/api/benchmark":
                     self.json({**pilot.benchmark_payload(revision), "macro_alpha": pilot.macro_alpha_payload(revision)})

@@ -15,7 +15,7 @@ from strategy_receipts import atomic_json
 from observation_process import run_bounded, install_cancellation
 from weekly_portfolios import weekly_session, SOURCES, verify
 
-from research_publisher import docker_command, installed_image, filesystem_publish
+from research_publisher import docker_command, installed_image, filesystem_publish, mirror_preview
 
 ROOT = Path(__file__).resolve().parent
 
@@ -120,6 +120,7 @@ def tick(root=Path("var/weekly-portfolios"), now=None, publish_vm=False):
             verify(directory)
             if not publish_vm:
                 return dict(status="ALREADY_COMPLETED", market_session=session, directory=str(directory))
+            mirror_preview(directory, kind="weekly")
             configured = os.environ.get("PILOT_WEEKLY_PUBLISH_ROOT")
             target = str(Path(configured).resolve()) if configured else installed_image()
             same_target = latest.get("target") == target
@@ -158,6 +159,7 @@ def tick(root=Path("var/weekly-portfolios"), now=None, publish_vm=False):
             record['stage'] = 'VERIFY_ARTIFACTS'
             verify(directory)
             if publish_vm:
+                mirror_preview(directory, kind="weekly")
                 record['stage'] = 'PUBLICATION'
                 configured = os.environ.get("PILOT_WEEKLY_PUBLISH_ROOT")
                 target = str(Path(configured).resolve()) if configured else installed_image()
