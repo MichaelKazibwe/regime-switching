@@ -39,11 +39,13 @@
       <div class="range-tools">
         <label>Period <select id="ref-range"></select></label>
         <label>From <input type="date" id="ref-start"></label><label>Through <input type="date" id="ref-end"></label>
-        <label>Measure <select id="ref-mode"><option value="return">Cumulative return</option><option value="loss">Drawdown</option></select></label>
+        <label>Measure <select id="ref-mode"><option value="return">Cumulative return</option><option value="loss">Drawdown</option><option value="rolling">Rolling return</option><option value="volatility">Rolling volatility</option></select></label>
+        <label>Rolling window <select id="ref-window" disabled><option value="21">21 sessions</option><option value="63">63 sessions</option><option value="126">126 sessions</option></select></label>
+        <button id="ref-image" class="button quiet" type="button" disabled>Save PNG</button>
         <button id="ref-export" class="button quiet" type="button">Export CSV</button>
       </div>
       <canvas id="ref-chart" tabindex="0" role="img" aria-label="Historical comparison. Use the left and right arrow keys to inspect dates." aria-describedby="ref-readout"></canvas>
-      <output id="ref-readout" aria-live="polite"></output>
+      <p id="ref-method" class="small muted"></p><output id="ref-readout" aria-live="polite"></output>
     </div>
   </section>
   <div class="home-pair">

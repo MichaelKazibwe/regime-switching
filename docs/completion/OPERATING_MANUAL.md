@@ -34,3 +34,9 @@ The causal sleeve study requires the previously reconciled replay directory. Use
 ```sh
 .venv/bin/python causal_sleeve_review.py --bundle var/strategy-operations-integrated-v1/runs/20261229T230945037864Z/dashboard/latest-strategy-run.json --weekly var/development-preview/weekly-current/64316* --replays var/completion/replay02 --output var/completion/repeat_sleeves.json
 ```
+
+Run the dated projection comparison after checking available resources. Use a new destination on repeat.
+
+```sh
+.venv/bin/python weekly_carry_review.py --bundle var/strategy-operations-integrated-v1/runs/20261229T230945037864Z/dashboard/latest-strategy-run.json --weekly var/development-preview/weekly-current/64316* --output var/priority-run/carry-repeat.json
+```

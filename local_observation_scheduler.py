@@ -145,4 +145,12 @@ def tick(root=ROOT):
 
 if __name__ == "__main__":
     code = tick()
+    # A model review cannot alter a completed observation or its exit status.
+    if code == 0 and (ROOT / "var/development-preview/enable-verified-mirror").is_file():
+        try:
+            from model_review_host import review
+
+            print(json.dumps(review(ROOT)))
+        except Exception as exc:
+            print("Model monitoring unavailable:", type(exc).__name__, file=sys.stderr)
     raise SystemExit(75 if code is BUSY else code)

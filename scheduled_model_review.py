@@ -60,6 +60,12 @@ def snapshot(bundle, weekly, policy, now):
             )
         shifts[s]["persistent_alert"] = bool(trail[-1]["emitted"])
     scores = forecast_score(h.values, policy["half_lives"])
+    from model_diagnostics import variance_scale_review
+
+    scale_review = variance_scale_review(h.values)
+    for row in scale_review["rows"]:
+        row["origin"] = h.index[row["index"] - 1].date().isoformat()
+        row["outcome"] = h.index[row["index"]].date().isoformat()
     stale = sealed["market_session"] != weekly_session(now)
     reason = blockers(
         dict(
@@ -138,6 +144,7 @@ def snapshot(bundle, weekly, policy, now):
         cutoff=sealed["market_session"],
         drift=shifts,
         forecast_paths=scores,
+        variance_scale_review=scale_review,
         blockers=reason,
         gates_missing=gate_failures({}),
         decision="RETAIN_INCUMBENT",
@@ -180,6 +187,15 @@ def tick(bundle, weekly, *, root=ROOT, now=None, event="", config=CONFIG):
                 or report["body"]["job"] != job
             ):
                 raise ValueError("Review integrity failure")
+            persisted = {item["version"] for item in history(root / "registry")}
+            if any(m["registry_id"] not in persisted for m in report["body"]["models"]):
+                raise ValueError("Missing model lineage")
+            if not (root / "latest.json").exists():
+                atomic_json(
+                    root / "latest.json",
+                    dict(job=job, digest=report["digest"]),
+                    exclusive=True,
+                )
             return report["body"]
         attempts = len(list(folder.glob("failure-*.json")))
         if attempts >= policy["retry_limit"] + 1:

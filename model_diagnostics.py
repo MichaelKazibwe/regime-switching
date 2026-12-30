@@ -245,3 +245,43 @@ def forecast_score(history, half_lives):
                 family=len(half_lives),
             )
     return scores
+
+
+def variance_scale_review(history):
+    """Retrospective loss diagnostic only. No fitted scale is applied to an account."""
+    x = finite(history, 2).mean(axis=1)
+    if len(x) != 156:
+        raise ValueError("Require 156 observations")
+    ratios = []
+    rows = []
+    for i in range(104, 156):
+        fit = x[i - 104 : i]
+        forecast = float(fit.var(ddof=1))
+        if forecast <= 0:
+            raise ValueError("Positive variance required")
+        observed = float((x[i] - fit.mean()) ** 2)
+        if len(ratios) >= 26:
+            # 26 prior residuals with 26 units of regularisation toward scale one.
+            scale = float((26 + sum(ratios[-26:])) / 52)
+            revised = forecast * scale
+            rows.append(
+                dict(
+                    index=i,
+                    scale=scale,
+                    reference=forecast,
+                    challenger=revised,
+                    innovation_squared=observed,
+                    reference_loss=math.log(forecast) + observed / forecast,
+                    challenger_loss=math.log(revised) + observed / revised,
+                )
+            )
+        ratios.append(observed / forecast)
+    test = paired(
+        [-r["challenger_loss"] for r in rows],
+        [-r["reference_loss"] for r in rows],
+        block=4,
+        family=5,
+    )
+    return dict(
+        rows=rows, comparison=test, scope="REUSED_HISTORY_ONLY", activation=False
+    )

@@ -1168,3 +1168,7 @@ The [operating manual](docs/completion/OPERATING_MANUAL.md) covers the private r
 [Local lifecycle operations](docs/lifecycle/RECALIBRATION_OPERATING_MANUAL.md) cover scheduled_model_review.py, model_lifecycle.py, model_diagnostics.py and model_review_report.py. The review tick is separate from preview requests. No retraining, publication, portfolio change or activation is scheduled by the browser.
 
 causal_sleeve_review.py evaluates prior-only mixes of the verified control paths. It uses compare_portfolio_models.simulate to net trades and checks capital, group and risk contributions at the underlying asset level. See the [sequential analysis](docs/completion/AGGREGATE_STRATEGY_REPORT.md).
+
+## Scheduled monitoring and cash sensitivities
+
+model_review_host.py binds the existing observation scheduler to a verified weekly research bundle on the local mirror host. weekly_carry_review.py evaluates rate and fee sensitivities through the sealed weekly projection engine. Neither module changes approved allocations. See docs/lifecycle/RECALIBRATION_OPERATING_MANUAL.md and docs/completion/CASH_AND_FUNDING_REPORT.md.

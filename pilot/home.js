@@ -228,6 +228,22 @@ if (Object.hasOwn(workspaceLabels, initialView) || Object.hasOwn(workspaceAliase
   const plot=byId('ref-chart'), range=byId('ref-range'), begin=byId('ref-start'), end=byId('ref-end');
   const mode=byId('ref-mode'), readout=byId('ref-readout'), save=byId('ref-export');
   const loadButton=byId('load-reference');
+  const lookback=byId('ref-window'),imageExport=byId('ref-image');
+  const metricName=()=>({loss:'drawdown',return:'return',rolling:'rolling-return-'+lookback.value,volatility:'annual-volatility-'+lookback.value})[mode.value];
+  imageExport.onclick=()=>{
+    if(points.length<2)return;
+    draw();
+    const canvas=document.createElement('canvas'),ratio=plot.width/plot.clientWidth;
+    canvas.width=plot.width;canvas.height=plot.height+Math.round(84*ratio);
+    const ctx=canvas.getContext('2d'),style=getComputedStyle(document.body);
+    ctx.fillStyle=style.getPropertyValue('--surface');ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(plot,0,Math.round(56*ratio));ctx.scale(ratio,ratio);
+    ctx.fillStyle=style.getPropertyValue('--ink');ctx.font='bold 14px system-ui';
+    ctx.fillText('REGIME   /   '+metricName(),8,20);
+    ctx.font='12px system-ui';ctx.fillText('Growth & Resilience vs 60/40 US (dashed)',8,42,plot.clientWidth-16);
+    ctx.fillText('Historical USD research · '+points.length+' observations',8,plot.clientHeight+76,plot.clientWidth-16);
+    const a=document.createElement('a');a.href=canvas.toDataURL();a.download='REGIME-'+metricName()+'.png';a.click();
+  };
   for(const [label,target] of [['Daily marks','reporting-heading'],['Review queue','decision-queue-heading'],['Allocation','decision-allocation-chart']]){
     const jump=document.createElement('button');
     jump.className='nav'; jump.textContent=label;
@@ -282,14 +298,25 @@ if (Object.hasOwn(workspaceLabels, initialView) || Object.hasOwn(workspaceAliase
   }
   function calculate(){
     const selected=rows.filter(r=>r[0]>=begin.value&&r[0]<=end.value);
+    const n=Number(lookback.value),rolling=['rolling','volatility'].includes(mode.value);
+    lookback.disabled=!rolling;
     const peak=[0,0,0];
-    points=selected.map(row=>[row[0],...[1,2].map(j=>{
+    points=selected.slice(rolling?n:0).map((row,i)=>[row[0],...[1,2].map(j=>{
+      if(mode.value==='rolling')return row[j]/selected[i][j]-1;
+      if(mode.value==='volatility'){
+        const returns=selected.slice(i+1,i+n+1).map((r,k)=>r[j]/selected[i+k][j]-1);
+        const mean=returns.reduce((a,b)=>a+b,0)/n;
+        return Math.sqrt(252*returns.reduce((a,b)=>a+(b-mean)**2,0)/(n-1));
+      }
       peak[j]=Math.max(peak[j],row[j]);
       return row[j]/(mode.value==='loss'?peak[j]:selected[0][j])-1;
     })]);
     cursor=Math.max(0,points.length-1);
-    save.disabled=points.length<2;
-    if(save.disabled)readout.textContent='Select at least two observed dates.';
+    save.disabled=imageExport.disabled=points.length<2;
+    byId('ref-method').textContent=points.length+' plotted observations · '+(mode.value==='volatility'?
+      n+' daily returns per point · sample standard deviation annualised using 252 sessions.':
+      mode.value==='rolling'?n+' sessions per point · compounded return.':'First visible close is the reference.');
+    if(save.disabled)readout.textContent='Select at least '+(rolling?n+2:2)+' observed closes.';
     refreshPlot();
   }
   plot.onpointermove=e=>{
@@ -304,7 +331,7 @@ if (Object.hasOwn(workspaceLabels, initialView) || Object.hasOwn(workspaceAliase
   };
   save.onclick=()=>{
     if(points.length<2)return;
-    const name=mode.value==='loss'?'drawdown':'return';
+    const name=metricName();
     const csv=['date,Growth & Resilience '+name+' decimal,60/40 US '+name+' decimal',...points.map(row=>row.join(','))];
     const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([csv.join('\n')],{type:'text/csv'}));
@@ -315,7 +342,7 @@ if (Object.hasOwn(workspaceLabels, initialView) || Object.hasOwn(workspaceAliase
     if(range.value!=='Custom'){begin.value=presets.get(range.value);end.value=rows.at(-1)[0];calculate();}
   };
   begin.onchange=end.onchange=()=>{range.value='Custom';calculate();};
-  mode.onchange=calculate;
+  mode.onchange=lookback.onchange=calculate;
   document.addEventListener('regime:palette',refreshPlot);
   new ResizeObserver(refreshPlot).observe(plot);
   let macroSession, macroPending=false;

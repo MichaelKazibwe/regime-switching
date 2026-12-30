@@ -7,6 +7,7 @@ import hashlib
 import json
 import math
 import os
+import statistics
 from pathlib import Path
 import subprocess
 import tempfile
@@ -305,6 +306,36 @@ def run(engine, root):
                     assert result["returnRows"] == len(
                         payload["growth_resilience"]["chart"]["dates"]
                     )
+
+                    data = payload["growth_resilience"]["chart"]
+                    for measure, n in (("rolling", 21), ("volatility", 63)):
+                        locate("#ref-mode").select_option(measure)
+                        locate("#ref-window").select_option(str(n))
+                        with page.expect_download() as dl:
+                            locate("#ref-export").click()
+                        with dl.value.path().open() as stream:
+                            entries = list(csv.reader(stream))[1:]
+                        assert [row[0] for row in entries] == data["dates"][n:]
+                        for col, key in enumerate(
+                            ("Growth & Resilience", "60/40 US"), 1
+                        ):
+                            v = data["series"][key]
+                            changes = [b / a - 1 for a, b in zip(v, v[1:])]
+                            for i, row in enumerate(entries):
+                                window = changes[i : i + n]
+                                expected = (
+                                    math.prod(1 + x for x in window) - 1
+                                    if measure == "rolling"
+                                    else statistics.stdev(window) * math.sqrt(252)
+                                )
+                                assert math.isclose(
+                                    float(row[col]), expected, abs_tol=1e-10
+                                )
+                        result[measure + "Rows"] = len(entries)
+                    with page.expect_download() as dl:
+                        locate("#ref-image").click()
+                    assert dl.value.path().read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+                    locate("#ref-mode").select_option("return")
 
                 verify("comparison", chart)
 

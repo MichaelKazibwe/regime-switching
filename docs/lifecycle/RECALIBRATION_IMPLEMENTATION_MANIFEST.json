@@ -284,10 +284,12 @@
     "name": "AUTOMATED SCHEDULER",
     "status": "PARTIAL",
     "evidence": [
-      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
-      "var/lifecycle/export01"
+      "model_review_host.py",
+      "test_model_review_host.py",
+      "var/lifecycle/host-heartbeat.json"
     ],
-    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+    "remaining": "Witness unattended review on the next eligible session and verify operational escalation.",
+    "last_updated": "2026-12-30T02:12:22.949213+00:00"
   },
   {
     "section": 29,

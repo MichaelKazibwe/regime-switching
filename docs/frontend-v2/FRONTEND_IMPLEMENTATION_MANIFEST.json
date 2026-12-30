@@ -66,8 +66,9 @@
     "section": 10,
     "name": "PERFORMANCE ANALYTICS",
     "status": "PARTIAL",
-    "evidence": "FRONTEND_REGRESSION_TEST_REPORT.md",
-    "remaining": "FRONTEND_COMPLETION_REPORT.md"
+    "evidence": "FRONTEND_COMPLETION_REPORT.md",
+    "remaining": "Asset-level gross, real and hedged performance series need aligned verified histories. Rolling Sharpe and correlation remain separate work.",
+    "last_updated": "2026-12-30T02:12:22.950866+00:00"
   },
   {
     "section": 11,
