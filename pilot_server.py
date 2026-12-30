@@ -260,6 +260,18 @@ def shell(*, live_ui=False):
     return document.replace(b"</head>", b'<meta name="pilot-ui-revision" content="'+revision+b'"></head>', 1)
 
 
+def sovereign_shell():
+    """Authenticated alternative UI. Never load the design reference or demo data."""
+    script = "\n".join((PILOT_ASSETS / name).read_text() for name in (
+        "sovereign-data.js", "sovereign.js",
+    ))
+    digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
+    return ((PILOT_ASSETS / "sovereign.html").read_text()
+            .replace("__SCRIPT_HASH__", digest)
+            .replace("__STYLE__", (PILOT_ASSETS / "sovereign.css").read_text())
+            .replace("__SCRIPT__", script).encode())
+
+
 def auth_page(change=False):
     html = (PILOT_ASSETS / "login.html").read_text()
     script = (PILOT_ASSETS / "login.js").read_text()
@@ -716,9 +728,9 @@ def handler(pilot):
                 return
             session, _ = self.session()
             if session is None:
-                if self.path == "/":
+                if self.path in {"/", "/sovereign"}:
                     self.send_response(303)
-                    self.send_header("Location", "/login")
+                    self.send_header("Location", "/login#sovereign" if self.path == "/sovereign" else "/login")
                     self.send_header("Cache-Control", "no-store")
                     self.end_headers()
                 else:
@@ -734,6 +746,8 @@ def handler(pilot):
                 app, revision = pilot.current()
                 if self.path == "/":
                     self.send(shell(live_ui=pilot.live_ui), kind="text/html; charset=utf-8")
+                elif self.path == "/sovereign":
+                    self.send(sovereign_shell(), kind="text/html; charset=utf-8")
                 elif self.path == "/api/ui-revision" and pilot.live_ui:
                     self.json({"revision": hashlib.sha256(shell()).hexdigest()})
                 elif self.path == "/api/reference-close" and pilot.live_ui and not pilot.secure:

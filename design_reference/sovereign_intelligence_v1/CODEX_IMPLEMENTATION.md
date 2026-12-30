@@ -1,0 +1,79 @@
+# REGIME — Sovereign Intelligence — mandatory frontend adoption directive
+
+## Objective (single Codex execution instruction)
+
+Act as a principal frontend engineer, quantitative platform architect, and release-quality engineer. Implement the exact user-approved REGIME — Sovereign Intelligence prototype in my existing REGIME investment platform. The approved visual reference is https://regime-sovereign-prototype.growingcurry2048.chatgpt.site, version 1, source commit b51936265c056b64b34ecae0aabab82158e8ea99. The three unmodified files in approved-reference/ are the authoritative design and interaction source; SHA256SUMS.txt records their exact bytes. This is a mandatory adoption, not a new redesign or a loose inspiration brief. Do not invent a different visual system. Execute the complete migration, testing and local acceptance workflow below before claiming completion.
+
+### 1 — Protect the working platform
+
+- Identify the actual existing REGIME repository, architecture, run commands, backend modules, database, Streamlit entry point and configuration. Do not create a replacement investment system or overwrite unrelated repositories.
+- Read AGENTS.md and applicable project instructions. Inventory current pages, strategies, research, risk, reporting, data feeds, strategy and model validation, permissions, exports, workflows and automated jobs; list the existing behavior and its target route.
+- Record git status, the pre-change commit, baseline application run and available test results. Preserve uncommitted user changes; create a dedicated integration branch or equivalent isolated copy from the existing repository. Do not reset, discard, force-push, delete data, deploy publicly or enable live trading.
+- Copy approved-reference/ into a clearly named read-only reference location in the existing repository, e.g. design_reference/sovereign_intelligence_v1/. Retain the supplied checksum manifest. Verify the three SHA-256 digests before using them. Do not modify the golden reference.
+- If the ZIP has not been downloaded and extracted, stop and ask for it rather than rebuilding from descriptions. The hosted prototype is private and the archive avoids any dependency on private-site access.
+
+### 2 — Lock the design, then integrate
+
+- Run the exact original prototype locally with a static server (for example: python3 -m http.server 8765 from approved-reference/). Use its hash routes as the reference when capturing screenshots. Preserve the three reference files untouched while implementing a separate production frontend.
+- Reuse the approved DOM structure, CSS, JS visual components and chart renderers wherever possible. Treat the original CSS rules, theme tokens, typography, spacing, proportions, panel borders, iconography, responsive behavior, grid and editorial composition as a visual contract. The exact style.css and app.js take precedence over any prose in this directive. Do not use a generic dashboard template, default Streamlit cards, unrelated stock artwork, an alternative sidebar, decorative extra labels, new color choices or an approximate interpretation.
+- Keep the REGIME gold monogram and letterspaced serif wordmark, "SOVEREIGN INTELLIGENCE", 58px rail, 214px contextual sidebar, mode-dependent workspaces, header, search affordance, context/date strip, analytical depth selector, theme selector, focus mode, page headings, evidence drawer, saved research, the 12-column dashboard grid, card dimensions and chart compositions. Retain the originating serif/sans hierarchy, semantic data colors, light/dark theme tokens and responsive behavior.
+- Keep exactly the five approved mode names and their default landing pages and themes: Macro → Global Command Centre / Atlas Ocean; Wealth → Wealth Architecture / Meridian Ivory; Research → Strategy Arena / Atlas Ocean; Institutional → Capital Cockpit / Sovereign Midnight; Quant → Quant Terminal / Obsidian Carbon.
+- Keep all five complete theme palettes: Atlas Ocean, Obsidian Carbon, Sovereign Midnight, Meridian Ivory, Arctic Platinum. Reuse the exact arrays in app.js, including semantic positives, negatives, gold accents, borders, background, panel and chart colors. Preserve the switcher behavior and accessible focus states.
+- Preserve the router and mode-specific grouped navigation from app.js, including deep links, back/forward navigation and My REGIME. Keep stateful search/command palette, keyboard shortcut, theme/mode/depth preferences, focus mode, evidence drawers, save/remove research, chart interactions, asset selection, sort/filter controls, scenario sliders/reset and wealth planning inputs, to the extent provided by the prototype. Wire each displayed control to real functionality or clearly show an unavailable/disabled state. No fake buttons or misleading indicators.
+- If the existing Streamlit shell cannot reproduce this frontend without unwanted widgets or CSS differences, retain its Python investment services and add a separate frontend or a custom integrated component and typed API adapter, selecting the least disruptive architecture supported by the actual repo. Prefer direct reuse of the reference HTML/CSS/JS over screenshot imitation. Do not merely display the reference in an iframe with sample data. Do not replace working Python computations with JS approximations. Document the integration architecture and exact local launch command. Preserve legacy access during migration.
+
+### 3 — Implement every approved route and existing capability
+
+Reproduce the exact route names, compositions and associated charts, tables, panels, controls, empty states and layout in app.js. The following crosswalk is mandatory; the backend bindings are integration targets, not permission to fabricate unavailable results.
+
+| Hash route | Approved page | Real integration target |
+|---|---|---|
+| #home | Global Command Centre | Latest validated macro regime view, context, cross-asset market snapshot and research brief |
+| #markets | Market Pulse | Market data, returns, momentum and cross-asset relationships |
+| #atlas | Economic Atlas | Region-level macro indicators and source/timestamp evidence |
+| #compass | Regime Compass | Validated regime probabilities, frequency baseline, uncertainty and drivers |
+| #portfolio | Capital Cockpit | Actual portfolio, benchmark comparison, approval state and historical evidence |
+| #allocation | Capital Architecture | Asset weights, cash, exposure, signed variance contributions and allocation diagnostics |
+| #strategies | Strategy Arena | Strategy candidates, comparable dated metrics and selection/approval evidence |
+| #asset | Asset Dossier | Real instrument data, holdings, relevance, risk and momentum |
+| #forecast | Intelligence Studio | Forecasts, intervals, model versions and validation evidence |
+| #risk | Risk Observatory | Genuine volatility, drawdown, stress, risk-budget and concentration diagnostics |
+| #scenario | Economic Time Machine | Existing scenario engine, parameter inputs, sensitivities and historical context |
+| #quant | Quant Terminal | Real econometrics, optimization, frontier estimates and diagnostics |
+| #performance | Performance Theatre | Historical/backtest/live returns, comparable benchmarks, drawdowns and evidence windows |
+| #wealth | Wealth Architecture | Wealth-planning calculator, inputs, assumptions and contribution/compounding breakdown |
+| #reports | Intelligence Publications | Existing research publications, dated reports, viewing and exports |
+| #operations | Operations Centre | Existing governance, status, reviews, operational actions and audit evidence |
+| #workspace | My REGIME | Persisted user preferences and saved investigations |
+| #universe | Intelligence Universe | Economic and asset relationships, with explicit provenance |
+| #models | Model Evolution | Validated model registry, drift, calibration, challenger and promotion state |
+
+Do not silently remove current production routes/features that the prototype omits. Map them to contextually appropriate subviews, drawers or tabs using the existing visual language; preserve all underlying functions and endpoints. Avoid adding visual changes to the approved primary screens until the user expressly approves them.
+
+### 4 — Bind to real data, never prototype fixtures
+
+- Build a centralized, typed data-adapter layer. For each panel, document the existing service/function or endpoint, output schema, units, currency, dates, source, refresh and missing-data behavior. Maintain one consistent as-of date and distinguish snapshot date, valuation date and data freshness.
+- Keep any static sample data and schematic paths in a separate explicitly labeled demo/visual-test mode; do not treat them as model outputs. In production, remove hard-coded saved returns, allocations, probabilities and other mock values from page renderers; use genuine backend outputs. Preserve real strategy performance, risk metrics, accounting values, and governance statuses, including unattractive results. Do not create optimistic figures to fill gaps or alter investment mathematics to match mock design.
+- Keep real charts' scales, units, legends, tooltips, signs and denominators correct. Render actual histories instead of schematic time series/frontiers/forecasts. For unavailable data, show "Unavailable" or equivalent, reason, timestamps and actionable recovery steps without altering the intended layout. Label simulations, hypothetical backtests, live data and uncertainty distinctively. For the schematic atlas and relationship diagrams, retain visual treatment and replace the illustrative representation with properly sourced geography/relationships if available; otherwise clearly identify it as schematic.
+- Preserve existing model training, validation, execution, accounting and risk rules. This directive does not authorize promotion, recalibration, trading changes, transactions, external data sharing, strategy-weight modifications or automatic execution. Surface existing validated workflows, permissions and approvals; any state-changing actions must use the existing guarded backend and audit trail.
+- Preserve production authentication/authorization, environment/config handling and secret protections. Use safe DOM rendering for external values; no unescaped HTML injection from external data, no private keys in browser code, no external data transmission unless already authorized.
+- For Model Evolution, expose candidate/current model version, training/validation windows, out-of-sample results, drift, calibration, comparison and rollback controls if supported. Display genuine states rather than implying validated means profitable or universally reliable. Do not change validation or promotion policy merely for visual presentation.
+- Preserve the wealth calculator's clearly stated inputs and assumptions. Ensure period conversion and compounded contribution timing are correct; handle zero/negative allowable rates, zero contributions, boundary cases and currency consistently. Keep illustration separate from forecasts.
+
+### 5 — Quality gates and visual acceptance
+
+A declaration of success requires evidence, not just code written.
+
+1. Establish golden screenshots from the untouched source at a fixed desktop viewport (e.g. 1440×900), another desktop size, tablet (768×1024), and mobile (390×844) using the browser environment actually available. Use a fresh deterministic state and matching font/rendering conditions. Capture all 19 routes in their intended mode(s). Capture each of the five themes on the same representative screens; test all valid theme/mode combinations and major states. Record the viewport, mode, theme, route and data fixture.
+2. Run the new frontend against the same controlled visual fixtures and compare with the golden reference at like-for-like sizes, theme, mode and data. Perform pixel/region diffs and manually inspect each screen. Review typography, shell widths, navigation alignment, chart placement, grid, card sizing, whitespace, borders, color tokens and responsive states. Mask only genuinely dynamic fields or unavoidable text/number differences; do not mask structural discrepancies. Document differences and fix all unintended discrepancies. Do not assert perfect pixel equality if browser fonts/rendering differ; distinguish genuine design deviations from environment and live-data differences.
+3. With real backend data, verify all routes, deep links, mode switching, theme switching and persistence, filters, search (keyboard and pointer), focus mode, drawers, chart hit targets, scenarios, wealth calculation, report links/exports, evidence, bookmarks, failure/empty/loading states and permission-sensitive actions. Validate accessibility: keyboard navigation, focus visibility, semantic labels, reduced-motion behavior where applicable, contrast, screen-reader affordances and no unreadable mobile overflow.
+4. Run previously existing tests and add regression tests for adapter schemas/units, chart values, consistent as-of times, all themes/routes, real-vs-demo isolation, security/permissions, API contracts, formula parity and user preferences. Confirm application startup in the actual target environment. Run relevant lint/type/syntax checks plus existing backend test suite. Record baseline and after results; report pre-existing failures separately. Do not fake browser QA or hide failed tests. If an environment or dependency prevents verification, state precisely what was unverified and leave the gate open.
+5. Check browser console/network errors, layout clipping, scroll behavior, broken links, performance and excessive recomputation. Use lazy loading/caching where consistent with current freshness requirements. Do not sacrifice correct data or accessibility for speed.
+6. Verify live trading and other sensitive operations remain restricted; confirm the data pipeline, existing research and backtest results, model metadata, reports and workflow state are unchanged apart from explicitly required frontend adapters. Preserve rollback ability. Do not remove the legacy frontend until user acceptance.
+7. Save a final acceptance report in the existing repository with a route-to-service matrix, implementation files, exact launch commands, screenshots and comparison evidence, tests/observed results, known gaps, security and rollback notes and a checklist. State whether the full prototype match was achieved, which data is genuinely connected, and any remaining deviations. Do not declare complete if any material route is missing, hard-coded as live, visually divergent, untested, or broken.
+
+### 6 — Execute the roadmap, do not stop at recommendations
+
+Work through these gates sequentially: repository audit and baseline → untouched golden reference → shared app shell and all five themes → mode navigation and all 19 routes → charts and interactive state → typed backend adapters and existing functionality → accessibility/security/performance → visual diff and regression testing → final acceptance report and user review. Maintain a living migration checklist and check off only proven milestones. Continue through completion without repeatedly asking routine questions. Ask for clarification only when a necessary capability, data contract, access or sensitive change cannot be safely resolved. Never deploy publicly, connect trading, or make unrelated irreversible changes under this directive.
+
+Final deliverable: a running REGIME frontend in the EXISTING investment platform, visually as close as technically achievable to the approved prototype, with every original feature retained and real backend evidence accurately displayed. Report any difference from the approved design explicitly, and present screenshots side by side for final user approval. The approved original is the source of truth; no independent visual redesign is authorized.
