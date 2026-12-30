@@ -9,6 +9,7 @@ root = Path(__file__).resolve().parent.parent
 for label in (
     "com.regime.live-observations",
     "com.regime.observation-watchdog",
+    "com.regime.watchdog-watch",
     "com.regime.p1-research",
     "com.regime.live-p1-monitor",
 ):
