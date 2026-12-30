@@ -152,7 +152,7 @@ def run(engine, root):
             )
             def read_evidence(path):
                 # Use the signed-in browser's cookie policy on all three engines.
-                assert path in {"/api/ui-revision", "/api/dashboard"}
+                assert path in {"/api/ui-revision", "/api/dashboard", "/api/workspace"}
                 return page.evaluate(
                     """async path => {
                         const reply = await fetch(path, {
@@ -271,6 +271,62 @@ def run(engine, root):
                         locate("#density-choice").click()
                         page.keyboard.press("Escape")
                         expect(locate("#workspace-directory")).not_to_be_visible()
+                        portfolios = read_evidence("/api/workspace")["portfolios"]
+                        current = locate("#decision-portfolio").input_value()
+                        locate("#capital-dna summary").click()
+                        expect(locate("#dna-peer option")).to_have_count(len(portfolios))
+                        checked = 0
+                        for peer in portfolios:
+                            if peer == current:
+                                continue
+                            locate("#dna-peer").select_option(peer)
+                            for basis in ("groups", "holdings", "risk"):
+                                locate("#dna-basis").select_option(basis)
+                                rows = locate("#dna-result tbody tr").evaluate_all(
+                                    """rs=>rs.map(r=>[r.dataset.exposure,
+                                    ...Array.from(r.querySelectorAll('td[data-value]'),
+                                    c=>Number(c.dataset.value))])"""
+                                )
+                                for column, key in enumerate((current, peer), 1):
+                                    expected = {}
+                                    for asset in portfolios[key]["allocations"]:
+                                        name = asset["bucket" if basis == "groups" else "symbol"]
+                                        value = asset["risk_share" if basis == "risk" else "weight"]
+                                        expected[name] = expected.get(name, 0) + value
+                                    actual = {row[0]:row[column] for row in rows}
+                                    assert len(actual) == len(rows) and expected.keys() <= actual.keys()
+                                    assert math.isclose(sum(actual.values()), 1, abs_tol=1e-7)
+                                    assert all(math.isclose(v, expected.get(k, 0), abs_tol=1e-12,
+                                                            rel_tol=0) for k,v in actual.items())
+                                expect(locate("#dna-result caption")).to_have_text(
+                                    "Signed variance contribution" if basis == "risk"
+                                    else "Proposed allocation"
+                                )
+                                tracks = locate("#dna-result .dna-track.signed")
+                                expect(tracks).to_have_count(2 * len(rows) if basis == "risk" else 0)
+                                if basis == "risk":
+                                    bounds = tracks.evaluate_all(
+                                        """nodes=>nodes.map(node=>{
+                                            const bar=node.firstElementChild;
+                                            return [Number(node.parentElement.dataset.value),
+                                                parseFloat(bar.style.left),parseFloat(bar.style.width)];
+                                        })"""
+                                    )
+                                    scale = max(1, max(abs(v) for v, _, _ in bounds))
+                                    for value, start, width in bounds:
+                                        assert abs(width - 50 * abs(value) / scale) < 0.0001
+                                        assert abs(start + (width if value < 0 else 0) - 50) < 0.0001
+                                checked += 1
+                        result.setdefault("capital_dna", {})[theme] = checked
+                        locate("#capital-dna summary").evaluate(
+                            "e=>e.scrollIntoView({block:'start'})"
+                        )
+                        snap(out / (theme + "-capital-dna.png"))
+                        locate("#dna-basis").select_option("changes")
+                        expect(locate("#dna-peer")).to_be_disabled()
+                        expect(locate("#dna-result")).not_to_contain_text("Waiting")
+                        locate("#dna-basis").select_option("groups")
+                        locate("#capital-dna summary").click()
                     if view == "weekly":
                         comparison = locate("#matched-comparison")
                         expect(comparison.locator("tbody tr")).to_have_count(
@@ -298,6 +354,30 @@ def run(engine, root):
                             result.setdefault("cash_comparison", {})[
                                 theme + horizon
                             ] = evidence.locator("section").first.text_content()
+                    if view == "engines":
+                        arena = locate("#strategy-arena")
+                        expect(arena).to_be_visible()
+                        report = read_evidence("/api/dashboard")["training"]
+                        strategies = report["strategies"]
+                        expect(locate("#arena-first option")).to_have_count(len(strategies))
+                        for index, strategy in enumerate(strategies):
+                            locate("#arena-first").select_option(str(index))
+                            locate("#arena-second").select_option(str((index + 1) % len(strategies)))
+                            expect(locate("#arena-second option:disabled")).to_have_count(1)
+                            for key in ["total_return", "volatility", "max_drawdown"]:
+                                value = strategy["metrics"][key]
+                                expect(arena.locator(f'[data-metric="{key}"] td').first).to_have_text(
+                                    f"{value:.2%}"
+                                )
+                            for key, pos in [("Home", 0), ("End", -1)]:
+                                locate("#arena-date").press(key)
+                                point = strategy["history"][pos]
+                                expect(locate("#arena-point strong")).to_have_text(point[0])
+                                expect(locate("#arena-point span").first).to_contain_text(
+                                    f"{point[1]:.4f}×"
+                                )
+                        result.setdefault("arena", {})[theme] = len(strategies)
+                        snap(out / (theme + "-arena.png"))
                     if view == "observations":
                         expect(locate("#observations-forecast")).to_contain_text(
                             "Prospective baseline Brier", timeout=15000

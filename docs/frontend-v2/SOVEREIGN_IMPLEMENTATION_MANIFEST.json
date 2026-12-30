@@ -406,38 +406,46 @@
   {
     "id": "SI-18.7",
     "description": "CAPITAL ARCHITECTURE",
-    "component": "Authenticated workspace",
+    "component": "Capital DNA",
     "priority": "P1",
     "status": "IN_PROGRESS",
     "files": [
-      "pilot/home.js",
-      "pilot/decision-workspace.css"
+      "pilot/decision-workspace.js",
+      "pilot_ui_verification.py"
     ],
     "dependencies": "Existing permissioned research payloads",
     "tests": [
       "pilot_ui_verification.run"
     ],
-    "verification": "Partial coverage",
-    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
-    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+    "verification": "18 allocation and variance comparisons per browser",
+    "limitations": "Issuer and factor look-through still conditional",
+    "evidence": {
+      "chromium": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-ozie_l12/test-results/after-chromium.json",
+      "firefox": "var/investment-redesign/v1-checkpoint/restart/ui-firefox-qd7h7mo1/test-results/after-firefox.json",
+      "webkit": "var/investment-redesign/v1-checkpoint/restart/ui-webkit-vpozrysh/test-results/after-webkit.json"
+    }
   },
   {
     "id": "SI-18.8",
     "description": "STRATEGY ARENA 2.0",
-    "component": "Authenticated workspace",
+    "component": "Strategy arena",
     "priority": "P1",
     "status": "IN_PROGRESS",
     "files": [
-      "pilot/home.js",
-      "pilot/decision-workspace.css"
+      "pilot/workspace.js",
+      "pilot_ui_verification.py"
     ],
     "dependencies": "Existing permissioned research payloads",
     "tests": [
       "pilot_ui_verification.run"
     ],
-    "verification": "Partial coverage",
-    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
-    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+    "verification": "4 strategies in both themes per browser",
+    "limitations": "Frozen window only. No causal macro replay.",
+    "evidence": {
+      "chromium": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-ozie_l12/test-results/after-chromium.json",
+      "firefox": "var/investment-redesign/v1-checkpoint/restart/ui-firefox-qd7h7mo1/test-results/after-firefox.json",
+      "webkit": "var/investment-redesign/v1-checkpoint/restart/ui-webkit-vpozrysh/test-results/after-webkit.json"
+    }
   },
   {
     "id": "SI-18.9",
@@ -496,20 +504,24 @@
   {
     "id": "SI-18.12",
     "description": "ECONOMIC TIME MACHINE 2.0",
-    "component": "Authenticated workspace",
+    "component": "Strategy arena",
     "priority": "P1",
     "status": "IN_PROGRESS",
     "files": [
-      "pilot/home.js",
-      "pilot/decision-workspace.css"
+      "pilot/workspace.js",
+      "pilot_ui_verification.py"
     ],
     "dependencies": "Existing permissioned research payloads",
     "tests": [
       "pilot_ui_verification.run"
     ],
-    "verification": "Partial coverage",
-    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
-    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+    "verification": "4 strategies in both themes per browser",
+    "limitations": "Frozen window only. No causal macro replay.",
+    "evidence": {
+      "chromium": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-ozie_l12/test-results/after-chromium.json",
+      "firefox": "var/investment-redesign/v1-checkpoint/restart/ui-firefox-qd7h7mo1/test-results/after-firefox.json",
+      "webkit": "var/investment-redesign/v1-checkpoint/restart/ui-webkit-vpozrysh/test-results/after-webkit.json"
+    }
   },
   {
     "id": "SI-18.13",
@@ -635,15 +647,24 @@
   {
     "id": "SI-20",
     "description": "SIGNATURE EXPERIENCE: CAPITAL DNA EXPLORER",
-    "component": "Authenticated workspace",
+    "component": "Capital DNA",
     "priority": "P1",
-    "status": "NOT_STARTED",
-    "files": [],
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/decision-workspace.js",
+      "pilot_ui_verification.py"
+    ],
     "dependencies": "Existing permissioned research payloads",
-    "tests": [],
-    "verification": "Pending",
-    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
-    "evidence": null
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "18 allocation and variance comparisons per browser",
+    "limitations": "Issuer and factor look-through still conditional",
+    "evidence": {
+      "chromium": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-ozie_l12/test-results/after-chromium.json",
+      "firefox": "var/investment-redesign/v1-checkpoint/restart/ui-firefox-qd7h7mo1/test-results/after-firefox.json",
+      "webkit": "var/investment-redesign/v1-checkpoint/restart/ui-webkit-vpozrysh/test-results/after-webkit.json"
+    }
   },
   {
     "id": "SI-21",

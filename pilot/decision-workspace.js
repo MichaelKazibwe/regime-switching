@@ -124,6 +124,7 @@ const decisionWorkspace=(()=>{
     metric(metrics,'Uninvested cash',pct(p.cash),'Treasury funds remain invested assets');
     metric(metrics,'Estimated annual price swings',pct(p.estimated_volatility,2),'Model estimate, not a loss boundary');
     renderBrief(p);drawAllocation(p);renderChanges(p);renderAnalysis(p);
+    if($('capital-dna').open)renderDNA(p);
     const evidence=$('decision-evidence');evidence.replaceChildren();
     function evidenceField(label,value){
       if(!/^[a-f0-9]{64}$/i.test(value)){
@@ -149,6 +150,91 @@ const decisionWorkspace=(()=>{
     evidence.append(sources);
     for(const limitation of p.limitations)evidence.append(el('p',limitation,'small muted'));
   }
+  // Preserve the published weights and signed variance shares. Never reconstruct
+  // a previous portfolio from a thresholded list of changes.
+  function renderDNA(p){
+    const peer=$('dna-peer'),basis=$('dna-basis').value,root=$('dna-result');
+    root.replaceChildren();
+    const previous=peer.value;
+    peer.replaceChildren(new Option('No comparison',''));
+    const matches=Object.entries(payload.portfolios).filter(([key,item])=>
+      key!==selected && ['currency','revision','price_as_of','metric_basis','cost_basis'].every(field=>
+        item.context[field] && item.context[field]===p.context[field]));
+    for(const [key,item] of matches)peer.add(new Option(item.title,key));
+    if(matches.some(([key])=>key===previous))peer.value=previous;
+    const other=matches.find(([key])=>key===peer.value)?.[1];
+    peer.disabled=basis==='changes';
+    const note=message=>root.append(el('p',message,'small muted'));
+    note(p.title+' · '+p.context.price_as_of+' · '+p.context.currency+' research targets · no account positions');
+    if(basis==='changes'){
+      const diff=p.comparison;
+      if(diff.status==='UNCHANGED_ALLOCATION'){note('No material target changes from '+diff.previous_price_as_of+'.');return;}
+      if(diff.status!=='ALLOCATION_CHANGED'){note('No comparable prior publication.');return;}
+      note('From '+diff.previous_price_as_of+' · changes of at least 0.0001 percentage points. These are targets, not trades.');
+      for(const row of diff.changes){
+        const line=el('div',undefined,'decision-change-row');
+        line.append(el('strong',row.symbol),el('span',pct(row.previous_weight,4)+' → '+pct(row.proposed_weight,4)),
+          el('span',(row.delta>0?'+':'')+(100*row.delta).toFixed(4)+' pp'));
+        root.append(line);
+      }
+      return;
+    }
+    const field=basis==='risk'?'risk_share':'weight';
+    function collect(item){
+      const values=new Map(),symbols=new Set();
+      let total=0;
+      if(basis==='risk'&&!(Number.isFinite(item.estimated_volatility)&&item.estimated_volatility>0))return null;
+      for(const row of item.allocations){
+        const key=basis==='groups'?row.bucket:row.symbol;
+        if(!key||!row.symbol||symbols.has(row.symbol)||!Number.isFinite(row[field])||
+           (field==='weight'&&row.weight<0))return null;
+        symbols.add(row.symbol);
+        values.set(key,(values.get(key)??0)+row[field]);
+        total+=row[field];
+      }
+      return Math.abs(total-1)<=1e-7?values:null;
+    }
+    const left=collect(p),right=other?collect(other):null;
+    if(!left||(other&&!right)){note('Comparison unavailable. Check completeness, weight totals and nonzero variance for risk shares.');return;}
+    note(basis==='risk'?'Signed shares of model variance. Negative values offset risk. Both sides use the same scale around zero.':
+      'Each bar shows a share of total proposed capital. Residual cash is counted once. Treasury funds remain investments.');
+    const keys=Array.from(new Set([...left.keys(),...(right?.keys()??[])]));
+    const scale=basis==='risk'?Math.max(1,...Array.from(left.values(),Math.abs),...Array.from(right?.values()??[],Math.abs)):1;
+    const table=el('table'),head=el('thead'),body=el('tbody'),titles=el('tr');
+    for(const label of [basis==='groups'?'Asset class':'Holding',p.title,...(other?[other.title,'Difference (first − second)']:[])]){
+      const cell=el('th',label);cell.scope='col';titles.append(cell);
+    }
+    head.append(titles);
+    table.append(el('caption',basis==='risk'?'Signed variance contribution':'Proposed allocation'),head,body);
+    function cell(value){
+      const td=el('td'),track=el('div',undefined,'dna-track'),bar=el('span');
+      td.dataset.value=String(value);
+      track.setAttribute('aria-hidden','true');
+      const width=Math.abs(value)/scale*(basis==='risk'?50:100);
+      bar.style.width=width+'%';
+      if(basis==='risk'){
+        track.classList.add('signed');
+        bar.style.left=(value<0?50-width:50)+'%';
+        if(value<0)bar.classList.add('offset');
+      }
+      track.append(bar);
+      td.append(el('span',pct(value,2)),track);return td;
+    }
+    for(const key of keys.sort((a,b)=>Math.abs(left.get(b)??0)-Math.abs(left.get(a)??0))){
+      const a=left.get(key)??0,b=right?.get(key)??0;
+      const row=el('tr'),label=el('th',basis==='groups'?human(key):key);
+      label.scope='row';row.dataset.exposure=key;
+      row.append(label,cell(a));
+      if(other)row.append(cell(b),el('td',(a>b?'+':'')+((a-b)*100).toFixed(2)+' pp'));
+      body.append(row);
+    }
+    const wrap=el('div',undefined,'table-scroll');
+    wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label','Capital DNA comparison');
+    wrap.append(table);root.append(wrap);
+    note('Instrument categories do not establish underlying issuer, economic currency or sector exposure. Figures are rounded only for display.');
+  }
+  for(const id of ['dna-basis','dna-peer'])$(id).addEventListener('change',()=>{if(active())renderDNA(active());});
+  $('capital-dna').addEventListener('toggle',()=>{if($('capital-dna').open&&active())renderDNA(active());});
   function drawAllocation(p){
     const svg=$('decision-allocation-chart'),legend=$('decision-allocation-legend');svg.replaceChildren();legend.replaceChildren();
     const ns='http://www.w3.org/2000/svg',circumference=2*Math.PI*72;let offset=0;

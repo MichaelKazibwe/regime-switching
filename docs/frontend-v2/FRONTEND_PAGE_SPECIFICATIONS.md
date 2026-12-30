@@ -10,8 +10,8 @@ These are entry points for inspection. Mapping a destination does not establish 
 | Economic atlas | Macro outlook | Indicators, no inferred geography |
 | Regime compass | Home | Matched shadow distribution |
 | Capital cockpit | Weekly portfolios | Proposals and comparisons |
-| Capital architecture | Home allocation | Group weights, no complete issuer graph |
-| Strategy arena | Strategies and models | Existing research models |
+| Capital architecture | Workspace → Capital DNA | Peer weights, variance and published target changes |
+| Strategy arena | Workspace → Strategy arena | Frozen strategies, references, costs and dated history |
 | Asset dossier | Archived plan holdings | Instrument detail |
 | Intelligence studio | Proposal analysis | Conditional research |
 | Risk observatory | Risk and evidence | Saved plan assumptions |

@@ -25,3 +25,11 @@ The sequential repository regression run passed all 1,735 tests in 158.09 second
 Chromium, WebKit and Firefox returned the same shell SHA-256 as the read-only Docker import check, 1a4f01d1249a712f41e537e15eaa655f4cfd06260072088ed4a3f46063ba6c19. The browser runs used the local authenticated preview. They did not exercise a deployed container. Each passed 28 route and theme checks, four workflows and eleven viewport widths. The first Firefox run failed before route testing because the separate request context did not return a revision. The test now fetches evidence in the signed-in page, requires HTTP success, rejects redirects and retains the strict hash comparisons. Final receipts are indexed locally in var/sovereign/qualification.json.
 
 The local ARM64 image regime-pilot:sovereign-7af2e08 has ID sha256:7392767b790e435a4cfb0327cea97aedca00035d7d6af0db78ed2b37ac9f77a4. Its vulnerability gate failed on CVE-2026-146838 in libc6. No installation or release approval was performed. This verification-only follow-up does not alter the application.
+
+## Capital DNA and Strategy arena
+
+The authenticated shell digest ba5f09be9549e79a2da8e3de531a5d332bd696d3bb450497271dee51bb6d94c1 matched across Chromium, WebKit and Firefox. See FRONTEND_FINAL_PERFORMANCE.json for the three local receipts. In each engine the suite compared three peers on asset classes, holdings and signed variance shares under both standard themes, totalling 18 comparisons per engine. It also checked the prior-target selector, four frozen strategies, first and last historical observations and three full-period metrics per strategy. The Chromium metrics and proposal text hashes remained equal to baseline.
+
+An intermediate render used a capital caption and positive-only geometry for signed shares. The corrected view tests the caption, shared scale and bar origin in addition to numeric values. The test compares each raw weight or variance share within 1e-12 absolute tolerance. Bar geometry is checked within 0.0001 percentage points of CSS width. Neither historical evaluation nor model output was altered.
+
+The full sequential suite passed all 1,735 tests in 134.76 seconds. Local receipt in var/sovereign/dna/full.xml.

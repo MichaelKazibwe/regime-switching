@@ -535,8 +535,8 @@ if (openedUiRevision) {
     setTimeout(()=>{observer.disconnect();},15000);
   }
   for(const [group,items] of [
-    ['Investment workspace',[['Overview','decision-home'],['Portfolios','weekly'],['Performance','performance'],['Capital and funding','weekly','funding-panel']]],
-    ['Research terminal',[['Macro intelligence','macro'],['Market intelligence','news'],['Strategy laboratory','engines'],['Backtesting','benchmark']]],
+    ['Investment workspace',[['Overview','decision-home'],['Portfolios','weekly'],['Performance','performance'],['Capital and funding','weekly','funding-panel'],['Capital DNA','decision-home','capital-dna']]],
+    ['Research terminal',[['Macro intelligence','macro'],['Market intelligence','news'],['Strategy laboratory','engines'],['Strategy arena','engines','strategy-arena'],['Backtesting','benchmark']]],
     ['Risk and governance',[['Risk intelligence','proposal-analysis'],['Model lifecycle','weekly','weekly-model-lifecycle'],['Review and approvals','decision-home','decision-queue-heading']]],
     ['Operations',[['Daily reports','decision-home','reporting-heading'],['Weekly reports','weekly','weekly-pdf'],['Data centre','observations'],['Currency converter','decision-home','uganda-fx-panel']]]
   ]){

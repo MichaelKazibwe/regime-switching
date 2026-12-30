@@ -1,12 +1,17 @@
 {
-  "commit": "d8e7ac94a2bc2751a03eae35ada6765e67aa3483",
-  "signInToMetricsMs": 1309,
-  "shellBytes": 457759,
+  "commit": "91cbb9a684af8e8e15b3886becff71cfc9dc9132",
+  "signInToMetricsMs": 2251,
+  "shellBytes": 469709,
   "metricsSha256": "8644ebad350e7b00cdef42592206a84be530e63360d64a34e1ca0d4381ea11c9",
   "proposalSha256": "55a9909d7f2eb0707415b40e4a065539e5afb0dccfb7ab524becd7f847b8b33e",
-  "served": "1a4f01d1249a712f41e537e15eaa655f4cfd06260072088ed4a3f46063ba6c19",
+  "served": "ba5f09be9549e79a2da8e3de531a5d332bd696d3bb450497271dee51bb6d94c1",
   "match": true,
-  "receipt": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json",
-  "screenshots": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/after",
-  "scope": "Sovereign mode briefings, Chromium only"
+  "scope": "Chromium working tree before commit, matched shell in three engines",
+  "screenshots": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-ozie_l12/after",
+  "receipt": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-ozie_l12/test-results/after-chromium.json",
+  "receipts": {
+    "chromium": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-ozie_l12/test-results/after-chromium.json",
+    "firefox": "var/investment-redesign/v1-checkpoint/restart/ui-firefox-qd7h7mo1/test-results/after-firefox.json",
+    "webkit": "var/investment-redesign/v1-checkpoint/restart/ui-webkit-vpozrysh/test-results/after-webkit.json"
+  }
 }

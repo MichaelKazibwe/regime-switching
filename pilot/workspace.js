@@ -52,3 +52,85 @@ view(initialWorkspaceView);
 const workspaceHealth=el('p',undefined,'workspace-health');workspaceHealth.id='workspace-health';workspaceHealth.setAttribute('role','status');workspaceHealth.setAttribute('aria-live','polite');homeSubnav.after(workspaceHealth);
 function updateWorkspaceHealth(){const value=$('terminal-session').textContent;workspaceHealth.hidden=!/STALE|FAILED|CONNECTION LOST/.test(value);workspaceHealth.textContent=workspaceHealth.hidden?'':value;}
 new MutationObserver(updateWorkspaceHealth).observe($('terminal-session'),{childList:true,characterData:true,subtree:true});updateWorkspaceHealth();
+
+// Compare only the frozen report's aligned histories. The latest candidate is
+// deliberately excluded, including its capital, drawdown and gate status.
+function mountStrategyArena(report){
+  const arena=el('article',undefined,'panel');
+  arena.id='strategy-arena';
+  arena.append(el('h2','Strategy arena'));
+  document.querySelector('[data-panel="engines"]').prepend(arena);
+  const scope=report?.evaluation;
+  if(!report?.artifact_integrity_verified||!scope||!report.strategies?.length||!report.benchmarks?.length){
+    arena.append(el('p','Verified frozen comparison evidence unavailable.'));return;
+  }
+  const entries=[...report.strategies,...report.benchmarks];
+  const dates=entries[0].history?.map(row=>row[0])||[];
+  if(!dates.length||dates.length!==scope.sessions||dates[0]!==scope.start||dates.at(-1)!==scope.end||
+      dates.some((date,i)=>i>0&&date<=dates[i-1])||
+      entries.some(entry=>entry.history?.length!==dates.length||entry.history.some(([d,v,dd],i)=>
+        dates[i]!==d||!Number.isFinite(v)||v<=0||!Number.isFinite(dd)||dd>1e-8||dd<=-1))){
+    arena.append(el('p','Comparison withheld. The evaluation paths do not reconcile.'));return;
+  }
+  arena.append(el('p',dates[0]+' – '+dates.at(-1)+' · '+dates.length+' matched sessions · '+scope.cost_bps+
+    ' bp trading cost assumption · zero cash yield · historical shadow evaluation only.','small muted'));
+  const controls=el('div',undefined,'range-tools'),first=el('select'),second=el('select');
+  for(const [select,label,id] of [[first,'Strategy','arena-first'],[second,'Compare with','arena-second']]){
+    const field=el('label',label);
+    select.id=id;
+    entries.forEach((entry,index)=>{
+      if(select===first&&index>=report.strategies.length)return;
+      select.add(new Option(human(entry.name),String(index)));
+    });
+    field.append(select);controls.append(field);
+  }
+  second.value=String(report.strategies.length);
+  const wrap=el('div',undefined,'table-scroll'),table=el('table');
+  wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label','Strategy metrics');
+  wrap.append(table);
+  const date=el('input'),label=el('label','Inspect a historical close'),output=el('output');
+  date.type='range';date.min='0';date.max=String(dates.length-1);date.value=date.max;
+  date.id='arena-date';label.append(date);
+  output.id='arena-point';output.setAttribute('for',date.id);
+  const timeline=el('div',undefined,'arena-timeline');
+  timeline.append(label,output);
+  const asPercent=value=>Number.isFinite(value)?(value*100).toFixed(2)+'%':'Unavailable';
+  function inspect(){
+    const i=Number(date.value);
+    date.setAttribute('aria-valuetext',dates[i]);
+    output.replaceChildren(el('strong',dates[i]));
+    for(const select of [first,second]){
+      const row=entries[Number(select.value)],point=row.history[i];
+      output.append(el('span',human(row.name)+' · '+point[1].toFixed(4)+'× starting capital · drawdown '+asPercent(point[2])));
+    }
+  }
+  function compare(){
+    for(const option of second.options)option.disabled=option.value===first.value;
+    if(!second.value||second.value===first.value)second.value=String(report.strategies.length);
+    const pair=[entries[Number(first.value)],entries[Number(second.value)]];
+    const head=el('thead'),titles=el('tr'),body=el('tbody');
+    for(const name of ['Full evaluation',...pair.map(entry=>human(entry.name))]){
+      const column=el('th',name);column.scope='col';titles.append(column);
+    }
+    head.append(titles);
+    for(const [name,key] of [['Cumulative return','total_return'],['Annualised return','cagr'],
+      ['Annual volatility','volatility'],['Sharpe over zero cash','sharpe_over_zero_cash'],
+      ['Maximum drawdown','max_drawdown'],['Mean cash','mean_cash'],
+      ['Annual traded notional','annual_traded_notional'],['Costs / initial capital','cost_pct_initial_capital'],
+      ['Return at double costs','doubled']]){
+      const line=el('tr'),title=el('th',name);
+      title.scope='row';line.dataset.metric=key;line.append(title);
+      for(const row of pair){
+        const value=key==='doubled'?row.double_cost_metrics?.total_return:row.metrics?.[key];
+        line.append(el('td',key==='sharpe_over_zero_cash'&&Number.isFinite(value)?value.toFixed(3):asPercent(value)));
+      }
+      body.append(line);
+    }
+    table.replaceChildren(head,body);inspect();
+  }
+  first.onchange=second.onchange=compare;
+  date.oninput=inspect;
+  arena.append(controls,timeline,wrap,el('p','The slider moves the historical readout only. Statistics below it use the entire frozen window. Annualisation uses 252 sessions. Double-cost results require a separate replay. The latest refit is excluded.','small muted'));
+  compare();
+}
+mountStrategyArena(data.training);

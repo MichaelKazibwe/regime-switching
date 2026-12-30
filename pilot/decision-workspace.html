@@ -56,6 +56,17 @@
     <p class="muted">Hypothetical shocks, not forecasts. Open proposal analysis for variance contributions and limits.</p>
     <button type="button" class="button quiet" id="home-risk">Explore risk</button></article>
   </div>
+  <details class="panel" id="capital-dna">
+    <summary>Capital DNA · compare allocations and risk</summary>
+    <div class="range-tools">
+      <label>Perspective <select id="dna-basis">
+        <option value="groups">Asset classes</option><option value="holdings">Holdings</option>
+        <option value="risk">Signed variance shares</option><option value="changes">Previous targets</option>
+      </select></label>
+      <label>Compare with <select id="dna-peer"><option value="">No comparison</option></select></label>
+    </div>
+    <div id="dna-result" aria-live="polite">Waiting for verified proposal data.</div>
+  </details>
   <section class="panel decision-queue" aria-labelledby="decision-queue-heading">
     <div class="decision-heading">
       <div><h2 id="decision-queue-heading">Proposal review queue</h2><p id="decision-queue-status" class="muted" role="status">Loading verified proposals…</p></div>
