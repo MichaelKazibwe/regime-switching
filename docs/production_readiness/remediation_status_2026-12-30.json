@@ -17,7 +17,7 @@
     "identity": "regime-pilot@sha256:2155b52f9a0bfb5902dda79341bf37d82c1b5d66b8ee083cbb6c0941424841ca",
     "image_id": "sha256:2155b52f9a0bfb5902dda79341bf37d82c1b5d66b8ee083cbb6c0941424841ca",
     "in_image_spdx_records": 32,
-    "note": "Locally built and scanned; Gate R requires the same checks on the pushed digest.",
+    "note": "Locally built and scanned; the shipping digest still has to be pushed and re-scanned under its registry identity.",
     "os_libraries_from_base": 14,
     "platform": "linux/arm64",
     "pushed": false,
@@ -55,7 +55,7 @@
       "status": "open"
     },
     "R": {
-      "detail": "Wolfi work was uncommitted at the time of the audit; clean-clone validation outstanding",
+      "detail": "All five issues listed under Gate R (VCS-02, A-04, A-05, Pub-02, REL-02) are addressed on origin/integration/sovereign-publications-v1 at b49e0e8: 953 tracked files, clean release source over 137 files, 1780 passed from a clone of origin. Kept open until the image digest that ships is pushed and re-gated, which is the same step that moves S off closed_on_candidate",
       "status": "open"
     },
     "S": {
@@ -64,6 +64,28 @@
     }
   },
   "generated_at": "2026-12-30",
+  "pull_request_11": {
+    "closed_at": "2026-12-30T23:40:48Z",
+    "comment": "https://github.com/MichaelKazibwe/regime-switching/pull/11#issuecomment-8238279785",
+    "reason": "superseded, not rejected: distroless/base-nossl-debian13 publishes no fix for CVE-2026-146838; the runtime base is now Chainguard Wolfi",
+    "state": "closed"
+  },
+  "release_source": {
+    "branch": "origin/integration/sovereign-publications-v1",
+    "clean_commit": true,
+    "files": 137,
+    "pushed_commit": "b49e0e8",
+    "qualification": "RELEASE_SOURCE",
+    "note": "paper_release.manifest with no --allow-dirty, in the working tree and again in a clone from origin"
+  },
+  "remote_clone": {
+    "commit": "b49e0e8",
+    "path": "/tmp/regime-remote-clone",
+    "pip_check": "no broken requirements found",
+    "pytest": {"duration_seconds": 202.59, "exit_code": 0, "passed": 1780, "skipped": 0},
+    "python": "3.14.3",
+    "tracked_files": 953
+  },
   "scope": "Changes landed after the production-readiness audit of the same date",
   "test_suite": {
     "command": ".venv/bin/python -m pytest -q",

@@ -29,14 +29,14 @@
       "duration": "2-3 days",
       "issues": ["SEC-02", "SC-01", "A-04", "A-05", "Pub-02", "VCS-02", "REL-02", "VCS-03"],
       "tasks": [
-        "Move the runtime base to Chainguard Wolfi instead of merging Dependabot PR #11, which cannot fix CVE-2026-146838 (done locally, commit 721cbb1; evidence in docs/release_v1/wolfi_candidate/)",
+        "Move the runtime base to Chainguard Wolfi instead of merging Dependabot PR #11, which cannot fix CVE-2026-146838 (done, commit 721cbb1; PR #11 commented and closed as superseded; evidence in docs/release_v1/wolfi_candidate/)",
         "Commit conftest.py and the Publication Studio (done, commits 2654213 and b93e3f3)",
-        "Push the work to the remote; verify a clean clone passes the suite (clean clone passes 1777 with 3 skipped at 721cbb1; the push is still to do)",
-        "Remove deploy/__pycache__ and other stray artefacts"
+        "Push the work to the remote; verify a clean clone passes the suite (done, origin/integration/sovereign-publications-v1 at b49e0e8; clone from origin gives 1780 passed in 202.59s with all four hashed lockfiles)",
+        "Remove deploy/__pycache__ and other stray artefacts (done; the tree is clean and paper_release.manifest reports clean_commit true over 137 files)"
       ],
       "exit_criteria": [
         "Gate S closed: verify_image_scan returns production_approval true on the pushed registry digest, not only on the locally built candidate",
-        "Gate R closed: suite passes on a clean clone of the pushed commit"
+        "Gate R closed: the release source on the remote is clean, all five listed issues are addressed, and the clone from origin reproduces the suite (met at b49e0e8; the gate is recorded as open only while the image digest that ships is unpublished)"
       ]
     },
     {

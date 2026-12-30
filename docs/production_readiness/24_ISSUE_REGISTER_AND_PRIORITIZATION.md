@@ -262,3 +262,11 @@ its registry identity. The evidence and the exact commands are in
 so A-05, Pub-02 and that part of Gate R are no longer open either; nothing else in the register has
 been re-rated.
 
+Later the same day `integration/sovereign-publications-v1` was pushed to origin
+(`origin/integration/sovereign-publications-v1` at `b49e0e8`), which is what VCS-02 asked for, and PR
+#11 was commented and closed as superseded rather than merged
+(https://github.com/MichaelKazibwe/regime-switching/pull/11#issuecomment-8238279785). The five issues
+Gate R lists — VCS-02, A-04, A-05, Pub-02 and REL-02 — are therefore all addressed on a commit that
+exists on the remote. Gate R itself is still recorded as open, because the artefact that ships (the
+image) has not been pushed or re-gated under its registry digest.
+

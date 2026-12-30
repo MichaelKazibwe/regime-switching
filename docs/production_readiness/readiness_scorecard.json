@@ -102,14 +102,31 @@
       "pip_check": "no broken requirements found",
       "pytest": {"passed": 1780, "skipped": 0, "duration_seconds": 293.89, "exit_code": 0},
       "pytest_without_browser_lock": {"passed": 1777, "skipped": 3, "duration_seconds": 205.81, "exit_code": 0},
-      "note": "Cloned from the branch as committed, installed from requirements-paper.hashed.lock, requirements-ops.hashed.lock, requirements-dev.hashed.lock and requirements-browser.hashed.lock. Without the browser lock the three browser tests in test_sovereign.py skip. Nothing has been pushed, so this does not close Gate R."
+      "note": "Cloned from the branch as committed, installed from requirements-paper.hashed.lock, requirements-ops.hashed.lock, requirements-dev.hashed.lock and requirements-browser.hashed.lock. Without the browser lock the three browser tests in test_sovereign.py skip. This clone was taken before the branch was pushed; the push and the clone from origin are recorded under remote_clone."
     },
     "release_source": {
       "source_commit": "5c6a3ba",
       "files": 137,
       "clean_commit": true,
       "qualification": "RELEASE_SOURCE",
-      "note": "paper_release.manifest on the local working tree with no --allow-dirty, after the duplicate CSV was deleted and the two exported PDFs were moved out of the repository. The commit is still local: VCS-02 and Gate R stay open until it is pushed."
+      "note": "paper_release.manifest on the local working tree with no --allow-dirty, after the duplicate CSV was deleted and the two exported PDFs were moved out of the repository. Re-run in the clone from origin at b49e0e8 with the same result."
+    },
+    "remote_clone": {
+      "branch": "origin/integration/sovereign-publications-v1",
+      "commit": "b49e0e8",
+      "path": "/tmp/regime-remote-clone",
+      "tracked_files": 953,
+      "python": "3.14.3",
+      "pip_check": "no broken requirements found",
+      "pytest": {"passed": 1780, "skipped": 0, "duration_seconds": 202.59, "exit_code": 0},
+      "release_source": {"source_commit": "b49e0e8", "files": 137, "clean_commit": true, "qualification": "RELEASE_SOURCE"},
+      "note": "Cloned from GitHub after the push, installed from all four hashed lockfiles. This is the repo-side evidence Gate R asks for; the gate itself stays open because the work is on an integration branch rather than main and because the image that ships has not been pushed or re-gated under its registry digest."
+    },
+    "pull_request_11": {
+      "state": "closed",
+      "closed_at": "2026-12-30T23:40:48Z",
+      "reason": "superseded, not rejected: distroless/base-nossl-debian13 has no fix for CVE-2026-146838; the runtime base is now Chainguard Wolfi",
+      "comment": "https://github.com/MichaelKazibwe/regime-switching/pull/11#issuecomment-8238279785"
     },
     "gates_closed": [],
     "gates_closed_on_local_candidate_only": ["S"],

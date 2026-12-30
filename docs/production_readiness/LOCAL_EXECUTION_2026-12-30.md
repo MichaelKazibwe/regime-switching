@@ -52,5 +52,22 @@ the suite gives 1777 passed, 3 skipped in 205.81 seconds; the three skips are th
 Installing that lock turns them into passes (`pytest -q -rs test_sovereign.py`: 6 passed in 11.58
 seconds, exit 0), and the 1780 figure above is the full rerun afterwards.
 
-This is not Gate R: nothing has been pushed, and the digest that ships has still not been scanned
-under its registry identity.
+On 30 December 2026 the branch was pushed for the first time:
+`origin/integration/sovereign-publications-v1` is at `b49e0e8`, the same commit as local HEAD, after
+`git push -u origin integration/sovereign-publications-v1` exited 0. The branch is no longer local-only,
+which is what VCS-02 recorded. Dependabot PR #11 was commented with the reason it cannot help
+(`CVE-2026-146838` has no fix in Debian 13) and closed as superseded rather than merged:
+https://github.com/MichaelKazibwe/regime-switching/pull/11#issuecomment-8238279785.
+
+The pushed commit was then re-verified from the remote rather than from the working directory.
+`git clone --branch integration/sovereign-publications-v1 https://github.com/MichaelKazibwe/regime-switching.git /tmp/regime-remote-clone`
+lands on `b49e0e8` with 953 tracked files. A fresh virtualenv on Python 3.14.3 installed from the four
+hashed lockfiles (`pip install --require-hashes -r requirements-paper.hashed.lock -r requirements-ops.hashed.lock -r requirements-dev.hashed.lock -r requirements-browser.hashed.lock`, exit 0),
+`pip check` reported no broken requirements, and `./.venv/bin/python -m pytest -q` gave **1780 passed
+in 202.59 seconds, exit 0** — the same count as the working tree and the earlier local clean clone.
+`paper_release.manifest(Path("."))` inside that clone returns `source_commit b49e0e80…`,
+`clean_commit true`, `qualification RELEASE_SOURCE` over 137 files.
+
+This is still not Gate R on its own: the work is on an integration branch rather than `main`, and the
+digest that ships has not been pushed, scanned or re-gated under its registry identity. Closing Gate R
+and moving Gate S off "closed on the candidate" are the same remaining step.
