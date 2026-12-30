@@ -71,3 +71,7 @@ in 202.59 seconds, exit 0** — the same count as the working tree and the earli
 This is still not Gate R on its own: the work is on an integration branch rather than `main`, and the
 digest that ships has not been pushed, scanned or re-gated under its registry identity. Closing Gate R
 and moving Gate S off "closed on the candidate" are the same remaining step.
+
+Every commit after `b49e0e8` exists only to record this evidence: `git diff --name-only b49e0e8 ba67d7e`
+lists five files, all under `docs/production_readiness/`, and no other path. So the verified code is the
+code on origin, and re-reading these paragraphs cannot change the 1780 result.
