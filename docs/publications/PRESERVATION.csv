@@ -1,0 +1,14 @@
+Existing report,Sections,Calculations,Source,Format,Studio counterpart,Preservation,Validation
+Weekly portfolio research,mandates holdings assumptions costs scenarios and limitations,weekly causal replay and conditional bootstrap,weekly_portfolio_report.report_pdf,tagged PDF,Weekly Investment Research,original sealed PDF retained,2 snapshot inventories
+Investor plans and main report,capital holdings goal projections stresses,planning allocation paths costs and loss,investor_pdf.render_investor_pdf,PDF,Portfolio Investment Review,archived plans retained,10 snapshot inventories
+Dynamic portfolio,mandates and diagnostics,dynamic allocation replay,dynamic_preview.render_pdf,PDF,Strategy Research Report,original retained,2 snapshot inventories
+Economic balance and defensive growth and inflation resilience and tail aware ensemble,regimes weights scenarios and performance,forecast blend and historical diagnostics,macro_lab_pdf.render_allocation_pdf,tagged PDF,Strategy Research Report,original retained,8 snapshot inventories
+User scenario,custom allocation sensitivity and controls,personal application result binding,strategy_dashboard_server.pdf,PDF,Risk and Resilience Report,original protected endpoint retained,existing suite
+Monthly account report,positions flows performance and economic context,account metrics and dated marks,monthlyreport.create_pdf,PDF,Monthly Global Outlook,original account workflow retained,no real account supplied
+Model lifecycle,champion challenger drift decisions,review evidence,model_review_report.export,PDF,Model Recalibration Report,original retained,existing suite
+Strategy comparison,strategies and controls,source evidence comparison,global_committee_reports.generate,PDF,Strategy Research Report,original retained,existing suite
+Risk management,risk budgets and stresses,source risk diagnostics,global_committee_reports.generate,PDF,Risk and Resilience Report,original retained,existing suite
+Macroeconomic validation,macro evidence and quarantine,source diagnostics,global_committee_reports.generate,PDF,Model Validation Report,original retained,existing suite
+Backtest validation,validation windows and limitations,source holdout metrics,global_committee_reports.generate,PDF,Quantitative Research Paper,original retained,existing suite
+Performance attribution,components and costs,source attribution,global_committee_reports.generate,PDF,Portfolio Investment Review,original retained,existing suite
+Institutional readiness,qualification and blockers,source governance gates,global_committee_reports.generate,PDF,Investment Committee Memorandum,original retained,existing suite

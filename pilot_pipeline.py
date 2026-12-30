@@ -159,6 +159,26 @@ def run(root=Path.cwd()):
                 result["stages"]["strategy_experiment"] = {
                     **tracking, "duration_seconds": round(perf_counter() - stage_started, 3),
                 }
+                daily_ok = result["stages"]["daily"]["status"] == "PUBLISHED"
+                weekly_ok = result["stages"]["weekly"]["status"] in {"ALREADY_COMPLETED", "COMPLETED_REVIEW_ONLY"}
+                mirror = root / "var/development-preview"
+                marker = mirror / "enable-verified-mirror"
+                if (daily_ok and weekly_ok) or (marker.is_file() and not marker.is_symlink() and not mirror.is_symlink()):
+                    try:
+                        from publication_schedule import publish
+                        daily_input, weekly_input = snapshot, weekly_directory
+                        if not (daily_ok and weekly_ok):
+                            from pilot_daily import revision_directory
+                            from weekly_portfolios import published
+                            _, daily_input = revision_directory(mirror / "daily-current")
+                            weekly_input, _ = published(mirror / "weekly-current")
+                        editions = publish(daily_input, weekly_input, root / "var/sovereign-scheduled")
+                        editions["source"] = "PUBLISHED" if daily_ok and weekly_ok else "VERIFIED_PRIVATE_MIRROR"
+                    except Exception as error:
+                        logging.exception("Private companion publications unavailable")
+                        editions = dict(status="WAITING_FOR_VERIFIED_PUBLICATIONS",
+                                        error_type=type(error).__name__, distribution=False)
+                    result["stages"]["sovereign_publications"] = editions
             waiting = [
                 name
                 for name, value in result["stages"].items()

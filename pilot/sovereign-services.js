@@ -76,7 +76,7 @@ function connectedPanels(){
     case 'workspace':return toolDirectory();
     case 'operations':return serviceStatus()+toolDirectory();
     case 'portfolio':return mandateDirectory()+archivedPlans();
-    case 'reports':return reportingDirectory();
+    case 'reports':return publicationStudio()+reportingDirectory();
     case 'markets':return priceDirectory();
     default:return '';
   }

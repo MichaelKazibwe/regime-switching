@@ -160,17 +160,25 @@ def test_live_ui_revision_matches_the_document_and_changes_with_assets(service, 
     monkeypatch.setattr(pilot_server, "PILOT_ASSETS", assets)
 
     def published():
-        assert request("/", cookie=cookie)[2] == pilot_server.sovereign_shell()
-        status, _, page = request("/classic", cookie=cookie)
+        status, _, page = request("/", cookie=cookie)
         assert status == 200
-        token = re.search(rb'name="pilot-ui-revision" content="([a-f0-9]{64})"', page)[1].decode()
-        assert json.loads(request("/api/ui-revision", cookie=cookie)[2])["revision"] == token
-        return token
+        sovereign = re.search(rb'name="pilot-ui-revision" content="([a-f0-9]{64})"', page)[1].decode()
+        assert page.replace(b'<meta name="pilot-ui-revision" content="' + sovereign.encode() + b'">', b"") \
+            == pilot_server.sovereign_shell()
+        status, _, classic = request("/classic", cookie=cookie)
+        assert status == 200
+        token = re.search(rb'name="pilot-ui-revision" content="([a-f0-9]{64})"', classic)[1].decode()
+        revision = json.loads(request("/api/ui-revision", cookie=cookie)[2])
+        assert revision["revision"] == token and revision["sovereign"] == sovereign
+        return token, sovereign
 
-    first = published()
+    first, first_sovereign = published()
     css = assets / "decision-workspace.css"
     css.write_text(css.read_text() + "\n/* Live preview revision test */\n")
-    assert first != published()
+    assert first != published()[0]
+    sheet = assets / "sovereign.css"
+    sheet.write_text(sheet.read_text() + "\n/* Live preview revision test */\n")
+    assert first_sovereign != published()[1]
 
 
 def test_weekly_routes_require_login_and_verified_artifacts(service, monkeypatch, tmp_path):
@@ -522,3 +530,16 @@ def test_paper_history_session_scope_and_fail_closed(service):
     assert json.loads(request(path, cookie=bob)[2])["status"] == "NO_ASSIGNED_PAPER_HISTORY"
     viewer, _ = sign_in(request, "viewer@example.test")
     assert request(path, cookie=viewer)[0] == 403
+
+
+def test_publication_session_and_writer_boundary(service):
+    _, request = service
+    path = "/api/publications"
+    assert request(path)[0] == 401
+    cookie, csrf = sign_in(request, "viewer@example.test")
+    status, headers, body = request(path, cookie=cookie)
+    assert status == 200 and not json.loads(body)["write"]
+    assert headers["Cache-Control"] == "no-store"
+    assert request(path, {"action":"preview"}, cookie=cookie)[0] == 403
+    for action in ("generate", "template"):
+        assert request(path, {"action":action}, cookie=cookie, csrf=csrf)[0] == 403

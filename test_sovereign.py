@@ -10,6 +10,7 @@ import subprocess
 import pytest
 
 from pilot_server import sovereign_shell
+from research_notice import RESEARCH_NOTICE
 
 ROOT = Path(__file__).parent
 REFERENCE = ROOT / "design_reference/sovereign_intelligence_v1/approved-reference"
@@ -17,6 +18,7 @@ REFERENCE = ROOT / "design_reference/sovereign_intelligence_v1/approved-referenc
 
 def test_sovereign_shell_matches_signed_script_and_design():
     html = sovereign_shell().decode()
+    assert RESEARCH_NOTICE in html
     (script,) = re.findall(r"<script>(.*?)</script>", html, re.S)
     digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
     assert f"script-src 'sha256-{digest}'" in html
@@ -26,6 +28,35 @@ def test_sovereign_shell_matches_signed_script_and_design():
     assert original[: original.index("const prefs=")] in script
     for name in ("stats", "regime", "holdings", "candidates"):
         assert f"const {name}=[[" not in script
+
+
+def test_sovereign_shell_script_parses():
+    """Every bundled frontend module must parse; one stray token blanks the UI."""
+    node = shutil.which("node")
+    if not node:
+        driver = pytest.importorskip("playwright")
+        node = str(Path(driver.__file__).parent / "driver/node")
+    html = sovereign_shell().decode()
+    script = "\n".join(re.findall(r"<script>(.*?)</script>", html, re.S))
+    assert "publicationStudio" in script
+    subprocess.run(
+        [node, "--check", "-"], text=True, check=True, input=script, timeout=60
+    )
+
+
+def test_sovereign_live_ui_revision_and_refresh_contract():
+    """The preview stamps its own document revision; production pages never poll."""
+    html = sovereign_shell().decode()
+    assert not re.search(r'<meta name="pilot-ui-revision"', html)
+    live = sovereign_shell(live_ui=True).decode()
+    stamp = re.search(r'<meta name="pilot-ui-revision" content="[a-f0-9]{64}">', live)[0]
+    assert live.replace(stamp, "") == html
+    assert hashlib.sha256(sovereign_shell()).hexdigest() == stamp.split('content="')[1][:64]
+    script = "\n".join(re.findall(r"<script>(.*?)</script>", html, re.S))
+    # Every visible research view polls its source once a minute; a refresh that
+    # returns nothing retains the verified snapshot and labels the page.
+    assert "setInterval(()=>{if(!document.hidden&&ready" in script
+    assert "NOT REFRESHED" in script
 
 
 def test_sovereign_adapters():
@@ -83,3 +114,42 @@ def test_atlas_coverage_and_units():
         for record in country["annual"]:
             if record is not None:
                 assert 2022 <= record[0] <= 2025 and isfinite(record[1])
+
+
+def test_background_refresh_respects_edits_and_renders_once():
+    node = shutil.which("node")
+    if not node:
+        driver = pytest.importorskip("playwright")
+        node = str(Path(driver.__file__).parent / "driver/node")
+    source = (ROOT / "pilot/sovereign.js").read_text()
+    refresh = source[source.index("function refreshBlocked"):source.index("function historicalStates")]
+    harness = """
+const assert=require('node:assert/strict');
+let ready=true,pending=false,lastInput=0,focused=false,requests=0,renders=0;
+const document={hidden:false,activeElement:{matches:()=>focused}};
+const dialog={open:false},header={},$=id=>id==='#dialog'?dialog:header;
+const sources=async()=>{requests++;return {monitor:{},session:'2026-01-01'}};
+let readResearch=async()=>null;
+const matched=()=>null,allocationRows=()=>[],strategyRows=()=>[],clean=x=>x;
+const render=()=>renders++,toast=msg=>{throw Error(msg)};
+let page='portfolio';
+(async()=>{
+ dialog.open=true;
+ await refreshResearch(true);
+ dialog.open=false;
+ focused=true;
+ await refreshResearch(true);
+ assert.equal(requests,0);
+ focused=false;
+ readResearch=async()=>{focused=true;return null};
+ await refreshResearch(true);
+ assert.equal(requests,1);
+ assert.equal(renders,0);
+ assert.equal(pending,false);
+ focused=false;
+ readResearch=async()=>null;
+ await refreshResearch(true);
+ assert.equal(renders,1);
+})().catch(err=>{console.error(err);process.exitCode=1});
+"""
+    subprocess.run([node, "-"], input=refresh + harness, text=True, check=True, timeout=30)

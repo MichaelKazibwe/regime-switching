@@ -56,7 +56,7 @@ function tiles(items){return '<div class="tiles">'+items.map(([p,t,d])=>'<button
 function mapCard(){return '<section class="card mapcard span8">'+title("Economic atlas",tag("Geographical explorer"))+'<canvas class="mapcanvas" data-chart="map" role="img" aria-label="Natural Earth country boundaries. Choose a country in Atlas."></canvas><div class="map-bottom"><div class="mapinfo"><strong>'+esc(selectedRegion)+'</strong><span>Natural Earth · select a country</span></div>'+(page==='atlas'?'<button class="btn" id="atlas-zoom">'+(enlargeCountry?'World view':'Zoom in')+'</button>':button("atlas","Open atlas"))+'</div></section>'}
 function marketTable(){return table(["Instrument","Exposure","26-week return"],holdings.filter(x=>x[4]!=null).sort((a,b)=>b[4]-a[4]).map(x=>[x[0],x[3],'<span class="'+(x[4]>=0?'positive':'negative')+'">'+sign(x[4])+'</span>']))}
 let w,t,forecast,monitor,session,alpha,proposal,bench,horizon,week,windowLabel,cash;
-let regime=[],holdings=[],stats=[],candidates=[],shocks=[],ready=false,pending=false;
+let regime=[],holdings=[],stats=[],candidates=[],shocks=[],ready=false,pending=false,lastInput=0;
 const legacy=(hash,text)=>'<a class="btn" href="/classic#'+hash+'">'+text+'</a>';
 const pp=n=>pct(percentPoints(n));
 const unavailable=what=>card(12,title('Unavailable')+note('No matching verified '+what+'. Check publication status, then refresh.')+'<button class="btn" data-refresh>Retry</button>');
@@ -96,11 +96,28 @@ function atlasProfile(){
   return line(clean(v.label),item?.status==='AVAILABLE'&&finite(item.value)?item.value.toFixed(2)+' '+clean(v.unit):'Unavailable');
  }).join('')+note('US observations as known on '+clean(row.date)+'. Index levels are not growth rates.')+legacy('macro','Release dates');
 }
-async function refreshResearch(){
- if(pending)return;
+function refreshBlocked(){
+ return document.hidden||$('#dialog').open||Date.now()-lastInput<15000||
+   document.activeElement?.matches('input,textarea,select,[contenteditable]');
+}
+async function refreshResearch(background=false){
+ if(pending||(background&&refreshBlocked()))return;
  pending=true;
  try{
-  ({w,t,forecast,monitor,session,alpha,dashboardSnapshot}=await sources());
+  const verified=await sources();
+  if(background&&refreshBlocked())return;
+  // A refresh that returns no verified source must not blank a page the reader is
+  // already using. Retain the last verified snapshot and label the header instead.
+  if(ready&&!verified.w&&!verified.t&&!verified.forecast&&!verified.monitor&&!verified.alpha){
+   $('.date').innerHTML='<span class="dot"></span> '+clean(session||'Unavailable')+' <span class="muted">/ NOT REFRESHED · source unavailable</span>';
+   return;
+  }
+  // Stage background updates so slow requests cannot tear down an active form.
+  const extras=Promise.all(['workspace','reporting','observations','uganda-fx'].map(readResearch));
+  const initial=!ready;
+  const staged=initial?null:await extras;
+  if(background&&refreshBlocked())return;
+  ({w,t,forecast,monitor,session,alpha,dashboardSnapshot}=verified);
   workspaceSnapshot=reportSnapshot=operationsSnapshot=fxSnapshot=null;
   proposal=w?.candidates.aggregate;bench=matched(proposal);
   holdings=allocationRows(proposal);cash=holdings.find(h=>h[0]==='USD cash')?.[1];
@@ -117,19 +134,20 @@ async function refreshResearch(){
   shocks=Object.entries(proposal?.declared_shocks||{}).filter(([,v])=>finite(v)).map(([k,v])=>[clean(k),100*v]);
   const stale=w?.retained||w?.stale||monitor?.stale||alpha?.stale;
   $('.date').innerHTML='<span class="dot"></span> '+clean(session||'Unavailable')+' <span class="muted">/ '+(stale?'STALE · ':'')+'WEEKLY '+week+'</span>';
-  ready=true;render();
-  const [ws,report]=await Promise.all([readResearch('workspace'),readResearch('reporting')]);
+  ready=true;
+  if(initial)render();
+  const [ws,report,operations,fx]=staged||await extras;
   workspaceSnapshot=ws?.execution_enabled===false&&w&&ws.revision===w.research_id&&
     ws.publication?.weekly_session===week&&ws.publication.market_session===session?ws:null;
   reportSnapshot=report?.execution_enabled===false&&report.market_session===session?report:null;
-  [operationsSnapshot,fxSnapshot]=await Promise.all([readResearch('observations'),readResearch('uganda-fx')]);
-  if(['portfolio','reports','operations','asset'].includes(page)){
-    const focusId=document.activeElement?.id;
+  operationsSnapshot=operations;
+  fxSnapshot=fx;
+  if(!initial||(['portfolio','reports','operations','asset'].includes(page)&&!refreshBlocked())){
     render();
-    if(focusId)document.getElementById(focusId)?.focus({preventScroll:true});
   }
  }catch{
-  $('#main').innerHTML=unavailable('research response');
+  if(ready)toast('Research refresh failed. Retry.');
+  else $('#main').innerHTML=unavailable('research response');
  }finally{pending=false;}
 }
 function historicalStates(){
@@ -328,6 +346,7 @@ $("#theme").innerHTML=Object.keys(themes).map(t=>'<option>'+t+'</option>').join(
 document.addEventListener("click",e=>{let el=e.target.closest("[data-page],[data-mode],[data-act],[data-object],[data-tab],[data-theme],[data-remove]");if(el){if(el.dataset.page){if($("#dialog").open)$("#dialog").close();$("#inspector").hidden=true;go(el.dataset.page)}else if(el.dataset.mode){if($("#dialog").open)$("#dialog").close();changeMode(el.dataset.mode)}else if(el.dataset.theme){theme=el.dataset.theme;persist();$("#dialog").close();render()}else if(el.dataset.tab){view[el.dataset.tab]=el.dataset.value;render()}else if(el.dataset.object){if($("#dialog").open)$("#dialog").close();inspector(el.dataset.object)}else if(el.dataset.remove){saved=saved.filter(p=>p!==el.dataset.remove);persist();render()}else switch(el.dataset.act){case "search":search();break;case "settings":settings();break;case "close-dialog":$("#dialog").close();break;case "close-inspector":$("#inspector").hidden=true;break;case "inspect":inspector(pages[page][0]);break;case "save":saved=saved.includes(page)?saved.filter(p=>p!==page):[...saved,page];persist();render();toast(saved.includes(page)?"Investigation saved":"Removed from saved investigations");break;case "collapse":if(innerWidth<=900)$("#sidebar").classList.toggle("mobile-show");else $("#app").classList.toggle("collapsed");setTimeout(drawAll,50);break;case "focus":focused=!focused;$("#app").classList.toggle("focused",focused);setTimeout(drawAll,50);break;case "alerts":dialog('<h2>Research notifications</h2>'+line("Macro forecast","Shadow only")+line("Portfolio proposal","Review required")+line("Live account","Not connected")+note("Research snapshots only. No order routing."));break;case "reset-scenario":scenario={growth:0,inflation:0,rates:0};render();break}return}let c=e.target.closest("canvas");if(c&&c._points?.length){let b=c.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,p=[...c._points].sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];if(p&&Math.hypot(p.x-x,p.y-y)<45){if(c.dataset.chart==="map"){selectedRegion=p.name;render()}else inspector(p.name)}}});
 document.addEventListener("change",e=>{let id=e.target.id,v=e.target.value;if(id==="theme"){theme=v;persist();render()}if(id==="depth"){depth=v;persist();render()}if(id==="region"){selectedRegion=v;render()}if(id==="asset-select"){selectedAsset=v;render()}if(id==="sort"){sort=v;render()}});
 document.addEventListener('input',e=>{
+ lastInput=Date.now();
  const id=e.target.id;
  if(id==='query')updateSearch(e.target.value);
  if(id.startsWith('plan-')){
@@ -344,7 +363,28 @@ $('#logout').onclick=async()=>{
  if(response.ok)location.replace('/login');else toast('Sign out failed. Retry.');
 };
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ready)refreshResearch()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ready)refreshResearch(true)});
+// The other research views poll their source once a minute while visible. The
+// dashboard does the same, but never rebuilds a page while a dialog is open or a
+// field was edited in the previous 15 seconds, so a refresh cannot interrupt an edit.
+setInterval(()=>{if(!document.hidden&&ready)refreshResearch(true);},60000);
+// Live preview only: the server stamps the revision of the document it served, and
+// the classic shell reloads on the same contract. Inert when the meta is absent.
+const openedUiRevision=document.querySelector('meta[name="pilot-ui-revision"]')?.content;
+if(openedUiRevision){
+ let checkingUi=false;
+ const checkUiRevision=async()=>{
+  if(checkingUi||document.hidden)return;
+  checkingUi=true;
+  try{
+   const response=await fetch('/api/ui-revision',{signal:AbortSignal.timeout(2500),cache:'no-store'});
+   if(response.ok){const {sovereign}=await response.json();if(validHash(sovereign)&&sovereign!==openedUiRevision)location.reload();}
+  }catch{/* The local preview may be restarting. Try again on the next poll. */}
+  finally{checkingUi=false;}
+ };
+ setInterval(checkUiRevision,3000);
+ document.addEventListener('visibilitychange',checkUiRevision);
+}
 
 document.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();if(!$("#dialog").open)search()}if(e.key==="Escape"){$("#inspector").hidden=true;if(focused){focused=false;$("#app").classList.remove("focused");drawAll()}}if(e.key==="Enter"&&document.activeElement?.matches("tr[data-object]"))inspector(document.activeElement.dataset.object)});
 let ro=new ResizeObserver(()=>requestAnimationFrame(drawAll));ro.observe($("#main"));window.addEventListener("resize",drawAll);window.addEventListener("hashchange",()=>{let p=location.hash.slice(1);if(Object.hasOwn(pages,p))go(p)});if(!Object.hasOwn(pages,location.hash.slice(1))&&Object.hasOwn(tools,location.hash.slice(1))){

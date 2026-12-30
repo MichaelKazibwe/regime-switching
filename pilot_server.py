@@ -260,11 +260,12 @@ def shell(*, live_ui=False):
     return document.replace(b"</head>", b'<meta name="pilot-ui-revision" content="'+revision+b'"></head>', 1)
 
 
-def sovereign_shell():
+def sovereign_shell(*, live_ui=False):
     """Default authenticated UI. Never load the design reference or demo data."""
+    from research_notice import RESEARCH_NOTICE
     atlas = (PILOT_ASSETS / "atlas.json").read_text().replace("<", r"\u003c")
     script = '"use strict";\nconst atlasData=' + atlas + ";\n" + "\n".join((PILOT_ASSETS / name).read_text() for name in (
-        "sovereign-data.js", "sovereign-services.js", "sovereign.js",
+        "sovereign-data.js", "sovereign-services.js", "publication-studio.js", "sovereign.js",
     ))
     # The converter is the same persistent form and controller as in the decision workspace.
     source = (PILOT_ASSETS / "decision-workspace.html").read_text()
@@ -273,11 +274,16 @@ def sovereign_shell():
     panel = panel.replace('class="panel" open', 'class="card pad"').replace('class="button', 'class="btn')
     script += "\n;(function(fetch){\n" + (PILOT_ASSETS / "uganda-fx.js").read_text() + "\n})(currencyRequest);"
     digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
-    return ((PILOT_ASSETS / "sovereign.html").read_text()
+    document = ((PILOT_ASSETS / "sovereign.html").read_text()
             .replace("__SCRIPT_HASH__", digest)
             .replace("__CURRENCY__", panel)
+            .replace("__RESEARCH_NOTICE__", RESEARCH_NOTICE)
             .replace("__STYLE__", (PILOT_ASSETS / "sovereign.css").read_text())
             .replace("__SCRIPT__", script).encode())
+    if not live_ui:
+        return document
+    revision = hashlib.sha256(document).hexdigest().encode()
+    return document.replace(b"</head>", b'<meta name="pilot-ui-revision" content="'+revision+b'"></head>', 1)
 
 
 def auth_page(change=False):
@@ -755,9 +761,11 @@ def handler(pilot):
                 if self.path == "/classic":
                     self.send(shell(live_ui=pilot.live_ui), kind="text/html; charset=utf-8")
                 elif self.path in {"/", "/sovereign"}:
-                    self.send(sovereign_shell(), kind="text/html; charset=utf-8")
+                    self.send(sovereign_shell(live_ui=pilot.live_ui), kind="text/html; charset=utf-8")
                 elif self.path == "/api/ui-revision" and pilot.live_ui:
-                    self.json({"revision": hashlib.sha256(shell()).hexdigest()})
+                    # Each shell stamps the hash of the unstamped document it served.
+                    self.json({"revision": hashlib.sha256(shell()).hexdigest(),
+                               "sovereign": hashlib.sha256(sovereign_shell()).hexdigest()})
                 elif self.path == "/api/reference-close" and pilot.live_ui and not pilot.secure:
                     if app.synthetic:
                         self.json({"status": "UNAVAILABLE", "execution_enabled": False})
@@ -852,6 +860,9 @@ def handler(pilot):
                     local = Path("var") if pilot.live_ui and not pilot.secure and not app.synthetic else None
                     self.json({**observation_runtime(pilot.telemetry_path(), source, local_operations=local),
                                "macro_alpha": pilot.macro_alpha_payload(revision)})
+                elif self.path == "/api/publications":
+                    from publication_service import catalogue
+                    self.json(catalogue(pilot.state, session))
                 elif self.path == "/api/benchmark":
                     self.json({**pilot.benchmark_payload(revision), "macro_alpha": pilot.macro_alpha_payload(revision)})
                 elif self.path == '/api/forecast-calibration':
@@ -971,6 +982,34 @@ def handler(pilot):
                     return
                 if session["must_change"]:
                     self.json({"error": "Change your temporary password first"}, 403)
+                    return
+                if self.path == "/api/publications":
+                    from publication_service import request
+                    from sovereign_publications import snapshot
+                    from weekly_portfolios import weekly_session
+
+                    def publication_source():
+                        pilot.refresh()
+                        active, revision = pilot.current()
+                        if active.synthetic:
+                            raise ValueError("Verified research required")
+                        training = active.payload["training"]
+                        root = Path(os.environ.get("PILOT_WEEKLY_ROOT", "var/weekly-portfolios/published"))
+                        with pilot.weekly_lock:
+                            _, weekly, _, _, retained = pilot.verified_weekly(root, allow_retained=True)
+                        now = datetime.now(timezone.utc)
+                        stale = (retained or weekly["market_session"] != weekly_session(now)
+                                 or training["market_session"] != str(usable_session(now).date()))
+                        return snapshot(weekly, training, pilot.macro_alpha_payload(revision).get("forecast"),
+                                        lifecycle_summary(weekly["research_id"]), stale)
+
+                    try:
+                        result, status = request(pilot.state, session, body, publication_source)
+                    except PermissionError:
+                        result, status = {"error": "Editor permissions required."}, 403
+                    except (ValueError, KeyError, TypeError, IndexError, OSError, ArithmeticError):
+                        result, status = {"error": "Check title length, verified source availability and archive integrity. No edition issued."}, 422
+                    self.json(result, status)
                     return
                 if self.path == "/api/funding":
                     from pilot_funding import funding_request

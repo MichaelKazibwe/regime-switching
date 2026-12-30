@@ -244,11 +244,17 @@ def stage(root, destination, *, allow_dirty=False, pointer=None, benchmark=None,
     # referenced only by path and therefore invisible to the import graph.
     from weekly_portfolios import SOURCES as WEEKLY_SOURCES
     paths.update(WEEKLY_SOURCES)
+    font_dir = "design_reference/publications/sovereign_hybrid_v1/fonts"
+    paths.update(f"{font_dir}/{name}" for name in (
+        "DejaVu-LICENSE.txt", "DejaVuSansMono.ttf", "Inter-LICENSE.txt", "Inter_400Regular.ttf",
+        "Inter_700Bold.ttf", "Playfair-LICENSE.txt", "PlayfairDisplay_400Regular.ttf",
+        "PlayfairDisplay_400Regular_Italic.ttf",
+    ))
     paths |= set(report.get("source_hashes", {})) | set(seal.get("source_hashes", {}))
     paths |= {str(x.relative_to(root)) for folder in ["dashboard", "pilot", "research"]
               for x in (root / folder).glob("*") if x.is_file() and x.suffix in {".json", ".html", ".css", ".js"}}
     from paper_release import RUNTIME_RESOURCES
-    paths |= {"requirements-paper.hashed.lock", "Dockerfile.pilot", ".dockerignore"} | set(RUNTIME_RESOURCES)
+    paths |= {"requirements-ops.hashed.lock", "requirements-paper.hashed.lock", "Dockerfile.pilot", ".dockerignore"} | set(RUNTIME_RESOURCES)
     image = destination / "image"
     image.mkdir(parents=True, mode=0o700)
     for name in sorted(paths):
