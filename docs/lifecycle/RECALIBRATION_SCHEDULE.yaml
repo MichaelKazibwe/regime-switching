@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "cadences": {
+    "daily": ["data integrity", "cash", "valuation", "features", "volatility", "macro releases", "signals"],
+    "weekly": ["covariance", "drift", "strategy", "factors", "execution", "funding"],
+    "monthly": ["tactical returns", "momentum", "views", "allocation", "risk parity", "costs", "ML eligibility"],
+    "quarterly": ["macro", "view confidence", "ML", "RL", "stress", "risk budgets", "structural breaks"],
+    "semiannual": ["RL architecture", "premiums", "redundancy", "validation"],
+    "annual": ["strategic returns", "policy", "benchmarks", "risk budgets", "retirement", "independent audit"]
+  },
+  "psi_warning": 0.1, "psi_material": 0.25, "forecast_loss": 0.20, "brier": 0.15,
+  "turnover": 0.25, "sharpe": 0.30, "volatility_ratio": [0.75,1.5],
+  "persistence": 2, "cooldown_days": 7, "minimum_new_weeks": 13,
+  "half_lives": [13,26,52,104], "aggregate_hurdle": 0.005, "retry_limit": 2
+}

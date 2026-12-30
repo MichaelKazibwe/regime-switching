@@ -1,0 +1,352 @@
+[
+  {
+    "section": 0,
+    "name": "OBJECTIVE AND EXECUTION AUTHORITY",
+    "status": "PARTIAL",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 1,
+    "name": "MODEL LIFECYCLE ARCHITECTURE",
+    "status": "PARTIAL",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 2,
+    "name": "CENTRAL MODEL REGISTRY",
+    "status": "PARTIAL",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 3,
+    "name": "RECALIBRATION SCHEDULE",
+    "status": "PARTIAL",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 4,
+    "name": "CONTINUOUS MODEL MONITORING",
+    "status": "PARTIAL",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 5,
+    "name": "DRIFT DETECTION MATHEMATICS",
+    "status": "PARTIAL",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 6,
+    "name": "PERFORMANCE DETERIORATION TRIGGERS",
+    "status": "PARTIAL",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 7,
+    "name": "RECALIBRATION ELIGIBILITY ENGINE",
+    "status": "PARTIAL",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 8,
+    "name": "TRAINING WINDOW MANAGEMENT",
+    "status": "TESTED_IN_SCOPE",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 9,
+    "name": "EXPONENTIALLY WEIGHTED RECALIBRATION",
+    "status": "TESTED_IN_SCOPE",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 10,
+    "name": "BAYESIAN PARAMETER UPDATING",
+    "status": "TESTED_IN_SCOPE",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 11,
+    "name": "PARAMETER STABILITY AND REGULARISATION",
+    "status": "TESTED_IN_SCOPE",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 12,
+    "name": "VOLATILITY AND COVARIANCE RECALIBRATION",
+    "status": "TESTED_IN_SCOPE",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 13,
+    "name": "EXPECTED RETURN MODEL RECALIBRATION",
+    "status": "PARTIAL",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 14,
+    "name": "BLACK-LITTERMAN RECALIBRATION",
+    "status": "BLOCKED",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "Approved equilibrium weights and correlated view errors"
+  },
+  {
+    "section": 15,
+    "name": "MACRO REGIME MODEL RECALIBRATION",
+    "status": "PARTIAL",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 16,
+    "name": "MACHINE LEARNING RECALIBRATION",
+    "status": "PARTIAL",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 17,
+    "name": "REINFORCEMENT LEARNING RECALIBRATION",
+    "status": "BLOCKED",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "Qualified simulator and approved policy validation data"
+  },
+  {
+    "section": 18,
+    "name": "STRATEGY AND AGGREGATE RECALIBRATION",
+    "status": "PARTIAL",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 19,
+    "name": "PORTFOLIO OPTIMISER RECALIBRATION",
+    "status": "PARTIAL",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 20,
+    "name": "EXECUTION COST RECALIBRATION",
+    "status": "BLOCKED",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "Verified broker fills with benchmark quotes"
+  },
+  {
+    "section": 21,
+    "name": "CHAMPION-CHALLENGER VALIDATION",
+    "status": "TESTED_IN_SCOPE",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 22,
+    "name": "PROSPECTIVE SHADOW EVALUATION",
+    "status": "BLOCKED",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "Independent registration and genuinely matured outcomes"
+  },
+  {
+    "section": 23,
+    "name": "MODEL PROMOTION POLICY",
+    "status": "PARTIAL",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 24,
+    "name": "CONTROLLED PORTFOLIO TRANSITION",
+    "status": "PARTIAL",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 25,
+    "name": "MODEL ROLLBACK AND EMERGENCY CONTROLS",
+    "status": "PARTIAL",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 26,
+    "name": "MODEL RETIREMENT AND SIMPLIFICATION",
+    "status": "PARTIAL",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 27,
+    "name": "RECALIBRATION DASHBOARD",
+    "status": "PARTIAL",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 28,
+    "name": "AUTOMATED SCHEDULER",
+    "status": "PARTIAL",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 29,
+    "name": "RECALIBRATION REPORTING",
+    "status": "PARTIAL",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 30,
+    "name": "IMPLEMENTATION ROADMAP",
+    "status": "PARTIAL",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 31,
+    "name": "MANDATORY TESTING",
+    "status": "TESTED_IN_SCOPE",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 32,
+    "name": "REQUIRED DELIVERABLES",
+    "status": "PARTIAL",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 33,
+    "name": "DEFINITION OF DONE",
+    "status": "PARTIAL",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  },
+  {
+    "section": 34,
+    "name": "FINAL EXECUTION INSTRUCTION",
+    "status": "PARTIAL",
+    "evidence": [
+      "docs/lifecycle/RECALIBRATION_TEST_REPORT.md",
+      "var/lifecycle/export01"
+    ],
+    "remaining": "See RECALIBRATION_COMPLETION_REPORT.md for scope and exclusions"
+  }
+]

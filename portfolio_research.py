@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
+from compare_portfolio_models import rebalance_fee
 
 from weekly_portfolios import allocate, POLICIES, statistics
 from portfolio_contract import extended_prices
@@ -16,7 +17,16 @@ DESIGNS = ("incumbent", "uncertainty_shrink")
 
 
 def replay(
-    history, policy, *, estimator, cost_rate=0.0015, cash_annual=0.0, tax_annual=0.0
+    history,
+    policy,
+    *,
+    estimator,
+    cost_rate=0.0015,
+    cash_annual=0.0,
+    tax_annual=0.0,
+    dated_cash=None,
+    targets=None,
+    opportunity=None,
 ):
     if (
         estimator not in DESIGNS
@@ -25,44 +35,96 @@ def replay(
         or not 0 <= tax_annual <= 0.1
     ):
         raise ValueError("Declared bounded research assumptions required")
+    if (
+        len(history) < 106
+        or history.index.has_duplicates
+        or not history.index.is_monotonic_increasing
+        or not np.isfinite(history.to_numpy()).all()
+        or (history <= -1).any().any()
+    ):
+        raise ValueError(
+            "Ordered complete weekly panel with at least two evaluation weeks required"
+        )
+    if dated_cash is not None and cash_annual:
+        raise ValueError("Choose exactly one cash convention")
+    if opportunity is not None and (dated_cash is None or policy.get("aggregate")):
+        raise ValueError(
+            "Dated opportunity requires an individual mandate with dated carry"
+        )
     assets = np.zeros(len(history.columns))
-    cash = 1.0
-    nav = 1.0
+    cash = nav = 1.0
     pending = None
     values = []
-    turnover = 0.0
+    turnover = interest = costs = pnl = tax = 0.0
     for i in range(104, len(history)):
+        date = history.index[i]
+        rate = (
+            (1 + cash_annual) ** (1 / 52) - 1
+            if dated_cash is None
+            else dated_cash.get(date)
+        )
+        if rate is None or not np.isfinite(rate) or rate <= -1:
+            raise ValueError("Missing or invalid opening cash quote")
+        accrual = cash * rate
+        interest += accrual
+        cash += accrual
+        opening = assets.sum()
         assets *= 1 + history.iloc[i].to_numpy()
-        cash *= (1 + cash_annual) ** (1 / 52)
-        assets *= (1 - tax_annual) ** (1 / 52)
+        pnl += assets.sum() - opening
+        retained = (1 - tax_annual) ** (1 / 52)
+        tax += assets.sum() * (1 - retained)
+        assets *= retained
         before = float(assets.sum() + cash)
+        after = before
         if pending is not None:
-            after = before
-            for _ in range(100):
-                updated = before - cost_rate * np.abs(pending * after - assets).sum()
-                if abs(updated - after) < 1e-13:
-                    break
-                after = updated
-            else:
-                raise ValueError("Cost replay failed to converge")
-            after = updated
-            turnover += float(np.abs(pending * after - assets).sum())
+            if targets is not None:
+                targets[date] = pending.copy()
+            fee = rebalance_fee(assets / before, pending, cost_rate)
+            # Match the sealed replay's dollar rounding. Tiny differences in a
+            # drifted weight can change nonsmooth optimisation at the next close.
+            for _ in range(30):
+                after = before - cost_rate * np.abs(pending * after - assets).sum()
+            if abs(after - before * (1 - fee)) > 1e-11:
+                raise ValueError("Normalised and dollar fee computations disagree")
+            traded = float(np.abs(pending * after - assets).sum())
+            if not np.isclose(before - after, traded * cost_rate, atol=1e-11, rtol=0.0):
+                raise ValueError("Trade ledger failed cost reconciliation")
+            turnover += traded
+            costs += before - after
             assets = pending * after
             cash = (1 - pending.sum()) * after
-        else:
-            after = before
-        values.append(
-            dict(date=str(history.index[i].date()), return_value=after / nav - 1)
-        )
+        values.append(dict(date=str(date.date()), return_value=after / nav - 1))
         nav = after
+        if i == len(history) - 1:
+            break
+        prior = (
+            assets / nav
+            if dated_cash is not None
+            else pending
+            if estimator == "uncertainty_shrink"
+            else None
+        )
+        rf = 0.0 if opportunity is None else opportunity.get(date)
+        if rf is None:
+            raise ValueError("Missing decision-time cash yield")
         pending = allocate(
             history.iloc[: i + 1],
             policy,
             return_estimator=estimator,
-            previous_weights=pending if estimator == "uncertainty_shrink" else None,
+            previous_weights=prior,
+            cash_opportunity_return=rf,
         )[0]
+    if not np.isclose(nav - 1, pnl + interest - costs - tax, atol=1e-10, rtol=0.0):
+        raise ValueError("Unreconciled terminal wealth")
     return dict(
         rows=values,
+        invested_pnl=float(pnl),
+        cash_interest=float(interest),
+        trading_costs=float(costs),
+        modeled_tax=float(tax),
+        cash_basis="dated simple ACT/365"
+        if dated_cash is not None
+        else "flat effective annual",
         turnover=turnover,
         metrics=statistics([r["return_value"] for r in values]),
     )

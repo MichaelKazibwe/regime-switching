@@ -1,3 +1,49 @@
+function renderModelReview(research,summary){
+  const previous=$('weekly-model-lifecycle');
+  const panel=el('details',undefined,'weekly-rationale');
+  panel.id='weekly-model-lifecycle';
+  panel.open=previous?.open===true;
+  previous?.remove();
+  summary.after(panel);
+  const review=research.model_review;
+  panel.append(el('summary','Model lifecycle and recalibration'));
+  if(!review){
+    panel.append(el('p','No verified model review for this weekly revision. Training and promotion remain blocked.'));
+    return;
+  }
+  const models=review.models;
+  panel.append(el('h3','Research review · '+review.cutoff),
+    el('p',models.length+' versioned studies · '+models.filter(m=>m.state==='INITIAL_VALIDATION').length+' in initial validation · '+human(review.decision)),
+    el('p','Historical monitoring only. No account changes. Last check '+review.executed_at.slice(0,16).replace('T',' ')+' UTC.'),
+    el('p','Recalibration blocked · '+review.blockers.map(human).join(' · ')));
+  function section(title){
+    const d=el('details',undefined,'weekly-rationale');
+    d.append(el('summary',title));panel.append(d);return d;
+  }
+  const health=section('Model health and investment impact');
+  for(const m of models){
+    const p=el('p');
+    p.append(el('strong',human(m.model_id)+' · '+m.version.slice(0,10)+' · '+human(m.state)));
+    const desc=m.family==='allocation' ? 'Net '+weeklyPct(m.net,2)+' · versus cash '+(10000*m.cash_gap).toFixed(2)+' bp · drawdown '+weeklyPct(m.drawdown,2)+' · costs '+weeklyPct(m.fees,2):
+      m.family==='variance'?'QLIKE '+m.qlike.toFixed(5)+' · effective sample '+m.effective_n.toFixed(1):
+      'Brier '+m.brier.toFixed(4)+' · baseline '+m.baseline.toFixed(4)+' · refit '+m.training_date;
+    p.append(el('span',' · '+m.cutoff+' · '+m.sample+' observations · '+desc));health.append(p);
+  }
+  const shifts=section('Drift monitor · weekly return distributions');
+  shifts.append(el('p','104 reference and 52 recent weeks. PSI above 0.10 warrants investigation. At 0.25, review the model. These exploratory thresholds do not authorise retraining.'));
+  for(const [name,v] of Object.entries(review.drift).sort((a,b)=>b[1].psi-a[1].psi)){
+    const row=el('p',name+' · PSI '+v.psi.toFixed(3)+' · '+(v.psi>=.25?'Material':v.psi>=.10?'Investigate':'Limited')+' · KS '+v.ks.toFixed(3)+(v.persistent_alert?' · repeated quarterly warning':''));
+    const gauge=el('meter');gauge.max=Math.max(1,v.psi);gauge.value=v.psi;gauge.setAttribute('aria-hidden','true');row.append(gauge);shifts.append(row);
+  }
+  const lab=section('Challenger lab and parameter comparison');
+  lab.append(el('p','One-week equal-basket variance, using 104 weeks per fit. Positive loss reduction favours the challenger. Lower bounds adjust for four comparisons. Reused history provides no prospective evidence.'));
+  for(const m of models.filter(m=>m.paired)){
+    lab.append(el('p',m.half_life+' week half-life versus equal weighting · QLIKE reduction '+m.paired.delta.toFixed(5)+' · lower bound '+m.paired.lower.toFixed(5)+' · adjusted p '+m.paired.p_adjusted.toFixed(3)));
+  }
+  const calendar=section('Review calendar and approval gates');
+  for(const [name,dates] of Object.entries(review.calendar))calendar.append(el('p',human(name)+' · period opened '+dates[0]+' · next review window '+dates[1]));
+  calendar.append(el('p','Missing promotion evidence · '+review.gates_missing.map(human).join(' · ')),el('p','No promotion or rollback authorised by this report. Review windows do not trigger trades.'));
+}
 const weeklyPct=(value,digits=1)=>Number.isFinite(value)?`${(value*100).toFixed(digits)}%`:'Unavailable';
 let weeklyResearch=null,weeklyRequest=null,weeklyFetchedAt=0,weeklyRefreshError=null,reviewQueueRevision=null;
 const weeklyOriginalIdentity=renderPortfolioIdentity;renderPortfolioIdentity=function(name){if(name!=='weekly'){weeklyOriginalIdentity(name);return;}const node=$('portfolio-identity');node.replaceChildren(el('strong','Weekly portfolio candidates · review required'),el('span','Separate research candidates. No client approval or trading authority.'));};
@@ -153,16 +199,17 @@ async function renderWeeklyResearch(force=false){
   if(!Number.isFinite(amount)||amount<100||amount>100000000){text('weekly-status','Enter an illustration amount between USD 100 and 100,000,000.');return;}
   text('weekly-status',`${weeklyRefreshError?weeklyRefreshError+' · ':''}${research.stale?'STALE · ':''}Week closed ${research.market_session} · ${research.weekly_observations} weekly observations · Review required · No orders`);
   const summary=$('weekly-summary');summary.replaceChildren();
+  try{renderModelReview(research,summary);}catch{ $('weekly-model-lifecycle')?.remove();summary.append(el('p','Model review unavailable. Recalibration blocked.')); }
+  renderMatchedTable(research);
   for(const [label,value] of [['Model volatility',weeklyPct(candidate.estimated_volatility,2)],['Holdings',String(candidate.asset_count??candidate.allocations.filter(r=>r.symbol!=='USD_CASH'&&r.weight>0).length)],['Effective holdings',candidate.effective_holdings.toFixed(1)],['Cash',weeklyPct(candidate.group_weights.cash||0,1)],['Holding period',candidate.policy.label]]){const card=el('div',undefined,'reference-metric');card.append(el('span',label),el('strong',value));summary.append(card);}
   const strategy=$('weekly-strategy-mix');strategy.replaceChildren();if(candidate.strategy_mix){for(const [name,weight] of Object.entries(candidate.strategy_mix)){const card=el('div',undefined,'reference-metric');card.append(el('span',human(name)),el('strong',weeklyPct(weight,2)));strategy.append(card);}strategy.append(el('p',candidate.strategy_note,'small muted'));}
-  const comparison=$('weekly-comparison');comparison.replaceChildren();for(const c of Object.values(research.candidates)){const row=el('tr');for(const value of [c.policy.label,String(c.asset_count??c.allocations.filter(r=>r.symbol!=='USD_CASH'&&r.weight>0).length),weeklyPct(c.estimated_volatility,2),weeklyPct(c.replay.total_return,2),weeklyPct(c.replay.max_drawdown,2),weeklyPct(c.group_weights.cash||0,2)])row.append(el('td',value));comparison.append(row);}
   const bars=$('weekly-bars');bars.replaceChildren();for(const [group,weight] of Object.entries(candidate.group_weights)){const row=el('div',undefined,'weekly-bar-row'),meter=el('progress');meter.max=1;meter.value=weight;meter.setAttribute('aria-label',`${human(group)} ${weeklyPct(weight,1)}`);row.append(el('span',human(group)),meter,el('strong',weeklyPct(weight,1)));bars.append(row);}
   const holdings=$('weekly-holdings');holdings.replaceChildren();for(const row of candidate.allocations){const tr=el('tr');for(const value of [row.symbol,weeklyPct(row.weight,2),`$${(amount*row.weight).toLocaleString(undefined,{maximumFractionDigits:0})}`,weeklyPct(row.risk_share,2),row.region])tr.append(el('td',value));const rationale=el('td'),details=el('details',undefined,'weekly-rationale');details.append(el('summary','Why this asset'),el('p',row.justification));rationale.append(details);tr.append(rationale);holdings.append(tr);}
   const projections=$('weekly-projections');projections.replaceChildren();for(const [key,label] of [['4','Month · 4 weeks'],['13','Quarter · 13 weeks'],['52','Year · 52 weeks'],['156','3 years · 156 weeks']]){const p=candidate.projections[key],tr=el('tr');for(const value of [label,weeklyPct(p.p05_return,2),weeklyPct(p.median_return,2),weeklyPct(p.p95_return,2),`$${(amount*(1+p.median_return)).toLocaleString(undefined,{maximumFractionDigits:0})}`,weeklyPct(p.loss_frequency,1),weeklyPct(p.p95_drawdown,2)])tr.append(el('td',value));projections.append(tr);}
   const evidence=$('weekly-evidence'),r=candidate.replay,previousEditor=$('weekly-policy-tilt');
   const samePolicyEditor=previousEditor?.dataset.configuration===research.investment_foundations?.strategic_family.configuration_id;
   const committeeWasOpen=$('weekly-investment-foundations')?.open===true;
-  evidence.replaceChildren();evidence.append(el('p',`Causal replay · ${r.weeks} weeks · return ${weeklyPct(r.total_return,2)} · volatility ${weeklyPct(r.annualized_volatility,2)} · weekly-close drawdown ${weeklyPct(r.max_drawdown,2)}.`),el('p',`${r.timing}. ${r.note}.`,'small muted'),el('p',`Worst observed fixed-weight quarter: ${weeklyPct(candidate.historical_static_stress.return_13w,2)} ending ${candidate.historical_static_stress.end}. Before fees; in-sample diagnostic.`));evidence.append(el('p',`Same-period 60% SPY / 40% IEF: return ${weeklyPct(candidate.baseline_60_40.total_return,2)} · drawdown ${weeklyPct(candidate.baseline_60_40.max_drawdown,2)} · same costs and execution timing · zero cash yield.`));for(const [label,value] of Object.entries(candidate.declared_shocks))evidence.append(el('p',`${label}: ${weeklyPct(value,2)} · hypothetical group shocks, before fees.`));
+  evidence.replaceChildren();evidence.append(el('p',`Causal replay · zero-yield cash sensitivity · ${r.weeks} weeks · return ${weeklyPct(r.total_return,2)} · volatility ${weeklyPct(r.annualized_volatility,2)} · weekly-close drawdown ${weeklyPct(r.max_drawdown,2)}.`),el('p',`${r.timing}. ${r.note}.`,'small muted'),el('p',`Worst observed fixed-weight quarter: ${weeklyPct(candidate.historical_static_stress.return_13w,2)} ending ${candidate.historical_static_stress.end}. Before fees; in-sample diagnostic.`));evidence.append(el('p',`Same-period 60% SPY / 40% IEF: return ${weeklyPct(candidate.baseline_60_40.total_return,2)} · drawdown ${weeklyPct(candidate.baseline_60_40.max_drawdown,2)} · same costs and execution timing · zero cash yield.`));for(const [label,value] of Object.entries(candidate.declared_shocks))evidence.append(el('p',`${label}: ${weeklyPct(value,2)} · hypothetical group shocks, before fees.`));
   if(candidate.mandate_benchmarks){
     const benchmarks=candidate.mandate_benchmarks;
     const details=el('details',undefined,'weekly-rationale');
@@ -175,6 +222,32 @@ async function renderWeeklyResearch(force=false){
     if(Number.isFinite(candidateReturn)&&Number.isFinite(cashReturn)){
       const spread=(candidateReturn-cashReturn)*10000;
       details.append(el('p',`Candidate minus cash proxy · ${spread.toFixed(2)} bps from the archived returns before display rounding.`));
+    }
+    const ledger=benchmarks.rows?.find(row=>row.label==='Candidate'&&row.status==='HISTORICAL_DIAGNOSTIC')?.result;
+    const terms=[ledger?.invested_pnl,ledger?.cash_interest,ledger?.trading_costs];
+    if([candidateReturn,cashReturn,...terms].every(Number.isFinite)&&terms[2]>=0&&
+       Math.abs(terms[0]+terms[1]-terms[2]-candidateReturn)<1e-8){
+      const panel=el('section',undefined,'weekly-rationale');
+      panel.append(el('h4','Net return with dated cash · historical research'),
+        el('p',weeklyPct(candidateReturn,2)+' net · '+((candidateReturn-cashReturn)*10000).toFixed(2)+' bp versus USD cash proxy'));
+      for(const row of benchmarks.rows.slice(2)){
+        if(row.status==='HISTORICAL_DIAGNOSTIC'&&Number.isFinite(row.result?.total_return)){
+          panel.append(el('p',((candidateReturn-row.result.total_return)*10000).toFixed(2)+' bp versus '+row.label));
+        }
+      }
+      const scale=Math.max(...terms.map(Math.abs),1e-12);
+      ['Invested assets','Cash interest','Trading costs'].forEach((label,i)=>{
+        const value=i===2?-terms[i]:terms[i];
+        const line=el('p',label+' '+(value>0?'+':'')+(100*value).toFixed(3)+' pp ');
+        const bar=el('meter');
+        bar.min=0;bar.max=scale;bar.value=Math.abs(value);
+        bar.setAttribute('aria-hidden','true');
+        line.append(bar);panel.append(line);
+      });
+      panel.append(el('p','Bars show contribution size relative to the largest component. Signed percentage points sum to net return before rounding. Cash uses a historical proxy, not an account quote.','small muted'));
+      evidence.prepend(panel);
+    }else{
+      evidence.prepend(el('p','Dated cash comparison unavailable. Check the underlying return and cost ledger.'));
     }
     evidence.append(details);
   }
@@ -704,4 +777,49 @@ if(typeof pilotSession!=='undefined' && pilotSession.role==='tester' && $('paper
     link.download='paper-performance-'+current.sha+'.json';
     link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
   };
+}
+
+function renderMatchedTable(research){
+  const panel=$('matched-comparison'),bodyNode=$('weekly-comparison');
+  panel.replaceChildren();
+  panel.append(el('summary','Compare weekly portfolios · net of trading costs'));
+  const wrap=el('div',undefined,'table-scroll');
+  wrap.tabIndex=0;wrap.setAttribute('role','region');wrap.setAttribute('aria-label','Matched historical results');
+  const table=el('table'),thead=el('thead'),headers=el('tr'),body=bodyNode;
+  body.replaceChildren();
+  const labels=['Portfolio','Assets','Model volatility','Zero-yield return','Zero-yield drawdown','Net return','vs cash (bp)','vs policy (bp)','Annual volatility','Drawdown','Weekly ES','Trading costs','Target cash','Reference'];
+  for(const name of labels){const cell=el('th',name);cell.scope='col';headers.append(cell);}
+  thead.append(headers);
+  table.append(el('caption','Historical USD replay through '+research.market_session+' · matched weeks only'),thead,body);
+  const csv=[labels];
+  const fmt=n=>Number.isFinite(n)?weeklyPct(n,2):'Missing evidence';
+  let weeks=null;
+  for(const key of ['short','medium','long','aggregate']){
+    const c=research.candidates[key];
+    const rows=c?.mandate_benchmarks?.rows;
+    if(!rows||rows.length<3||rows[0].label!=='Candidate'||rows[1].label!=='USD cash proxy')continue;
+    const r=rows[0].result;
+    if(!Number.isInteger(r?.weeks)||r.weeks<=0||!rows.slice(0,3).every(row=>row.status==='HISTORICAL_DIAGNOSTIC'&&row.result?.weeks===r.weeks&&Number.isFinite(row.result.total_return)))continue;
+    if(weeks!==null&&weeks!==r.weeks)continue;
+    weeks=r.weeks;
+    const excess=i=>((r.total_return-rows[i].result.total_return)*10000).toFixed(2);
+    const line=[c.policy.label,String(c.asset_count??c.allocations.filter(a=>a.symbol!=='USD_CASH'&&a.weight>0).length),fmt(c.estimated_volatility),fmt(c.replay.total_return),fmt(c.replay.max_drawdown),fmt(r.total_return),excess(1),excess(2),fmt(r.annualized_volatility),fmt(r.max_drawdown),fmt(r.weekly_expected_shortfall),fmt(r.trading_costs),fmt(c.group_weights?.cash),rows[2].label];
+    const tr=el('tr');tr.setAttribute('aria-current',String(key===$('weekly-horizon').value));
+    const first=el('th',line[0]);first.scope='row';tr.append(first);
+    for(const value of line.slice(1))tr.append(el('td',value));
+    body.append(tr);csv.push(line);
+  }
+  wrap.append(table);
+  panel.append(wrap);
+  if(body.children.length<4)panel.append(el('p','Unmatched or incomplete benchmark evidence excluded.'));
+  if(!weeks)return;
+  panel.append(el('p',weeks+' weeks · ES is weekly expected shortfall. Costs are a share of starting capital. Target cash is the latest proposal. Growth & Resilience uses a different evaluation window and is shown separately.','small muted'));
+  const download=el('button','Export comparison CSV','button quiet');
+  download.type='button';
+  download.onclick=()=>{
+    const quote=value=>'"'+String(value).replace(/^([=+@]|-(?!\d))/,"'$1").replaceAll('"','""')+'"';
+    const url=URL.createObjectURL(new Blob([csv.map(line=>line.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+    const a=el('a');a.href=url;a.download='REGIME-weekly-'+research.market_session+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  };
+  panel.append(download);
 }

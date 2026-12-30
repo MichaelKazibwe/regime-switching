@@ -1158,3 +1158,13 @@ See [ECONOMIC_P0_P1_EXECUTION.md](ECONOMIC_P0_P1_EXECUTION.md) for source/review
 - `test_release_acceptance.py`: status semantics, missing prerequisites, regression binding, runtime version matching, ledger/contract integrity, locks, browser evidence, immutable inputs and no-SMTP preview tests.
 - `RELEASE_ACCEPTANCE_GUIDE.md`: command, evidence interfaces, exit codes and operating boundary.
 - `deploy/release-acceptance-browser.example.json`: intentionally unapproved browser-review schema.
+
+## December 30 investment economics checkpoint
+
+The [operating manual](docs/completion/OPERATING_MANUAL.md) covers the private research commands. `completion_research.py` matches the dated weekly controls through `portfolio_research.replay`. `completion_diagnostics.py` compares forecast errors, block sensitivity and feasible allocation paths. `completion_utility.py` applies weekly penalties to those paths. `completion_scorecard.py` verifies wealth and reports cash, control and mandate spreads. None of these commands changes account permissions or strategy status. See the [execution manifest](docs/completion/IMPLEMENTATION_CHECKLIST.json).
+
+## Continuous review supplement
+
+[Local lifecycle operations](docs/lifecycle/RECALIBRATION_OPERATING_MANUAL.md) cover scheduled_model_review.py, model_lifecycle.py, model_diagnostics.py and model_review_report.py. The review tick is separate from preview requests. No retraining, publication, portfolio change or activation is scheduled by the browser.
+
+causal_sleeve_review.py evaluates prior-only mixes of the verified control paths. It uses compare_portfolio_models.simulate to net trades and checks capital, group and risk contributions at the underlying asset level. See the [sequential analysis](docs/completion/AGGREGATE_STRATEGY_REPORT.md).

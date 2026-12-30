@@ -203,3 +203,64 @@ body[data-current-view="decision-home"] #download-plan,body[data-current-view="d
 .close-monitor span{font:600 14px/1.6 var(--mono);white-space:pre-wrap}
 .close-monitor small{flex-basis:100%}
 html body main .close-monitor.delayed strong{color:var(--warning)}
+
+/* Investment Intelligence • semantic shell tokens, local font fallbacks. */
+@media screen {
+  html body[data-institutional] {
+    --paper:#f7f5ef;--surface:#fff;--surface-soft:#f5f4ee;--ink:#14253b;--secondary:#43536a;--muted:#516078;
+    --navy:#101b2d;--border:#d9dedf;--accent:#805b20;--link:#74501b;--brand:#c9aa72;
+    --positive:#006955;--negative:#ab3048;--benchmark:#295aab;--cash:#637285;--teal:#006955;
+    --hover:#f1ece1;--selected:#293951;--radius:8px;--pad:16px;--shadow:none;--focus:#2266ac;
+    --chart-grid:var(--border);--band:rgba(101,151,232,.16);--action:#075f56;
+    font-variant-numeric:tabular-nums;
+  }
+  html body[data-institutional].night {
+    --paper:#080f1c;--surface-soft:#101b2d;--surface:#172438;--border:#26374c;--accent:#c9aa72;
+    --positive:#36b9a0;--negative:#e16b76;--benchmark:#6597e8;--cash:#94a3b8;--teal:#36b9a0;
+    --ink:#e9edf5;--secondary:#aebbd0;--muted:#94a3b8;--hover:#25354b;--link:#e2c693;
+    --focus:#f4d293;--action:#11645d;--warning:#ecc481;
+  }
+  html body[data-institutional] .brand {font-family:Manrope,Inter,system-ui,sans-serif;letter-spacing:.11em}
+  html body[data-institutional] .brand-mark {display:inline-grid;place-items:center;background:var(--brand);color:var(--navy);font-size:20px;width:32px;height:32px;border-radius:6px;letter-spacing:0}
+  html body[data-institutional] .hub-button.active {background:var(--selected);box-shadow:inset 3px 0 var(--brand);color:#fff;border-color:#516278}
+  html body[data-institutional] .workspace-subnav .nav.active {background:var(--hover);color:var(--link);box-shadow:inset 0 -2px var(--accent)}
+  html body[data-institutional] #proposal-strip>div {border-inline-start:2px solid var(--accent);padding-inline:16px}
+  html body[data-institutional] #proposal-strip strong {letter-spacing:-.03em}
+  html body[data-institutional] .topbar {background:var(--paper);gap:8px;padding-block:8px}
+  html body[data-institutional] .top-actions {flex-wrap:wrap;gap:8px}
+  html body[data-institutional] :focus-visible {outline:3px solid var(--focus);outline-offset:3px}
+  html body[data-institutional] .sidebar :focus-visible {outline-color:var(--brand)}
+  html body[data-institutional] :is(button,input,select,summary) {min-height:32px}
+  html body[data-institutional] meter {accent-color:var(--teal);max-width:100%}
+  html body[data-density="compact"] {--pad:12px}
+  html body[data-density="compact"] main :is(td,th) {padding:6px 8px}
+  html body[data-density="compact"] main .panel {margin-block:8px}
+  #workspace-directory {width:min(720px,94vw);max-height:85dvh;overflow:auto;padding:24px}
+  #workspace-directory::backdrop {background:rgba(8,15,28,.76)}
+  .regime-directory {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .regime-directory section {display:grid;align-content:start;gap:8px}
+  .regime-directory button {text-align:left;white-space:normal}
+  #workspace-directory .directory-head {display:flex;align-items:center;justify-content:space-between;gap:8px}
+  #matched-comparison {margin-block:16px;max-width:100%;min-width:0}
+  #matched-comparison .table-scroll {overflow:auto}
+  #matched-comparison table {width:100%;white-space:nowrap}
+  #matched-comparison tbody tr[aria-current=true] {background:var(--hover);box-shadow:inset 3px 0 var(--accent)}
+  #matched-comparison th,#matched-comparison td {text-align:right;padding:8px}
+  #matched-comparison :is(th,td):first-child {text-align:left}
+  #weekly-model-lifecycle {margin:16px 0}
+  #weekly-model-lifecycle p {overflow-wrap:anywhere}
+  @media(min-width:1100px){
+    html body[data-institutional] .topbar {position:sticky;top:0;z-index:6;border-bottom:1px solid var(--border)}
+    html body[data-institutional] main :is(h1,h2,h3,button,summary,input,select,details,section) {scroll-margin-top:120px}
+    html body[data-institutional] #proposal-strip {display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
+    html body[data-institutional] #proposal-strip>div {grid-column:span 3}
+  }
+  @media(max-width:620px){
+    .regime-directory {grid-template-columns:1fr}
+    #workspace-directory {padding:16px}
+    html body[data-institutional] .top-actions>* {max-width:100%}
+  }
+  @media(prefers-reduced-motion:reduce){
+    html body[data-institutional] * {transition:none!important;animation:none!important;scroll-behavior:auto!important}
+  }
+}

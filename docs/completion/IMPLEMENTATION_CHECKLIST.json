@@ -1,0 +1,2143 @@
+[
+  {
+    "acceptance_criteria": [
+      "Reproducible baseline exists.",
+      "Existing defects are documented.",
+      "No historical evidence is overwritten."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [],
+    "description": "Inspect repository.",
+    "evidence_paths": [
+      "docs/completion/BASELINE_AUDIT.md"
+    ],
+    "files_changed": [
+      "docs/completion/BASELINE_AUDIT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.593744+00:00",
+    "phase_id": 0,
+    "status": "IN_PROGRESS",
+    "task_id": "0.1",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Reproducible baseline exists.",
+      "Existing defects are documented.",
+      "No historical evidence is overwritten."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [],
+    "description": "Preserve user changes.",
+    "evidence_paths": [
+      "docs/completion/BASELINE_AUDIT.md"
+    ],
+    "files_changed": [
+      "docs/completion/BASELINE_AUDIT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594016+00:00",
+    "phase_id": 0,
+    "status": "TESTED",
+    "task_id": "0.2",
+    "tests_executed": [
+      "See docs/completion/FINAL_TEST_REPORT.md for suite scope"
+    ]
+  },
+  {
+    "acceptance_criteria": [
+      "Reproducible baseline exists.",
+      "Existing defects are documented.",
+      "No historical evidence is overwritten."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [],
+    "description": "Establish checkpoint.",
+    "evidence_paths": [
+      "docs/completion/BASELINE_AUDIT.md"
+    ],
+    "files_changed": [
+      "docs/completion/BASELINE_AUDIT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594020+00:00",
+    "phase_id": 0,
+    "status": "TESTED",
+    "task_id": "0.3",
+    "tests_executed": [
+      "See docs/completion/FINAL_TEST_REPORT.md for suite scope"
+    ]
+  },
+  {
+    "acceptance_criteria": [
+      "Reproducible baseline exists.",
+      "Existing defects are documented.",
+      "No historical evidence is overwritten."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [],
+    "description": "Capture baseline metrics.",
+    "evidence_paths": [
+      "docs/completion/BASELINE_AUDIT.md"
+    ],
+    "files_changed": [
+      "docs/completion/BASELINE_AUDIT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594022+00:00",
+    "phase_id": 0,
+    "status": "TESTED",
+    "task_id": "0.4",
+    "tests_executed": [
+      "See docs/completion/FINAL_TEST_REPORT.md for suite scope"
+    ]
+  },
+  {
+    "acceptance_criteria": [
+      "Reproducible baseline exists.",
+      "Existing defects are documented.",
+      "No historical evidence is overwritten."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [],
+    "description": "Run existing tests.",
+    "evidence_paths": [
+      "docs/completion/BASELINE_AUDIT.md"
+    ],
+    "files_changed": [
+      "docs/completion/BASELINE_AUDIT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594024+00:00",
+    "phase_id": 0,
+    "status": "TESTED",
+    "task_id": "0.5",
+    "tests_executed": [
+      "See docs/completion/FINAL_TEST_REPORT.md for suite scope"
+    ]
+  },
+  {
+    "acceptance_criteria": [
+      "Reproducible baseline exists.",
+      "Existing defects are documented.",
+      "No historical evidence is overwritten."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [],
+    "description": "Inventory models and modules.",
+    "evidence_paths": [
+      "docs/completion/BASELINE_AUDIT.md"
+    ],
+    "files_changed": [
+      "docs/completion/BASELINE_AUDIT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594026+00:00",
+    "phase_id": 0,
+    "status": "TESTED",
+    "task_id": "0.6",
+    "tests_executed": [
+      "See docs/completion/FINAL_TEST_REPORT.md for suite scope"
+    ]
+  },
+  {
+    "acceptance_criteria": [
+      "Reproducible baseline exists.",
+      "Existing defects are documented.",
+      "No historical evidence is overwritten."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [],
+    "description": "Document approval states.",
+    "evidence_paths": [
+      "docs/completion/BASELINE_AUDIT.md"
+    ],
+    "files_changed": [
+      "docs/completion/BASELINE_AUDIT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594028+00:00",
+    "phase_id": 0,
+    "status": "IN_PROGRESS",
+    "task_id": "0.7",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Accounting reconciles.",
+      "No double-counted distributions.",
+      "Cash assumptions are consistent and disclosed.",
+      "Funding gates remain operational."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 0 applicable evidence"
+    ],
+    "description": "Unify cash engine.",
+    "evidence_paths": [
+      "docs/completion/CASH_AND_FUNDING_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/CASH_AND_FUNDING_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594030+00:00",
+    "phase_id": 1,
+    "status": "IN_PROGRESS",
+    "task_id": "1.1",
+    "tests_executed": [],
+    "next_action": "Extend dated cash reconciliation from weekly replay to scenario and Monte Carlo paths with identical timing and explicit zero-yield controls."
+  },
+  {
+    "acceptance_criteria": [
+      "Accounting reconciles.",
+      "No double-counted distributions.",
+      "Cash assumptions are consistent and disclosed.",
+      "Funding gates remain operational."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 0 applicable evidence"
+    ],
+    "description": "Reconcile historical accounting.",
+    "evidence_paths": [
+      "docs/completion/CASH_AND_FUNDING_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/CASH_AND_FUNDING_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594033+00:00",
+    "phase_id": 1,
+    "status": "TESTED",
+    "task_id": "1.2",
+    "tests_executed": [
+      "See docs/completion/FINAL_TEST_REPORT.md for suite scope"
+    ]
+  },
+  {
+    "acceptance_criteria": [
+      "Accounting reconciles.",
+      "No double-counted distributions.",
+      "Cash assumptions are consistent and disclosed.",
+      "Funding gates remain operational."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 0 applicable evidence"
+    ],
+    "description": "Implement dated funding.",
+    "evidence_paths": [
+      "docs/completion/CASH_AND_FUNDING_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/CASH_AND_FUNDING_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594035+00:00",
+    "phase_id": 1,
+    "status": "IN_PROGRESS",
+    "task_id": "1.3",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Accounting reconciles.",
+      "No double-counted distributions.",
+      "Cash assumptions are consistent and disclosed.",
+      "Funding gates remain operational."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 0 applicable evidence"
+    ],
+    "description": "Implement maturity ladder research.",
+    "evidence_paths": [
+      "docs/completion/CASH_AND_FUNDING_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/CASH_AND_FUNDING_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594037+00:00",
+    "phase_id": 1,
+    "status": "IN_PROGRESS",
+    "task_id": "1.4",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Accounting reconciles.",
+      "No double-counted distributions.",
+      "Cash assumptions are consistent and disclosed.",
+      "Funding gates remain operational."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 0 applicable evidence"
+    ],
+    "description": "Separate restricted and discretionary capital.",
+    "evidence_paths": [
+      "docs/completion/CASH_AND_FUNDING_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/CASH_AND_FUNDING_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594039+00:00",
+    "phase_id": 1,
+    "status": "IN_PROGRESS",
+    "task_id": "1.5",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Accounting reconciles.",
+      "No double-counted distributions.",
+      "Cash assumptions are consistent and disclosed.",
+      "Funding gates remain operational."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 0 applicable evidence"
+    ],
+    "description": "Correct cash-related scenario assumptions.",
+    "evidence_paths": [
+      "docs/completion/CASH_AND_FUNDING_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/CASH_AND_FUNDING_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594041+00:00",
+    "phase_id": 1,
+    "status": "IN_PROGRESS",
+    "task_id": "1.6",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Expected return units are consistent.",
+      "Return shrinkage effects are measurable.",
+      "No future information is used.",
+      "Root causes of defensive convergence are documented."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 1 applicable evidence"
+    ],
+    "description": "Implement strategic return priors.",
+    "evidence_paths": [
+      "docs/completion/EXPECTED_RETURN_MODEL_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/EXPECTED_RETURN_MODEL_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594043+00:00",
+    "phase_id": 2,
+    "status": "IN_PROGRESS",
+    "task_id": "2.1",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Expected return units are consistent.",
+      "Return shrinkage effects are measurable.",
+      "No future information is used.",
+      "Root causes of defensive convergence are documented."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 1 applicable evidence"
+    ],
+    "description": "Implement expected excess returns.",
+    "evidence_paths": [
+      "docs/completion/EXPECTED_RETURN_MODEL_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/EXPECTED_RETURN_MODEL_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594045+00:00",
+    "phase_id": 2,
+    "status": "IN_PROGRESS",
+    "task_id": "2.2",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Expected return units are consistent.",
+      "Return shrinkage effects are measurable.",
+      "No future information is used.",
+      "Root causes of defensive convergence are documented."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 1 applicable evidence"
+    ],
+    "description": "Redesign shrinkage.",
+    "evidence_paths": [
+      "docs/completion/EXPECTED_RETURN_MODEL_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/EXPECTED_RETURN_MODEL_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594047+00:00",
+    "phase_id": 2,
+    "status": "IN_PROGRESS",
+    "task_id": "2.3",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Expected return units are consistent.",
+      "Return shrinkage effects are measurable.",
+      "No future information is used.",
+      "Root causes of defensive convergence are documented."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [
+      "Reviewed equilibrium weights, view residuals and uncertainty matrix absent"
+    ],
+    "dependencies": [
+      "Phase 1 applicable evidence"
+    ],
+    "description": "Recalibrate Black-Litterman.",
+    "evidence_paths": [
+      "docs/completion/EXPECTED_RETURN_MODEL_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/EXPECTED_RETURN_MODEL_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594049+00:00",
+    "phase_id": 2,
+    "status": "BLOCKED",
+    "task_id": "2.4",
+    "tests_executed": [],
+    "safe_behaviour": "Retain control and restrict qualification",
+    "next_action": "Obtain and verify Reviewed equilibrium weights, view residuals and uncertainty matrix",
+    "independent_work_continues": true
+  },
+  {
+    "acceptance_criteria": [
+      "Expected return units are consistent.",
+      "Return shrinkage effects are measurable.",
+      "No future information is used.",
+      "Root causes of defensive convergence are documented."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 1 applicable evidence"
+    ],
+    "description": "Implement forecast uncertainty.",
+    "evidence_paths": [
+      "docs/completion/EXPECTED_RETURN_MODEL_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/EXPECTED_RETURN_MODEL_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594053+00:00",
+    "phase_id": 2,
+    "status": "IN_PROGRESS",
+    "task_id": "2.5",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Expected return units are consistent.",
+      "Return shrinkage effects are measurable.",
+      "No future information is used.",
+      "Root causes of defensive convergence are documented."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 1 applicable evidence"
+    ],
+    "description": "Run defensive convergence diagnostics.",
+    "evidence_paths": [
+      "docs/completion/EXPECTED_RETURN_MODEL_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/EXPECTED_RETURN_MODEL_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594055+00:00",
+    "phase_id": 2,
+    "status": "TESTED",
+    "task_id": "2.6",
+    "tests_executed": [
+      "See docs/completion/FINAL_TEST_REPORT.md for suite scope"
+    ]
+  },
+  {
+    "acceptance_criteria": [
+      "Portfolio weights reconcile.",
+      "All applicable constraints pass.",
+      "Infeasibility is correctly reported.",
+      "Risk estimates are reproducible."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 2 applicable evidence"
+    ],
+    "description": "Compare covariance estimators.",
+    "evidence_paths": [
+      "docs/completion/PORTFOLIO_OPTIMISATION_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/PORTFOLIO_OPTIMISATION_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594057+00:00",
+    "phase_id": 3,
+    "status": "TESTED",
+    "task_id": "3.1",
+    "tests_executed": [
+      "See docs/completion/FINAL_TEST_REPORT.md for suite scope"
+    ]
+  },
+  {
+    "acceptance_criteria": [
+      "Portfolio weights reconcile.",
+      "All applicable constraints pass.",
+      "Infeasibility is correctly reported.",
+      "Risk estimates are reproducible."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 2 applicable evidence"
+    ],
+    "description": "Implement coherent portfolio utility.",
+    "evidence_paths": [
+      "docs/completion/PORTFOLIO_OPTIMISATION_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/PORTFOLIO_OPTIMISATION_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594059+00:00",
+    "phase_id": 3,
+    "status": "IN_PROGRESS",
+    "task_id": "3.2",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Portfolio weights reconcile.",
+      "All applicable constraints pass.",
+      "Infeasibility is correctly reported.",
+      "Risk estimates are reproducible."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 2 applicable evidence"
+    ],
+    "description": "Add efficient frontier.",
+    "evidence_paths": [
+      "docs/completion/PORTFOLIO_OPTIMISATION_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/PORTFOLIO_OPTIMISATION_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594060+00:00",
+    "phase_id": 3,
+    "status": "IN_PROGRESS",
+    "task_id": "3.3",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Portfolio weights reconcile.",
+      "All applicable constraints pass.",
+      "Infeasibility is correctly reported.",
+      "Risk estimates are reproducible."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 2 applicable evidence"
+    ],
+    "description": "Add objective decomposition.",
+    "evidence_paths": [
+      "docs/completion/PORTFOLIO_OPTIMISATION_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/PORTFOLIO_OPTIMISATION_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594062+00:00",
+    "phase_id": 3,
+    "status": "IN_PROGRESS",
+    "task_id": "3.4",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Portfolio weights reconcile.",
+      "All applicable constraints pass.",
+      "Infeasibility is correctly reported.",
+      "Risk estimates are reproducible."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 2 applicable evidence"
+    ],
+    "description": "Add binding constraint diagnostics.",
+    "evidence_paths": [
+      "docs/completion/PORTFOLIO_OPTIMISATION_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/PORTFOLIO_OPTIMISATION_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594064+00:00",
+    "phase_id": 3,
+    "status": "IN_PROGRESS",
+    "task_id": "3.5",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Portfolio weights reconcile.",
+      "All applicable constraints pass.",
+      "Infeasibility is correctly reported.",
+      "Risk estimates are reproducible."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 2 applicable evidence"
+    ],
+    "description": "Implement independent solution verification.",
+    "evidence_paths": [
+      "docs/completion/PORTFOLIO_OPTIMISATION_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/PORTFOLIO_OPTIMISATION_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594066+00:00",
+    "phase_id": 3,
+    "status": "IN_PROGRESS",
+    "task_id": "3.6",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Each mandate has a documented economic purpose.",
+      "Illustrative policies are not treated as approved mandates.",
+      "Strategy differences are economically interpretable."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 3 applicable evidence"
+    ],
+    "description": "Integrate strategic policy anchors.",
+    "evidence_paths": [
+      "docs/completion/INVESTMENT_POLICY_FRAMEWORK.md"
+    ],
+    "files_changed": [
+      "docs/completion/INVESTMENT_POLICY_FRAMEWORK.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594068+00:00",
+    "phase_id": 4,
+    "status": "IN_PROGRESS",
+    "task_id": "4.1",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Each mandate has a documented economic purpose.",
+      "Illustrative policies are not treated as approved mandates.",
+      "Strategy differences are economically interpretable."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 3 applicable evidence"
+    ],
+    "description": "Separate liability funding from discretionary allocation.",
+    "evidence_paths": [
+      "docs/completion/INVESTMENT_POLICY_FRAMEWORK.md"
+    ],
+    "files_changed": [
+      "docs/completion/INVESTMENT_POLICY_FRAMEWORK.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594070+00:00",
+    "phase_id": 4,
+    "status": "IN_PROGRESS",
+    "task_id": "4.2",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Each mandate has a documented economic purpose.",
+      "Illustrative policies are not treated as approved mandates.",
+      "Strategy differences are economically interpretable."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 3 applicable evidence"
+    ],
+    "description": "Implement tactical deviations.",
+    "evidence_paths": [
+      "docs/completion/INVESTMENT_POLICY_FRAMEWORK.md"
+    ],
+    "files_changed": [
+      "docs/completion/INVESTMENT_POLICY_FRAMEWORK.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594072+00:00",
+    "phase_id": 4,
+    "status": "IN_PROGRESS",
+    "task_id": "4.3",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Each mandate has a documented economic purpose.",
+      "Illustrative policies are not treated as approved mandates.",
+      "Strategy differences are economically interpretable."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 3 applicable evidence"
+    ],
+    "description": "Implement mandate-specific benchmarks.",
+    "evidence_paths": [
+      "docs/completion/INVESTMENT_POLICY_FRAMEWORK.md"
+    ],
+    "files_changed": [
+      "docs/completion/INVESTMENT_POLICY_FRAMEWORK.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594074+00:00",
+    "phase_id": 4,
+    "status": "IN_PROGRESS",
+    "task_id": "4.4",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Each mandate has a documented economic purpose.",
+      "Illustrative policies are not treated as approved mandates.",
+      "Strategy differences are economically interpretable."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 3 applicable evidence"
+    ],
+    "description": "Differentiate investment strategies.",
+    "evidence_paths": [
+      "docs/completion/INVESTMENT_POLICY_FRAMEWORK.md"
+    ],
+    "files_changed": [
+      "docs/completion/INVESTMENT_POLICY_FRAMEWORK.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594076+00:00",
+    "phase_id": 4,
+    "status": "IN_PROGRESS",
+    "task_id": "4.5",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Strategy returns are causal.",
+      "Aggregate look-through reconciles.",
+      "Challenger comparisons are matched.",
+      "No unvalidated challenger replaces an incumbent."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 4 applicable evidence"
+    ],
+    "description": "Validate Growth & Resilience incumbent.",
+    "evidence_paths": [
+      "docs/completion/AGGREGATE_STRATEGY_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/AGGREGATE_STRATEGY_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594078+00:00",
+    "phase_id": 5,
+    "status": "IN_PROGRESS",
+    "task_id": "5.1",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Strategy returns are causal.",
+      "Aggregate look-through reconciles.",
+      "Challenger comparisons are matched.",
+      "No unvalidated challenger replaces an incumbent."
+    ],
+    "acceptance_results": [
+      "26 sequential dates. Equal mix failed 14 contribution checks. No improvement over cash."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 4 applicable evidence"
+    ],
+    "description": "Construct causal strategy return histories.",
+    "evidence_paths": [
+      "docs/completion/AGGREGATE_STRATEGY_REPORT.md",
+      "var/completion/sleeves.json"
+    ],
+    "files_changed": [
+      "causal_sleeve_review.py",
+      "test_causal_sleeve_review.py"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594080+00:00",
+    "phase_id": 5,
+    "status": "IN_PROGRESS",
+    "task_id": "5.2",
+    "tests_executed": [
+      "test_sleeve_grid_and_feasibility",
+      "test_lagged_sleeve_decision_does_not_consume_next_return"
+    ],
+    "next_action": "Obtain eligible strategic return history and factor-matched comparison without retrospective tuning."
+  },
+  {
+    "acceptance_criteria": [
+      "Strategy returns are causal.",
+      "Aggregate look-through reconciles.",
+      "Challenger comparisons are matched.",
+      "No unvalidated challenger replaces an incumbent."
+    ],
+    "acceptance_results": [
+      "26 sequential dates. Equal mix failed 14 contribution checks. No improvement over cash."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 4 applicable evidence"
+    ],
+    "description": "Rebuild adaptive aggregate.",
+    "evidence_paths": [
+      "docs/completion/AGGREGATE_STRATEGY_REPORT.md",
+      "var/completion/sleeves.json"
+    ],
+    "files_changed": [
+      "causal_sleeve_review.py",
+      "test_causal_sleeve_review.py"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594081+00:00",
+    "phase_id": 5,
+    "status": "IN_PROGRESS",
+    "task_id": "5.3",
+    "tests_executed": [
+      "test_sleeve_grid_and_feasibility",
+      "test_lagged_sleeve_decision_does_not_consume_next_return"
+    ],
+    "next_action": "Obtain eligible strategic return history and factor-matched comparison without retrospective tuning."
+  },
+  {
+    "acceptance_criteria": [
+      "Strategy returns are causal.",
+      "Aggregate look-through reconciles.",
+      "Challenger comparisons are matched.",
+      "No unvalidated challenger replaces an incumbent."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 4 applicable evidence"
+    ],
+    "description": "Improve existing strategy specifications.",
+    "evidence_paths": [
+      "docs/completion/AGGREGATE_STRATEGY_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/AGGREGATE_STRATEGY_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594083+00:00",
+    "phase_id": 5,
+    "status": "IN_PROGRESS",
+    "task_id": "5.4",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Strategy returns are causal.",
+      "Aggregate look-through reconciles.",
+      "Challenger comparisons are matched.",
+      "No unvalidated challenger replaces an incumbent."
+    ],
+    "acceptance_results": [
+      "26 sequential dates. Equal mix failed 14 contribution checks. No improvement over cash."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 4 applicable evidence"
+    ],
+    "description": "Compare simpler controls.",
+    "evidence_paths": [
+      "docs/completion/AGGREGATE_STRATEGY_REPORT.md",
+      "var/completion/sleeves.json"
+    ],
+    "files_changed": [
+      "causal_sleeve_review.py",
+      "test_causal_sleeve_review.py"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594085+00:00",
+    "phase_id": 5,
+    "status": "IN_PROGRESS",
+    "task_id": "5.5",
+    "tests_executed": [
+      "test_sleeve_grid_and_feasibility",
+      "test_lagged_sleeve_decision_does_not_consume_next_return"
+    ],
+    "next_action": "Obtain eligible strategic return history and factor-matched comparison without retrospective tuning."
+  },
+  {
+    "acceptance_criteria": [
+      "Strategy returns are causal.",
+      "Aggregate look-through reconciles.",
+      "Challenger comparisons are matched.",
+      "No unvalidated challenger replaces an incumbent."
+    ],
+    "acceptance_results": [
+      "26 sequential dates. Equal mix failed 14 contribution checks. No improvement over cash."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 4 applicable evidence"
+    ],
+    "description": "Evaluate strategy switching costs.",
+    "evidence_paths": [
+      "docs/completion/AGGREGATE_STRATEGY_REPORT.md",
+      "var/completion/sleeves.json"
+    ],
+    "files_changed": [
+      "causal_sleeve_review.py",
+      "test_causal_sleeve_review.py"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594087+00:00",
+    "phase_id": 5,
+    "status": "IN_PROGRESS",
+    "task_id": "5.6",
+    "tests_executed": [
+      "test_sleeve_grid_and_feasibility",
+      "test_lagged_sleeve_decision_does_not_consume_next_return"
+    ],
+    "next_action": "Obtain eligible strategic return history and factor-matched comparison without retrospective tuning."
+  },
+  {
+    "acceptance_criteria": [
+      "No critical data leakage.",
+      "Forecast calibration is reported.",
+      "Incremental value is measured.",
+      "Failed or unvalidated models remain in shadow."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 5 applicable evidence"
+    ],
+    "description": "Audit point-in-time macro data.",
+    "evidence_paths": [
+      "docs/completion/MACRO_FORECAST_VALIDATION.md"
+    ],
+    "files_changed": [
+      "docs/completion/MACRO_FORECAST_VALIDATION.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594089+00:00",
+    "phase_id": 6,
+    "status": "IN_PROGRESS",
+    "task_id": "6.1",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "No critical data leakage.",
+      "Forecast calibration is reported.",
+      "Incremental value is measured.",
+      "Failed or unvalidated models remain in shadow."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 5 applicable evidence"
+    ],
+    "description": "Validate regime forecasts.",
+    "evidence_paths": [
+      "docs/completion/MACRO_FORECAST_VALIDATION.md"
+    ],
+    "files_changed": [
+      "docs/completion/MACRO_FORECAST_VALIDATION.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594091+00:00",
+    "phase_id": 6,
+    "status": "IN_PROGRESS",
+    "task_id": "6.2",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "No critical data leakage.",
+      "Forecast calibration is reported.",
+      "Incremental value is measured.",
+      "Failed or unvalidated models remain in shadow."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 5 applicable evidence"
+    ],
+    "description": "Compare frequency and persistence baselines.",
+    "evidence_paths": [
+      "docs/completion/MACRO_FORECAST_VALIDATION.md"
+    ],
+    "files_changed": [
+      "docs/completion/MACRO_FORECAST_VALIDATION.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594093+00:00",
+    "phase_id": 6,
+    "status": "IN_PROGRESS",
+    "task_id": "6.3",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "No critical data leakage.",
+      "Forecast calibration is reported.",
+      "Incremental value is measured.",
+      "Failed or unvalidated models remain in shadow."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 5 applicable evidence"
+    ],
+    "description": "Evaluate ML forecasts.",
+    "evidence_paths": [
+      "docs/completion/MACRO_FORECAST_VALIDATION.md"
+    ],
+    "files_changed": [
+      "docs/completion/MACRO_FORECAST_VALIDATION.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594095+00:00",
+    "phase_id": 6,
+    "status": "IN_PROGRESS",
+    "task_id": "6.4",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "No critical data leakage.",
+      "Forecast calibration is reported.",
+      "Incremental value is measured.",
+      "Failed or unvalidated models remain in shadow."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 5 applicable evidence"
+    ],
+    "description": "Validate RL simulator.",
+    "evidence_paths": [
+      "docs/completion/MACRO_FORECAST_VALIDATION.md"
+    ],
+    "files_changed": [
+      "docs/completion/MACRO_FORECAST_VALIDATION.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594097+00:00",
+    "phase_id": 6,
+    "status": "NOT_STARTED",
+    "task_id": "6.5",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "No critical data leakage.",
+      "Forecast calibration is reported.",
+      "Incremental value is measured.",
+      "Failed or unvalidated models remain in shadow."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 5 applicable evidence"
+    ],
+    "description": "Run signal ablation tests.",
+    "evidence_paths": [
+      "docs/completion/MACRO_FORECAST_VALIDATION.md"
+    ],
+    "files_changed": [
+      "docs/completion/MACRO_FORECAST_VALIDATION.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594099+00:00",
+    "phase_id": 6,
+    "status": "NOT_STARTED",
+    "task_id": "6.6",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Historical data provenance is documented.",
+      "Test periods are not misrepresented.",
+      "Results include uncertainty.",
+      "Statistical and economic conclusions are distinguished."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [
+      "No earlier verified point-in-time universe and price history supplied"
+    ],
+    "dependencies": [
+      "Phase 6 applicable evidence"
+    ],
+    "description": "Extend genuine historical data.",
+    "evidence_paths": [
+      "docs/completion/STRATEGY_VALIDATION_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/STRATEGY_VALIDATION_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594101+00:00",
+    "phase_id": 7,
+    "status": "BLOCKED",
+    "task_id": "7.1",
+    "tests_executed": [],
+    "safe_behaviour": "Retain control and restrict qualification",
+    "next_action": "Obtain and verify No earlier verified point-in-time universe and price history supplied",
+    "independent_work_continues": true
+  },
+  {
+    "acceptance_criteria": [
+      "Historical data provenance is documented.",
+      "Test periods are not misrepresented.",
+      "Results include uncertainty.",
+      "Statistical and economic conclusions are distinguished."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 6 applicable evidence"
+    ],
+    "description": "Implement walk-forward validation.",
+    "evidence_paths": [
+      "docs/completion/STRATEGY_VALIDATION_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/STRATEGY_VALIDATION_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594104+00:00",
+    "phase_id": 7,
+    "status": "IN_PROGRESS",
+    "task_id": "7.2",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Historical data provenance is documented.",
+      "Test periods are not misrepresented.",
+      "Results include uncertainty.",
+      "Statistical and economic conclusions are distinguished."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 6 applicable evidence"
+    ],
+    "description": "Establish credible holdout or prospective shadow plan.",
+    "evidence_paths": [
+      "docs/completion/STRATEGY_VALIDATION_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/STRATEGY_VALIDATION_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594106+00:00",
+    "phase_id": 7,
+    "status": "IN_PROGRESS",
+    "task_id": "7.3",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Historical data provenance is documented.",
+      "Test periods are not misrepresented.",
+      "Results include uncertainty.",
+      "Statistical and economic conclusions are distinguished."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 6 applicable evidence"
+    ],
+    "description": "Run cost sensitivities.",
+    "evidence_paths": [
+      "docs/completion/STRATEGY_VALIDATION_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/STRATEGY_VALIDATION_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594108+00:00",
+    "phase_id": 7,
+    "status": "TESTED",
+    "task_id": "7.4",
+    "tests_executed": [
+      "See docs/completion/FINAL_TEST_REPORT.md for suite scope"
+    ]
+  },
+  {
+    "acceptance_criteria": [
+      "Historical data provenance is documented.",
+      "Test periods are not misrepresented.",
+      "Results include uncertainty.",
+      "Statistical and economic conclusions are distinguished."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 6 applicable evidence"
+    ],
+    "description": "Run multiple-testing diagnostics.",
+    "evidence_paths": [
+      "docs/completion/STRATEGY_VALIDATION_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/STRATEGY_VALIDATION_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594110+00:00",
+    "phase_id": 7,
+    "status": "IN_PROGRESS",
+    "task_id": "7.5",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Historical data provenance is documented.",
+      "Test periods are not misrepresented.",
+      "Results include uncertainty.",
+      "Statistical and economic conclusions are distinguished."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 6 applicable evidence"
+    ],
+    "description": "Validate benchmark comparisons.",
+    "evidence_paths": [
+      "docs/completion/STRATEGY_VALIDATION_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/STRATEGY_VALIDATION_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594112+00:00",
+    "phase_id": 7,
+    "status": "IN_PROGRESS",
+    "task_id": "7.6",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Cost calculations reconcile.",
+      "Risk contribution calculations reconcile.",
+      "Missing factor or holdings evidence is flagged.",
+      "No unauthorised live execution exists."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 7 applicable evidence"
+    ],
+    "description": "Validate turnover.",
+    "evidence_paths": [
+      "docs/completion/EXECUTION_COST_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/EXECUTION_COST_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594114+00:00",
+    "phase_id": 8,
+    "status": "IN_PROGRESS",
+    "task_id": "8.1",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Cost calculations reconcile.",
+      "Risk contribution calculations reconcile.",
+      "Missing factor or holdings evidence is flagged.",
+      "No unauthorised live execution exists."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 7 applicable evidence"
+    ],
+    "description": "Improve execution costs.",
+    "evidence_paths": [
+      "docs/completion/EXECUTION_COST_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/EXECUTION_COST_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594116+00:00",
+    "phase_id": 8,
+    "status": "IN_PROGRESS",
+    "task_id": "8.2",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Cost calculations reconcile.",
+      "Risk contribution calculations reconcile.",
+      "Missing factor or holdings evidence is flagged.",
+      "No unauthorised live execution exists."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 7 applicable evidence"
+    ],
+    "description": "Implement rebalancing research.",
+    "evidence_paths": [
+      "docs/completion/EXECUTION_COST_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/EXECUTION_COST_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594118+00:00",
+    "phase_id": 8,
+    "status": "NOT_STARTED",
+    "task_id": "8.3",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Cost calculations reconcile.",
+      "Risk contribution calculations reconcile.",
+      "Missing factor or holdings evidence is flagged.",
+      "No unauthorised live execution exists."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 7 applicable evidence"
+    ],
+    "description": "Complete factor risk.",
+    "evidence_paths": [
+      "docs/completion/EXECUTION_COST_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/EXECUTION_COST_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594120+00:00",
+    "phase_id": 8,
+    "status": "IN_PROGRESS",
+    "task_id": "8.4",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Cost calculations reconcile.",
+      "Risk contribution calculations reconcile.",
+      "Missing factor or holdings evidence is flagged.",
+      "No unauthorised live execution exists."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 7 applicable evidence"
+    ],
+    "description": "Complete stress testing.",
+    "evidence_paths": [
+      "docs/completion/EXECUTION_COST_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/EXECUTION_COST_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594122+00:00",
+    "phase_id": 8,
+    "status": "IN_PROGRESS",
+    "task_id": "8.5",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Cost calculations reconcile.",
+      "Risk contribution calculations reconcile.",
+      "Missing factor or holdings evidence is flagged.",
+      "No unauthorised live execution exists."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [
+      "Look-through holdings and economic currency mappings missing"
+    ],
+    "dependencies": [
+      "Phase 7 applicable evidence"
+    ],
+    "description": "Complete currency and overlap diagnostics.",
+    "evidence_paths": [
+      "docs/completion/EXECUTION_COST_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/EXECUTION_COST_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594124+00:00",
+    "phase_id": 8,
+    "status": "BLOCKED",
+    "task_id": "8.6",
+    "tests_executed": [],
+    "safe_behaviour": "Retain control and restrict qualification",
+    "next_action": "Obtain and verify Look-through holdings and economic currency mappings missing",
+    "independent_work_continues": true
+  },
+  {
+    "acceptance_criteria": [
+      "Dashboard loads successfully.",
+      "Key pages display correct data.",
+      "Research and approved states are distinguishable.",
+      "No fabricated values appear."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 8 applicable evidence"
+    ],
+    "description": "Integrate validated outputs.",
+    "evidence_paths": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594126+00:00",
+    "phase_id": 9,
+    "status": "IN_PROGRESS",
+    "task_id": "9.1",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Dashboard loads successfully.",
+      "Key pages display correct data.",
+      "Research and approved states are distinguishable.",
+      "No fabricated values appear."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 8 applicable evidence"
+    ],
+    "description": "Improve dashboard views.",
+    "evidence_paths": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594128+00:00",
+    "phase_id": 9,
+    "status": "TESTED",
+    "task_id": "9.2",
+    "tests_executed": [
+      "See docs/completion/FINAL_TEST_REPORT.md for suite scope"
+    ]
+  },
+  {
+    "acceptance_criteria": [
+      "Dashboard loads successfully.",
+      "Key pages display correct data.",
+      "Research and approved states are distinguishable.",
+      "No fabricated values appear."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 8 applicable evidence"
+    ],
+    "description": "Implement attribution charts.",
+    "evidence_paths": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594130+00:00",
+    "phase_id": 9,
+    "status": "TESTED",
+    "task_id": "9.3",
+    "tests_executed": [
+      "See docs/completion/FINAL_TEST_REPORT.md for suite scope"
+    ]
+  },
+  {
+    "acceptance_criteria": [
+      "Dashboard loads successfully.",
+      "Key pages display correct data.",
+      "Research and approved states are distinguishable.",
+      "No fabricated values appear."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 8 applicable evidence"
+    ],
+    "description": "Implement convergence diagnostics.",
+    "evidence_paths": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594132+00:00",
+    "phase_id": 9,
+    "status": "IN_PROGRESS",
+    "task_id": "9.4",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Dashboard loads successfully.",
+      "Key pages display correct data.",
+      "Research and approved states are distinguishable.",
+      "No fabricated values appear."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 8 applicable evidence"
+    ],
+    "description": "Improve weekly research reports.",
+    "evidence_paths": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594134+00:00",
+    "phase_id": 9,
+    "status": "NOT_STARTED",
+    "task_id": "9.5",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Dashboard loads successfully.",
+      "Key pages display correct data.",
+      "Research and approved states are distinguishable.",
+      "No fabricated values appear."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 8 applicable evidence"
+    ],
+    "description": "Add governance and completion views.",
+    "evidence_paths": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594136+00:00",
+    "phase_id": 9,
+    "status": "NOT_STARTED",
+    "task_id": "9.6",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "No unresolved critical software defects.",
+      "No silent constraint violations.",
+      "No critical data leakage.",
+      "All financial identities reconcile.",
+      "Known investment limitations remain disclosed."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 9 applicable evidence"
+    ],
+    "description": "Run complete test suite.",
+    "evidence_paths": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594137+00:00",
+    "phase_id": 10,
+    "status": "TESTED",
+    "task_id": "10.1",
+    "tests_executed": [
+      "See docs/completion/FINAL_TEST_REPORT.md for suite scope"
+    ]
+  },
+  {
+    "acceptance_criteria": [
+      "No unresolved critical software defects.",
+      "No silent constraint violations.",
+      "No critical data leakage.",
+      "All financial identities reconcile.",
+      "Known investment limitations remain disclosed."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 9 applicable evidence"
+    ],
+    "description": "Run integration tests.",
+    "evidence_paths": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594139+00:00",
+    "phase_id": 10,
+    "status": "IN_PROGRESS",
+    "task_id": "10.2",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "No unresolved critical software defects.",
+      "No silent constraint violations.",
+      "No critical data leakage.",
+      "All financial identities reconcile.",
+      "Known investment limitations remain disclosed."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 9 applicable evidence"
+    ],
+    "description": "Run regression tests.",
+    "evidence_paths": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594141+00:00",
+    "phase_id": 10,
+    "status": "TESTED",
+    "task_id": "10.3",
+    "tests_executed": [
+      "See docs/completion/FINAL_TEST_REPORT.md for suite scope"
+    ]
+  },
+  {
+    "acceptance_criteria": [
+      "No unresolved critical software defects.",
+      "No silent constraint violations.",
+      "No critical data leakage.",
+      "All financial identities reconcile.",
+      "Known investment limitations remain disclosed."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 9 applicable evidence"
+    ],
+    "description": "Compare baseline and final outputs.",
+    "evidence_paths": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594143+00:00",
+    "phase_id": 10,
+    "status": "TESTED",
+    "task_id": "10.4",
+    "tests_executed": [
+      "See docs/completion/FINAL_TEST_REPORT.md for suite scope"
+    ]
+  },
+  {
+    "acceptance_criteria": [
+      "No unresolved critical software defects.",
+      "No silent constraint violations.",
+      "No critical data leakage.",
+      "All financial identities reconcile.",
+      "Known investment limitations remain disclosed."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 9 applicable evidence"
+    ],
+    "description": "Audit data timing.",
+    "evidence_paths": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594145+00:00",
+    "phase_id": 10,
+    "status": "IN_PROGRESS",
+    "task_id": "10.5",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "No unresolved critical software defects.",
+      "No silent constraint violations.",
+      "No critical data leakage.",
+      "All financial identities reconcile.",
+      "Known investment limitations remain disclosed."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 9 applicable evidence"
+    ],
+    "description": "Audit numerical stability.",
+    "evidence_paths": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594147+00:00",
+    "phase_id": 10,
+    "status": "IN_PROGRESS",
+    "task_id": "10.6",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "No unresolved critical software defects.",
+      "No silent constraint violations.",
+      "No critical data leakage.",
+      "All financial identities reconcile.",
+      "Known investment limitations remain disclosed."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 9 applicable evidence"
+    ],
+    "description": "Audit accounting.",
+    "evidence_paths": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594149+00:00",
+    "phase_id": 10,
+    "status": "IN_PROGRESS",
+    "task_id": "10.7",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "No unresolved critical software defects.",
+      "No silent constraint violations.",
+      "No critical data leakage.",
+      "All financial identities reconcile.",
+      "Known investment limitations remain disclosed."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 9 applicable evidence"
+    ],
+    "description": "Audit risk constraints.",
+    "evidence_paths": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594151+00:00",
+    "phase_id": 10,
+    "status": "IN_PROGRESS",
+    "task_id": "10.8",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "No unresolved critical software defects.",
+      "No silent constraint violations.",
+      "No critical data leakage.",
+      "All financial identities reconcile.",
+      "Known investment limitations remain disclosed."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 9 applicable evidence"
+    ],
+    "description": "Audit approval gates.",
+    "evidence_paths": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594153+00:00",
+    "phase_id": 10,
+    "status": "IN_PROGRESS",
+    "task_id": "10.9",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "No unresolved critical software defects.",
+      "No silent constraint violations.",
+      "No critical data leakage.",
+      "All financial identities reconcile.",
+      "Known investment limitations remain disclosed."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 9 applicable evidence"
+    ],
+    "description": "Audit documentation.",
+    "evidence_paths": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "files_changed": [
+      "docs/completion/FINAL_TEST_REPORT.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594154+00:00",
+    "phase_id": 10,
+    "status": "IN_PROGRESS",
+    "task_id": "10.10",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Platform is operational as a research system.",
+      "Existing functionality is preserved or documented.",
+      "Completion evidence is reproducible.",
+      "Production investment approval remains separate."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 10 applicable evidence"
+    ],
+    "description": "Freeze unnecessary feature development.",
+    "evidence_paths": [
+      "docs/completion/OPERATING_MANUAL.md"
+    ],
+    "files_changed": [
+      "docs/completion/OPERATING_MANUAL.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594156+00:00",
+    "phase_id": 11,
+    "status": "IN_PROGRESS",
+    "task_id": "11.1",
+    "tests_executed": []
+  },
+  {
+    "acceptance_criteria": [
+      "Platform is operational as a research system.",
+      "Existing functionality is preserved or documented.",
+      "Completion evidence is reproducible.",
+      "Production investment approval remains separate."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 10 applicable evidence"
+    ],
+    "description": "Document final architecture.",
+    "evidence_paths": [
+      "docs/completion/OPERATING_MANUAL.md"
+    ],
+    "files_changed": [
+      "docs/completion/OPERATING_MANUAL.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594158+00:00",
+    "phase_id": 11,
+    "status": "TESTED",
+    "task_id": "11.2",
+    "tests_executed": [
+      "Manual document review"
+    ]
+  },
+  {
+    "acceptance_criteria": [
+      "Platform is operational as a research system.",
+      "Existing functionality is preserved or documented.",
+      "Completion evidence is reproducible.",
+      "Production investment approval remains separate."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 10 applicable evidence"
+    ],
+    "description": "Document operating procedures.",
+    "evidence_paths": [
+      "docs/completion/OPERATING_MANUAL.md"
+    ],
+    "files_changed": [
+      "docs/completion/OPERATING_MANUAL.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594160+00:00",
+    "phase_id": 11,
+    "status": "TESTED",
+    "task_id": "11.3",
+    "tests_executed": [
+      "Manual document review"
+    ]
+  },
+  {
+    "acceptance_criteria": [
+      "Platform is operational as a research system.",
+      "Existing functionality is preserved or documented.",
+      "Completion evidence is reproducible.",
+      "Production investment approval remains separate."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 10 applicable evidence"
+    ],
+    "description": "Document research procedures.",
+    "evidence_paths": [
+      "docs/completion/OPERATING_MANUAL.md"
+    ],
+    "files_changed": [
+      "docs/completion/OPERATING_MANUAL.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594162+00:00",
+    "phase_id": 11,
+    "status": "TESTED",
+    "task_id": "11.4",
+    "tests_executed": [
+      "Manual document review"
+    ]
+  },
+  {
+    "acceptance_criteria": [
+      "Platform is operational as a research system.",
+      "Existing functionality is preserved or documented.",
+      "Completion evidence is reproducible.",
+      "Production investment approval remains separate."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 10 applicable evidence"
+    ],
+    "description": "Document model approval procedures.",
+    "evidence_paths": [
+      "docs/completion/OPERATING_MANUAL.md"
+    ],
+    "files_changed": [
+      "docs/completion/OPERATING_MANUAL.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594191+00:00",
+    "phase_id": 11,
+    "status": "TESTED",
+    "task_id": "11.5",
+    "tests_executed": [
+      "Manual document review"
+    ]
+  },
+  {
+    "acceptance_criteria": [
+      "Platform is operational as a research system.",
+      "Existing functionality is preserved or documented.",
+      "Completion evidence is reproducible.",
+      "Production investment approval remains separate."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 10 applicable evidence"
+    ],
+    "description": "Document unresolved external dependencies.",
+    "evidence_paths": [
+      "docs/completion/OPERATING_MANUAL.md"
+    ],
+    "files_changed": [
+      "docs/completion/OPERATING_MANUAL.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594195+00:00",
+    "phase_id": 11,
+    "status": "TESTED",
+    "task_id": "11.6",
+    "tests_executed": [
+      "Manual document review"
+    ]
+  },
+  {
+    "acceptance_criteria": [
+      "Platform is operational as a research system.",
+      "Existing functionality is preserved or documented.",
+      "Completion evidence is reproducible.",
+      "Production investment approval remains separate."
+    ],
+    "acceptance_results": [
+      "See checkpoint evidence for scoped results. Whole-phase acceptance is not implied."
+    ],
+    "blockers": [],
+    "dependencies": [
+      "Phase 10 applicable evidence"
+    ],
+    "description": "Produce final completion report.",
+    "evidence_paths": [
+      "docs/completion/OPERATING_MANUAL.md"
+    ],
+    "files_changed": [
+      "docs/completion/OPERATING_MANUAL.md"
+    ],
+    "last_updated": "2026-12-30T00:46:31.594197+00:00",
+    "phase_id": 11,
+    "status": "IN_PROGRESS",
+    "task_id": "11.7",
+    "tests_executed": []
+  }
+]

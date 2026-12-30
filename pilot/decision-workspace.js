@@ -35,16 +35,21 @@ function renderReporting() {
   };
   const percent = value => Number.isFinite(value) ? `${(value * 100).toFixed(2)}%` : 'Unavailable';
   if (model) {
+    if(!model.reference_session&&[model.day_return,model.since_reference_return,model.drawdown,model.marked_cash].every(v=>v==null)){
+      fact('Reference close','Awaiting verified close');
+      fact('Next step','Returns and cash marks begin after eligible prices are verified.');
+    }else{
     fact('One-session return', percent(model.day_return));
     fact('Return since reference close', percent(model.since_reference_return));
     fact('Drawdown since reference close', percent(model.drawdown));
     fact('Marked cash', percent(model.marked_cash));
+    }
     if (audience === 'firm') {
       for (const [name, weight] of Object.entries(model.initial_exposures)) {
         fact(`Target ${human(name)}`, percent(weight));
       }
     }
-    fact('Reference close', model.reference_session || 'Awaiting verified close');
+    if(model.reference_session||[model.day_return,model.since_reference_return,model.drawdown,model.marked_cash].some(v=>v!=null))fact('Reference close', model.reference_session || 'Awaiting verified close');
   }
   const limit = $('reporting-limit').valueAsNumber;
   let alert = '';
@@ -107,7 +112,7 @@ const decisionWorkspace=(()=>{
   let payload=null,selected='aggregate',fetchedAt=0,pending=false,error=null;
   const pct=(v,n=1)=>Number.isFinite(v)?`${(v*100).toFixed(n)}%`:'Unavailable';
   const active=()=>payload?.portfolios[selected]||null;
-  const palette={cash:'var(--benchmark)',equity:'var(--accent)',government:'var(--teal)',credit:'var(--warning)',real_assets:'var(--critical)',alternative:'var(--info)'};
+  const palette={cash:'var(--cash)',equity:'var(--accent)',government:'var(--teal)',credit:'var(--warning)',real_assets:'var(--critical)',alternative:'var(--info)'};
   function metric(parent,label,value,note){const node=el('div',undefined,'decision-metric');node.append(el('span',label),el('strong',value));if(note)node.append(el('small',note));parent.append(node);}
   function bindContext(){
     const p=active();if(!p)return;const c=p.context;

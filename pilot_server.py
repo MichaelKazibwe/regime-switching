@@ -44,6 +44,37 @@ def file_stamp(path):
     return info.st_dev, info.st_ino, info.st_mode, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
+def reference_with_snapshot(result, payload):
+    """Use only the already verified application payload, never newer or guessed marks."""
+    import math
+
+    if result.get("status") not in {"RETAINED", "UNAVAILABLE"}:
+        return result
+    try:
+        market = payload["latest_market"]
+        training = payload["training"]
+        session = market["session"]
+        captured = training["captured_at"]
+        if (market["kind"] != "HISTORICAL_ADJUSTED_CLOSE_NOT_EXECUTABLE_QUOTES"
+                or session != result["expected"] or session != training["market_session"]
+                or not captured or datetime.fromisoformat(captured).tzinfo is None
+                or (result.get("observation") or {}).get("session") == session):
+            return result
+        quotes = {}
+        for symbol in CloseMonitor.symbols:
+            row = market["instruments"][symbol]
+            close = row["close"]
+            if (type(close) not in (int, float) or not math.isfinite(close) or close <= 0
+                    or row["history"][-1] != [session, close]):
+                return result
+            quotes[symbol] = close
+        return {**result, "status": "RETAINED", "observation": {
+            "session": session, "quotes": quotes, "fetched_at": captured,
+            "source": "VERIFIED_SNAPSHOT"}}
+    except (KeyError, ValueError, IndexError, TypeError, AttributeError):
+        return result
+
+
 class CloseMonitor:
     """Local reference quotes. No writes to the model dataset or account ledgers."""
 
@@ -147,6 +178,27 @@ def pilot_news(cache):
                            use="Information only. No trading signal or order authority.")
         cache.updated = time.monotonic()
         return cache.value
+
+
+def lifecycle_summary(research_id, root=Path("var/lifecycle")):
+    """Expose only public research diagnostics matching this exact weekly revision."""
+    from strategy_integrity import fingerprint, strict_json
+
+    try:
+        pointer = strict_json(root / "latest.json")
+        job = pointer["job"]
+        if len(job) != 64 or any(c not in "0123456789abcdef" for c in job):
+            return None
+        report = strict_json(root / "jobs" / job / "review.json")
+        body = report["body"]
+        if (report["digest"] != pointer["digest"] or fingerprint(body) != report["digest"]
+                or body["job"] != job or body["research_id"] != research_id
+                or body["execution_enabled"] is not False or body["promotion_enabled"] is not False):
+            return None
+        keys = ("models", "drift", "executed_at", "cutoff", "decision", "blockers", "gates_missing")
+        return {**{k: body[k] for k in keys}, "calendar": body["inputs"]["slots"]}
+    except (OSError, KeyError, TypeError, ValueError):
+        return None
 
 
 def shell(*, live_ui=False):
@@ -688,7 +740,7 @@ def handler(pilot):
                     if app.synthetic:
                         self.json({"status": "UNAVAILABLE", "execution_enabled": False})
                     else:
-                        self.json(pilot.close_monitor.read(datetime.now(timezone.utc)))
+                        self.json(reference_with_snapshot(pilot.close_monitor.read(datetime.now(timezone.utc)), app.payload))
                 elif self.path.startswith("/api/strategy-experiment/"):
                     status, payload = pilot.strategy_experiment(self.path.rsplit("/", 1)[-1])
                     self.json(payload, status)
@@ -819,6 +871,7 @@ def handler(pilot):
                         self.json({
                             **verified,
                             "global_research_policies": global_policies,
+                            "model_review": lifecycle_summary(verified["research_id"]),
                             "stale": retained or verified["market_session"] != weekly_session(datetime.now(timezone.utc)),
                             "retained": retained,
                             "review_revisions": {

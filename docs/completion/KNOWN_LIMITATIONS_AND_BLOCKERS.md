@@ -1,0 +1,7 @@
+# Remaining dependencies
+
+- **Research engineering.** Connect the dated cash assumptions across remaining scenario, Monte Carlo and accounting surfaces. Rebuild the inner aggregate using sequential sleeve returns. Compare sleeves, direct holdings, switching, rebalance thresholds and fees. Complete the independent global optimisation, strategic-anchor, factor, execution, ML and RL studies and the remaining committee and reporting views. These are engineering tasks, separate from external sign-off.
+- **Evidence.** Obtain earlier point-in-time universes, delistings, distributions, holdings, currency hedges and factor histories. Verify provider licences and economic exposure. No genuine new observations were inferred. The 52-week sample was reused. No untouched or family-adjusted advantage is claimed.
+- **Investor scope.** Collect signed mandates, account eligibility, actual balances, custody terms, liability calendars and quotes. Keep the illustrative shortfall open. Do not direct investment from the proposals.
+- **Operations.** Wait for an applicable vendor correction or independently qualify a supported alternative runtime. Rebuild and scan the exact release, obtain green hosted CI, replace only after qualification and test recovery, rollback and load on the intended route. Confirm the next actual close through a new source receipt and preview evidence.
+- **Governance.** Approved controls stay in place. Human legal, investment, model and operational owners must review the exact evidence. No elapsed time or approval is simulated.

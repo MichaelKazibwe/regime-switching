@@ -1,0 +1,22 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "title":"REGIME research monitoring snapshot",
+  "type":"object",
+  "required":["model_id","version","family","cutoff","sample","data_hash","config_hash","source","commit","research_id","execution_enabled"],
+  "properties":{
+    "model_id":{"type":"string","pattern":"^[a-z0-9_-]+$"},
+    "version":{"$ref":"#/$defs/digest"},
+    "family":{"enum":["allocation","classification","variance"]},
+    "cutoff":{"type":"string","format":"date"},
+    "sample":{"type":"integer","minimum":1},
+    "training_size":{"type":"integer","minimum":1},
+    "effective_n":{"type":"number","minimum":1},
+    "config_hash":{"$ref":"#/$defs/digest"},
+    "data_hash":{"$ref":"#/$defs/digest"},
+    "source":{"type":"object","minProperties":1,"additionalProperties":{"$ref":"#/$defs/digest"}},
+    "commit":{"type":"string","pattern":"^[0-9a-f]{40}$"},
+    "research_id":{"$ref":"#/$defs/digest"},
+    "execution_enabled":{"const":false}
+  },
+  "$defs":{"digest":{"type":"string","pattern":"^[a-f0-9]{64}$"}}
+}

@@ -406,7 +406,7 @@ if (openedUiRevision) {
       label.textContent=(current?'Market close · ':'Refresh failed · retained close · ')+observation.session;
       closePanel.classList.toggle('delayed',!current);
       marks.textContent=Object.entries(observation.quotes).map(([ticker,value])=>ticker+' '+usd.format(value)).join('   ·   ');
-      note.textContent='Yahoo Finance · adjusted USD closes · checked '+new Date(observation.fetched_at).toLocaleString()+
+      note.textContent=(observation.source==='VERIFIED_SNAPSHOT'?'Verified daily snapshot · adjusted USD closes · captured ':'Yahoo Finance · adjusted USD closes · checked ')+new Date(observation.fetched_at).toLocaleString()+
         ' · Reference only. Model and proposal dates are separate.';
     }catch{
       closePanel.classList.add('delayed');
@@ -419,4 +419,75 @@ if (openedUiRevision) {
   document.addEventListener('visibilitychange',refreshReference);
   document.addEventListener('regime:view-changed',refreshReference);
   setInterval(refreshReference,60000);
+}
+
+// Keyboard-accessible directory. All destinations reuse the existing permissioned views.
+{
+  document.body.dataset.institutional='';
+  const get=id=>document.getElementById(id);
+  const make=(tag,label,style)=>{
+    const node=document.createElement(tag);
+    if(label)node.textContent=label;
+    if(style)node.className=style;
+    return node;
+  };
+  document.querySelector('.brand-mark').textContent='R';
+  homeBrand.setAttribute('aria-label','REGIME · Investment Intelligence · Overview');
+  const dialog=make('dialog');dialog.id='workspace-directory';
+  dialog.setAttribute('aria-labelledby','directory-title');
+  const launch=make('button','Workspace','button quiet');
+  launch.id='open-directory';launch.setAttribute('aria-haspopup','dialog');
+  const head=make('div',null,'directory-head'),title=make('h2','Investment Intelligence');
+  title.id='directory-title';
+  const close=make('button','Close','button quiet');
+  close.onclick=()=>dialog.close();head.append(title,close);
+  const directory=make('div',null,'regime-directory');
+  const notice=make('p');notice.setAttribute('role','status');
+  dialog.append(head,notice,directory);
+  document.body.append(dialog);
+  homeSearch.before(launch);
+  launch.onclick=()=>{
+    notice.textContent=get('decision-queue-status')?.textContent||'Review status is loading.';
+    dialog.showModal();
+  };
+  async function jump(view,id){
+    dialog.close();
+    await pilotView(view);
+    if(!id)return;
+    const seek=()=>{
+      const dest=get(id);
+      if(!dest||dest.hidden||dest.closest('[hidden]'))return false;
+      if(dest.tagName==='DETAILS')dest.open=true;
+      const focus=dest.querySelector('summary')||dest;
+      if(!focus.matches('button,input,select,summary'))focus.tabIndex=-1;
+      focus.focus({preventScroll:true});dest.scrollIntoView({block:'start'});return true;
+    };
+    if(seek())return;
+    const observer=new MutationObserver(()=>{if(document.body.dataset.currentView!==view||seek())observer.disconnect();});
+    observer.observe(workspaceMain,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden']});
+    setTimeout(()=>{observer.disconnect();},15000);
+  }
+  for(const [group,items] of [
+    ['Investment workspace',[['Overview','decision-home'],['Portfolios','weekly'],['Performance','performance'],['Capital and funding','weekly','funding-panel']]],
+    ['Research terminal',[['Macro intelligence','macro'],['Market intelligence','news'],['Strategy laboratory','engines'],['Backtesting','benchmark']]],
+    ['Risk and governance',[['Risk intelligence','proposal-analysis'],['Model lifecycle','weekly','weekly-model-lifecycle'],['Review and approvals','decision-home','decision-queue-heading']]],
+    ['Operations',[['Daily reports','decision-home','reporting-heading'],['Weekly reports','weekly','weekly-pdf'],['Data centre','observations'],['Currency converter','decision-home','uganda-fx-panel']]]
+  ]){
+    const section=make('section');section.append(make('h3',group));
+    for(const [label,view,id] of items){
+      const button=make('button',label,'button quiet');
+      button.onclick=()=>jump(view,id);section.append(button);
+    }
+    directory.append(section);
+  }
+  const density=make('button',null,'button quiet');
+  density.id='density-choice';
+  function setDensity(value){
+    const compact=value==='compact';
+    document.body.dataset.density=compact?'compact':'comfortable';
+    density.textContent='Compact tables';density.setAttribute('aria-pressed',String(compact));
+  }
+  setDensity(preference('density','comfortable'));
+  density.onclick=()=>{setDensity(document.body.dataset.density==='compact'?'comfortable':'compact');remember('density',document.body.dataset.density);};
+  directory.lastChild.append(density);
 }

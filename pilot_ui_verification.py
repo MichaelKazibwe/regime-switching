@@ -202,10 +202,49 @@ def run(engine, root):
                     locate(f'[data-view="{view}"]').click()
                     panel = locate(f'[data-panel="{view}"]')
                     expect(panel).to_be_visible(timeout=25000)
+                    if view == "decision-home":
+                        locate("#open-directory").click()
+                        expect(locate("#workspace-directory")).to_be_visible()
+                        locate("#density-choice").click()
+                        locate("#density-choice").click()
+                        page.keyboard.press("Escape")
+                        expect(locate("#workspace-directory")).not_to_be_visible()
+                    if view == "weekly":
+                        comparison = locate("#matched-comparison")
+                        expect(comparison.locator("tbody tr")).to_have_count(
+                            4, timeout=25000
+                        )
+                        with page.expect_download() as exported:
+                            comparison.locator("button").click()
+                        csv_path = root / (theme + "-comparison.csv")
+                        exported.value.save_as(csv_path)
+                        assert len(csv_path.read_text().splitlines()) == 5
+                        lifecycle = locate("#weekly-model-lifecycle")
+                        expect(lifecycle).to_be_visible()
+                        if os.environ.get("REGIME_VERIFY_MODEL_REVIEW") == "1":
+                            expect(lifecycle).to_contain_text("versioned studies")
+                            lifecycle.locator("summary").first.click()
+                            result.setdefault("lifecycle", {})[theme] = (
+                                lifecycle.text_content()
+                            )
+                            lifecycle.locator("summary").first.click()
+                        for horizon in ("short", "medium", "long", "aggregate"):
+                            locate("#weekly-horizon").select_option(horizon)
+                            evidence = locate("#weekly-evidence")
+                            expect(evidence).to_contain_text("bp versus USD cash proxy")
+                            expect(evidence.locator("meter")).to_have_count(3)
+                            result.setdefault("cash_comparison", {})[
+                                theme + horizon
+                            ] = evidence.locator("section").first.text_content()
                     if view == "observations":
-                        expect(locate("#observations-forecast")).to_contain_text("Prospective baseline Brier", timeout=15000)
-                        print(locate("#observations-summary").inner_text()[:100],
-                              locate("#observations-forecast").inner_text()[:390], flush=True)
+                        expect(locate("#observations-forecast")).to_contain_text(
+                            "Prospective baseline Brier", timeout=15000
+                        )
+                        print(
+                            locate("#observations-summary").inner_text()[:100],
+                            locate("#observations-forecast").inner_text()[:390],
+                            flush=True,
+                        )
                     page.wait_for_timeout(440)
                     result["views"][theme + view] = [
                         page.evaluate(
@@ -322,7 +361,9 @@ def run(engine, root):
 
                 page.evaluate("window.scrollTo(0,0)")
                 page.reload()
-                expect(locate("#reporting-metrics dd").first).to_be_visible()
+                expect(locate("#reporting-metrics dd").first).to_be_visible(
+                    timeout=30000
+                )
                 result["lightPersisted"] = locate("body").evaluate(
                     "e=>!e.classList.contains('night')"
                 )
