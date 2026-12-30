@@ -28,11 +28,15 @@ The whole suite after the Wolfi change: 1780 passed in 300.14 seconds, exit 0 (`
 
 The verified state is committed on `integration/sovereign-publications-v1` in three commits: `2654213`
 publication studio, scheduled editions and the sovereign shell; `b93e3f3` watchdog delivery, severity
-and supervision; `721cbb1` the Wolfi runtime base and the image gate evidence. Three local files are
-deliberately left untracked — two exported PDFs and `docs/release_v1/V1_REQUIREMENTS 2.csv`.
-`paper_release.manifest` and `pilot_release.stage` read `git status --porcelain --untracked-files=all`,
-so those three files still count as dirty for release purposes: delete or ignore them before cutting a
-release source without `--allow-dirty`.
+and supervision; `721cbb1` the Wolfi runtime base and the image gate evidence; `5c6a3ba` this record.
+Three local leftovers kept the tree dirty at `721cbb1`: `docs/release_v1/V1_REQUIREMENTS 2.csv` and
+two exported PDFs. The CSV differed from the tracked `V1_REQUIREMENTS.csv` only in line endings (a
+`diff` on CRLF-stripped copies is empty), so it was deleted; the PDFs were moved out of the repository
+to `~/Documents/regime-exports-2026-12-30/`. The working tree is clean, and
+`paper_release.manifest(Path("."))` now returns `source_commit 5c6a3ba3334433934dd7b48801fc6473c7ac92a8`,
+`clean_commit true`, `qualification RELEASE_SOURCE` over 137 files, with no `--allow-dirty`. Both
+release entry points read `git status --porcelain --untracked-files=all`, so any new untracked file
+makes the tree dirty again.
 
 A clean clone of the branch into `/tmp/regime-clean-check` was built with the repository's own locks:
 `requirements-paper.hashed.lock` and `requirements-ops.hashed.lock`, plus `requirements-dev.hashed.lock`

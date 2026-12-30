@@ -104,6 +104,13 @@
       "pytest_without_browser_lock": {"passed": 1777, "skipped": 3, "duration_seconds": 205.81, "exit_code": 0},
       "note": "Cloned from the branch as committed, installed from requirements-paper.hashed.lock, requirements-ops.hashed.lock, requirements-dev.hashed.lock and requirements-browser.hashed.lock. Without the browser lock the three browser tests in test_sovereign.py skip. Nothing has been pushed, so this does not close Gate R."
     },
+    "release_source": {
+      "source_commit": "5c6a3ba",
+      "files": 137,
+      "clean_commit": true,
+      "qualification": "RELEASE_SOURCE",
+      "note": "paper_release.manifest on the local working tree with no --allow-dirty, after the duplicate CSV was deleted and the two exported PDFs were moved out of the repository. The commit is still local: VCS-02 and Gate R stay open until it is pushed."
+    },
     "gates_closed": [],
     "gates_closed_on_local_candidate_only": ["S"],
     "gates_open": ["L", "H", "O", "R"]
