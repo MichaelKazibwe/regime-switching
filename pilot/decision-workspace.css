@@ -264,3 +264,77 @@ html body main .close-monitor.delayed strong{color:var(--warning)}
     html body[data-institutional] * {transition:none!important;animation:none!important;scroll-behavior:auto!important}
   }
 }
+
+/* Sovereign Intelligence. Reuse semantic tokens throughout deferred panels. */
+@media screen {
+  html body[data-institutional][data-atmosphere="atlas"] {
+    --paper:#081b25;--surface:#12303e;--navy:#06131c;--surface-soft:#0c2430;
+    --accent:#4dc9bd;--ink:#e0eef2;--secondary:#a2bbc5;--border:#315363;
+    --hover:#183b49;--selected:#204657;--link:#81dfd6;--benchmark:#77a9db;
+  }
+  html body[data-institutional][data-atmosphere="carbon"] {
+    --paper:#0b0d10;--surface:#191e25;--surface-soft:#12161c;--navy:#0b0d10;
+    --accent:#6eb9ff;--ink:#e6e9ee;--secondary:#9bafbc;--border:#343e4a;
+    --hover:#233041;--selected:#2c3948;--link:#91ceff;
+  }
+  html body[data-institutional][data-atmosphere="midnight"] {
+    --paper:#080f1c;--surface:#142238;--accent:#c9aa72;--ink:#e8edf4;
+    --secondary:#a9bad0;--benchmark:#77a9db;
+  }
+  html body[data-institutional][data-atmosphere="ivory"] {
+    --paper:#f5f3ed;--surface:#e5e5dc;--surface-soft:#f9f8f3;--accent:#203d35;
+    --ink:#20312b;--secondary:#42564f;--border:#c1c9be;--hover:#d9ded3;
+    --link:#604719;--navy:#172f2a;--selected:#36534c;--brand:#92713c;
+  }
+  html body[data-institutional][data-atmosphere="platinum"] {
+    --paper:#edf1f5;--surface:#fff;--surface-soft:#f3f6fa;--ink:#203043;
+    --accent:#426b9b;--brand:#92713c;--hover:#e1eaf4;--link:#365a86;
+  }
+  html body[data-institutional][data-atmosphere] {--muted:var(--secondary);background:var(--paper);color:var(--ink)}
+  html body[data-atmosphere] .sovereign {
+    display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;padding:12px 0;
+    margin-bottom:12px;border-block:1px solid var(--border)
+  }
+  .sovereign strong {font:normal 21px/1.3 Georgia,serif;letter-spacing:-.02em}
+  .mode-list,.mode-links,.appearance {display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .mode-links {flex:1 1 320px}
+  .appearance {gap:12px;margin:12px 0}
+  .appearance label {display:grid;gap:5px;flex:1 1 140px;font-size:13px}
+  .appearance select {max-width:100%;min-width:0}
+  html body[data-atmosphere] :is(.mode-list,.mode-links) button,html body .section-link {
+    color:var(--secondary);background:none;border:1px solid transparent;
+    font:600 13px/1.35 system-ui;padding:7px 9px;border-radius:6px;cursor:pointer
+  }
+  html body[data-atmosphere] .mode-list button[aria-pressed=true] {
+    color:var(--ink);border-color:var(--brand);background:var(--surface)
+  }
+  html body[data-atmosphere] :is(.mode-list,.mode-links) button:hover,html body .section-link:hover {
+    color:var(--link);background:var(--hover)
+  }
+  html body .si-inspector {margin:0 0 0 auto;box-sizing:border-box;width:min(400px,100%);
+    max-width:100%;height:100dvh;max-height:100dvh;overflow:auto;background:var(--surface);
+    color:var(--ink);border:1px solid var(--border);padding:24px;line-height:1.55}
+  .si-inspector::backdrop {background:rgb(6 19 28 / .64)}
+  html body .section-link {display:block;text-align:left;width:100%;overflow-wrap:anywhere;margin:6px 0}
+  @media(max-width:760px){
+    .sovereign strong{display:none}
+    .sovereign .mode-list{width:100%}
+    .sovereign .mode-links{flex-basis:100%}
+  }
+}
+@media screen {
+  html body[data-institutional][data-atmosphere].night {--negative:#f98991}
+  html body[data-institutional][data-atmosphere]:not(.night) {--warning:#874207;--negative:#92223c}
+  html body[data-atmosphere] .brand-mark {background:none;color:#e8d4aa}
+  .brand-mark svg {width:32px;height:32px}
+  .si-paths {margin:16px 0}
+  .si-paths summary {cursor:pointer;font-weight:600}
+  .si-paths .mode-links {padding-block:10px}
+}
+.si-desk:not([hidden]) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px;margin:12px 0}
+.si-desk article,#regime-compass {padding:12px 16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface-soft);color:var(--ink)}
+.si-desk p,#regime-compass p {font-size:14px;line-height:1.55;margin:5px 0;overflow-wrap:anywhere}
+html body .si-desk .section-link {padding:0;color:var(--link);margin:0}
+#regime-compass summary {cursor:pointer;font-weight:600}
+#regime-compass label {display:grid;grid-template-columns:minmax(0,1fr) minmax(50px,2fr) 70px;gap:12px;align-items:center;margin-top:12px;overflow-wrap:anywhere}
+#regime-compass meter {width:100%;height:20px}

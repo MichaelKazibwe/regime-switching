@@ -193,6 +193,54 @@ def run(engine, root):
                     mask_color="#52617d",
                 )
 
+            result["briefings"] = {}
+            expect(locate("#executive-regime")).not_to_contain_text("Checking", timeout=15000)
+            if locate("#regime-compass").is_visible():
+                locate("#regime-compass summary").click()
+                probabilities = locate("#regime-compass meter").evaluate_all(
+                    "meters=>meters.map(m=>m.value)"
+                )
+                assert probabilities and abs(sum(probabilities) - 1) <= 1e-6
+                result["compass_states"] = len(probabilities)
+                locate("#regime-compass summary").scroll_into_view_if_needed()
+                snap(out / "compass.png")
+                locate("#regime-compass summary").click()
+                page.evaluate("window.scrollTo(0,0)")
+            result["atmospheres"] = {}
+            for mode, palette in zip(
+                ["Macro", "Wealth", "Research", "Institutional", "Quant"],
+                ["atlas", "ivory", "atlas", "midnight", "carbon"], strict=True
+            ):
+                locate(".mode-list").get_by_text(mode, exact=True).click()
+                expect(locate("body")).to_have_attribute("data-atmosphere", palette)
+                expect(locate(".si-desk article")).to_have_count(2)
+                result["briefings"][mode] = locate(".si-desk button").all_text_contents()
+                assert hashlib.sha256(
+                    locate("#decision-brief-facts").inner_text().encode()
+                ).hexdigest() == result["proposalSha256"]
+                snap(out / ("mode-" + mode + ".png"))
+            assert len({tuple(v) for v in result["briefings"].values()}) == 5
+            locate(".mode-list button").first.click()
+            for palette in ["ivory", "carbon", "midnight", "platinum", "atlas"]:
+                locate("#open-directory").click()
+                locate("#si-atmosphere").select_option(palette)
+                page.keyboard.press("Escape")
+                expect(locate("body")).to_have_attribute("data-atmosphere", palette)
+                assert hashlib.sha256(
+                    locate("#decision-brief-facts").inner_text().encode()
+                ).hexdigest() == result["proposalSha256"]
+                result["atmospheres"][palette] = locate(".sovereign").evaluate(CONTRAST)
+                snap(out / ("theme-" + palette + ".png"))
+            for level, count in [("Explorer", 1), ("Expert", 3), ("Professional", 2)]:
+                locate("#open-directory").click()
+                locate("#si-expertise").select_option(level)
+                page.keyboard.press("Escape")
+                locate("#inspect-view").click()
+                expect(locate(".si-inspector p")).to_have_count(count)
+                snap(out / ("depth-" + level + ".png"))
+                page.keyboard.press("Escape")
+            assert not any(v[1] for v in result["atmospheres"].values())
+
             for theme in ["dark", "light"]:
                 if (theme == "dark") != locate("body").evaluate(
                     "e=>e.classList.contains('night')"

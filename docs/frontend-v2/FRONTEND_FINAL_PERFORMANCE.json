@@ -1,0 +1,12 @@
+{
+  "commit": "d8e7ac94a2bc2751a03eae35ada6765e67aa3483",
+  "signInToMetricsMs": 1309,
+  "shellBytes": 457759,
+  "metricsSha256": "8644ebad350e7b00cdef42592206a84be530e63360d64a34e1ca0d4381ea11c9",
+  "proposalSha256": "55a9909d7f2eb0707415b40e4a065539e5afb0dccfb7ab524becd7f847b8b33e",
+  "served": "1a4f01d1249a712f41e537e15eaa655f4cfd06260072088ed4a3f46063ba6c19",
+  "match": true,
+  "receipt": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json",
+  "screenshots": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/after",
+  "scope": "Sovereign mode briefings, Chromium only"
+}

@@ -1,0 +1,9 @@
+{
+  "commit": "a7914c8d876a79195fdd65116940d03249600278",
+  "signInToMetricsMs": 3717,
+  "shellBytes": 440679,
+  "metricsSha256": "8644ebad350e7b00cdef42592206a84be530e63360d64a34e1ca0d4381ea11c9",
+  "proposalSha256": "55a9909d7f2eb0707415b40e4a065539e5afb0dccfb7ab524becd7f847b8b33e",
+  "served": "578d97e587a57be76e3c3c6841c60632c43984271416d1a8c9a9d39aa608e506",
+  "match": true
+}

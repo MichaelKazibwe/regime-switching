@@ -1,0 +1,1016 @@
+[
+  {
+    "id": "SI-01",
+    "description": "EXECUTIVE MANDATE",
+    "component": "Authenticated workspace",
+    "priority": "P0",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-02",
+    "description": "NON-NEGOTIABLE PRESERVATION REQUIREMENTS",
+    "component": "Authenticated workspace",
+    "priority": "P0",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-03",
+    "description": "INITIAL AUDIT AND SAFE IMPLEMENTATION BASELINE",
+    "component": "Authenticated workspace",
+    "priority": "P0",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-04",
+    "description": "APPROVED CREATIVE DIRECTION",
+    "component": "Authenticated workspace",
+    "priority": "P0",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-05",
+    "description": "BRAND IDENTITY",
+    "component": "Authenticated workspace",
+    "priority": "P0",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-06",
+    "description": "MASTER COLOUR SYSTEM",
+    "component": "Authenticated workspace",
+    "priority": "P0",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-07",
+    "description": "FIVE COMPLETE VISUAL THEMES",
+    "component": "Authenticated workspace",
+    "priority": "P0",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-08",
+    "description": "SURFACE HIERARCHY AND VISUAL DEPTH",
+    "component": "Authenticated workspace",
+    "priority": "P0",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-09",
+    "description": "TYPOGRAPHY SYSTEM",
+    "component": "Authenticated workspace",
+    "priority": "P0",
+    "status": "NOT_STARTED",
+    "files": [],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [],
+    "verification": "Pending",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": null
+  },
+  {
+    "id": "SI-11",
+    "description": "FRONTEND ARCHITECTURE DECISION",
+    "component": "Authenticated workspace",
+    "priority": "P0",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-12",
+    "description": "GLOBAL APPLICATION SHELL",
+    "component": "Authenticated workspace",
+    "priority": "P0",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-13",
+    "description": "INTELLIGENT DUAL NAVIGATION",
+    "component": "Authenticated workspace",
+    "priority": "P0",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-14",
+    "description": "FIVE FUNCTIONAL INTERFACE MODES",
+    "component": "Authenticated workspace",
+    "priority": "P0",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Five distinct briefing pairs, default palettes and proposal hashes checked.",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-15",
+    "description": "INDEPENDENT EXPERTISE LEVELS",
+    "component": "Authenticated workspace",
+    "priority": "P0",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-16",
+    "description": "PROGRESSIVE ANALYTICAL DEPTH",
+    "component": "Authenticated workspace",
+    "priority": "P0",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-17",
+    "description": "SIX REUSABLE PAGE ARCHETYPES",
+    "component": "Authenticated workspace",
+    "priority": "P1",
+    "status": "NOT_STARTED",
+    "files": [],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [],
+    "verification": "Pending",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": null
+  },
+  {
+    "id": "SI-18",
+    "description": "REDESIGN ALL 18 PLATFORM SECTIONS",
+    "component": "Authenticated workspace",
+    "priority": "P1",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-18.1",
+    "description": "GLOBAL COMMAND CENTRE",
+    "component": "Authenticated workspace",
+    "priority": "P1",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-18.2",
+    "description": "INTELLIGENT NAVIGATION",
+    "component": "Authenticated workspace",
+    "priority": "P1",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-18.3",
+    "description": "MARKET PULSE",
+    "component": "Authenticated workspace",
+    "priority": "P1",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-18.4",
+    "description": "ECONOMIC ATLAS",
+    "component": "Authenticated workspace",
+    "priority": "P1",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-18.5",
+    "description": "REGIME COMPASS",
+    "component": "Authenticated workspace",
+    "priority": "P1",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Four meters and probability total checked in Chromium. Forecast evaluation pending.",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-18.6",
+    "description": "CAPITAL COCKPIT",
+    "component": "Authenticated workspace",
+    "priority": "P1",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-18.7",
+    "description": "CAPITAL ARCHITECTURE",
+    "component": "Authenticated workspace",
+    "priority": "P1",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-18.8",
+    "description": "STRATEGY ARENA 2.0",
+    "component": "Authenticated workspace",
+    "priority": "P1",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-18.9",
+    "description": "ASSET INTELLIGENCE DOSSIER",
+    "component": "Authenticated workspace",
+    "priority": "P1",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-18.10",
+    "description": "INTELLIGENCE STUDIO",
+    "component": "Authenticated workspace",
+    "priority": "P1",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-18.11",
+    "description": "RISK OBSERVATORY",
+    "component": "Authenticated workspace",
+    "priority": "P1",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-18.12",
+    "description": "ECONOMIC TIME MACHINE 2.0",
+    "component": "Authenticated workspace",
+    "priority": "P1",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-18.13",
+    "description": "QUANTITATIVE RESEARCH TERMINAL",
+    "component": "Authenticated workspace",
+    "priority": "P1",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-18.14",
+    "description": "PERFORMANCE THEATRE",
+    "component": "Authenticated workspace",
+    "priority": "P1",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-18.15",
+    "description": "WEALTH ARCHITECTURE",
+    "component": "Authenticated workspace",
+    "priority": "P1",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-18.16",
+    "description": "REGIME INTELLIGENCE PUBLICATIONS",
+    "component": "Authenticated workspace",
+    "priority": "P1",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-18.17",
+    "description": "INSTITUTIONAL OPERATIONS CENTRE",
+    "component": "Authenticated workspace",
+    "priority": "P1",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-18.18",
+    "description": "MY REGIME PERSONAL WORKSPACE",
+    "component": "Authenticated workspace",
+    "priority": "P1",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-19",
+    "description": "SIGNATURE EXPERIENCE: ECONOMIC INTELLIGENCE UNIVERSE",
+    "component": "Authenticated workspace",
+    "priority": "P1",
+    "status": "NOT_STARTED",
+    "files": [],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [],
+    "verification": "Pending",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": null
+  },
+  {
+    "id": "SI-20",
+    "description": "SIGNATURE EXPERIENCE: CAPITAL DNA EXPLORER",
+    "component": "Authenticated workspace",
+    "priority": "P1",
+    "status": "NOT_STARTED",
+    "files": [],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [],
+    "verification": "Pending",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": null
+  },
+  {
+    "id": "SI-21",
+    "description": "SIGNATURE EXPERIENCE: CONNECTED INVESTMENT JOURNEY",
+    "component": "Authenticated workspace",
+    "priority": "P1",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-22",
+    "description": "EXPLAINABLE INTELLIGENCE LAYER",
+    "component": "Authenticated workspace",
+    "priority": "P1",
+    "status": "NOT_STARTED",
+    "files": [],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [],
+    "verification": "Pending",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": null
+  },
+  {
+    "id": "SI-23",
+    "description": "UNIVERSAL CONTEXTUAL INSPECTOR",
+    "component": "Authenticated workspace",
+    "priority": "P0",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-24",
+    "description": "PERSISTENT GLOBAL RESEARCH CONTEXT",
+    "component": "Authenticated workspace",
+    "priority": "P0",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-25",
+    "description": "MODEL EVOLUTION OBSERVATORY",
+    "component": "Authenticated workspace",
+    "priority": "Review",
+    "status": "NOT_STARTED",
+    "files": [],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [],
+    "verification": "Pending",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": null
+  },
+  {
+    "id": "SI-26",
+    "description": "PROFESSIONAL CHARTING SYSTEM",
+    "component": "Authenticated workspace",
+    "priority": "P0",
+    "status": "NOT_STARTED",
+    "files": [],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [],
+    "verification": "Pending",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": null
+  },
+  {
+    "id": "SI-27",
+    "description": "REGIME CHART STORYTELLING",
+    "component": "Authenticated workspace",
+    "priority": "Review",
+    "status": "NOT_STARTED",
+    "files": [],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [],
+    "verification": "Pending",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": null
+  },
+  {
+    "id": "SI-28",
+    "description": "IMMERSIVE FOCUS MODES",
+    "component": "Authenticated workspace",
+    "priority": "Review",
+    "status": "NOT_STARTED",
+    "files": [],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [],
+    "verification": "Pending",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": null
+  },
+  {
+    "id": "SI-29",
+    "description": "DAILY INTELLIGENCE AND RESEARCH CONTINUITY",
+    "component": "Authenticated workspace",
+    "priority": "Review",
+    "status": "NOT_STARTED",
+    "files": [],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [],
+    "verification": "Pending",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": null
+  },
+  {
+    "id": "SI-30",
+    "description": "DATA PROVENANCE AND TRUST EXPERIENCE",
+    "component": "Authenticated workspace",
+    "priority": "Review",
+    "status": "NOT_STARTED",
+    "files": [],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [],
+    "verification": "Pending",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": null
+  },
+  {
+    "id": "SI-32",
+    "description": "REUSABLE COMPONENT SYSTEM",
+    "component": "Authenticated workspace",
+    "priority": "Review",
+    "status": "NOT_STARTED",
+    "files": [],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [],
+    "verification": "Pending",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": null
+  },
+  {
+    "id": "SI-33",
+    "description": "RESPONSIVE DESIGN",
+    "component": "Authenticated workspace",
+    "priority": "Review",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-34",
+    "description": "ACCESSIBILITY PROGRAMME",
+    "component": "Authenticated workspace",
+    "priority": "P0",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-35",
+    "description": "FRONTEND PERFORMANCE PROGRAMME",
+    "component": "Authenticated workspace",
+    "priority": "Review",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-36",
+    "description": "SECURITY AND GOVERNANCE",
+    "component": "Authenticated workspace",
+    "priority": "P0",
+    "status": "NOT_STARTED",
+    "files": [],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [],
+    "verification": "Pending",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": null
+  },
+  {
+    "id": "SI-37",
+    "description": "IMPLEMENTATION ROADMAP",
+    "component": "Authenticated workspace",
+    "priority": "Review",
+    "status": "NOT_STARTED",
+    "files": [],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [],
+    "verification": "Pending",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": null
+  },
+  {
+    "id": "SI-38",
+    "description": "PRIORITY AND SCOPE CONTROL",
+    "component": "Authenticated workspace",
+    "priority": "Review",
+    "status": "NOT_STARTED",
+    "files": [],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [],
+    "verification": "Pending",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": null
+  },
+  {
+    "id": "SI-39",
+    "description": "AUTOMATED TESTING REQUIREMENTS",
+    "component": "Authenticated workspace",
+    "priority": "P0",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-40",
+    "description": "FINANCIAL CALCULATION PARITY",
+    "component": "Authenticated workspace",
+    "priority": "P0",
+    "status": "IN_PROGRESS",
+    "files": [
+      "pilot/home.js",
+      "pilot/decision-workspace.css"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial coverage",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-41",
+    "description": "EXPERIENCE QUALITY EVALUATION",
+    "component": "Authenticated workspace",
+    "priority": "Review",
+    "status": "NOT_STARTED",
+    "files": [],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [],
+    "verification": "Pending",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": null
+  },
+  {
+    "id": "SI-42",
+    "description": "Required final deliverables",
+    "component": "Programme evidence",
+    "priority": "P0",
+    "status": "IN_PROGRESS",
+    "files": [
+      "docs/frontend-v2"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial documentation only",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-43",
+    "description": "Implementation manifest",
+    "component": "Programme evidence",
+    "priority": "P0",
+    "status": "IN_PROGRESS",
+    "files": [
+      "docs/frontend-v2"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial documentation only",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-44",
+    "description": "Final acceptance criteria",
+    "component": "Programme evidence",
+    "priority": "P0",
+    "status": "IN_PROGRESS",
+    "files": [
+      "docs/frontend-v2"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial documentation only",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  },
+  {
+    "id": "SI-45",
+    "description": "Final execution instruction",
+    "component": "Programme evidence",
+    "priority": "P0",
+    "status": "IN_PROGRESS",
+    "files": [
+      "docs/frontend-v2"
+    ],
+    "dependencies": "Existing permissioned research payloads",
+    "tests": [
+      "pilot_ui_verification.run"
+    ],
+    "verification": "Partial documentation only",
+    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
+    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+  }
+]

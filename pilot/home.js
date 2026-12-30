@@ -51,7 +51,11 @@ function updateWorkspaceNav(name) {
   const group = workspaceGroups.find(group => group.views.includes(name));
   if (!group) return;
   document.body.dataset.currentView = name;
-  history.replaceState(null, '', '#' + name);
+  if(location.hash!=='#'+name){
+    if(document.body.dataset.hasRoute) history.pushState(null,'','#'+name);
+    else history.replaceState(null,'','#'+name);
+  }
+  document.body.dataset.hasRoute='yes';
   homeJump.value = name;
   if(name==='decision-home')pageTitle.textContent='Investment overview';
   breadcrumb.textContent = group.id === 'home' ? group.label : group.label + ' / ' + workspaceLabels[name];
@@ -213,6 +217,10 @@ collapse.onclick=()=>{
   remember('rail',compact?'compact':'wide');
 };
 document.body.dataset.homeShell = '';
+window.addEventListener('popstate',()=>{
+  const route=location.hash.slice(1);
+  if(Object.hasOwn(workspaceLabels,route))pilotView(route);
+});
 const initialView = location.hash.slice(1);
 showHomeView(homeViews.has(initialView) ? initialView : 'decision-home');
 if (Object.hasOwn(workspaceLabels, initialView) || Object.hasOwn(workspaceAliases, initialView)) {
@@ -345,9 +353,20 @@ if (Object.hasOwn(workspaceLabels, initialView) || Object.hasOwn(workspaceAliase
   mode.onchange=lookback.onchange=calculate;
   document.addEventListener('regime:palette',refreshPlot);
   new ResizeObserver(refreshPlot).observe(plot);
-  let macroSession, macroPending=false;
+  const compass=document.createElement('details');
+  compass.id='regime-compass';
+  const label=document.createElement('summary'),distribution=document.createElement('div');
+  label.textContent='Regime compass · inspect shadow probabilities';
+  compass.append(label,distribution);
+  byId('executive-regime').closest('.macro-strip').after(compass);
+  compass.hidden=true;
+  let macroSession, macroPending=false, latestSession;
   async function loadSignal(session){
+    latestSession=session;
     if(macroPending||!session||session===macroSession)return;
+    macroSession=null;
+    compass.hidden=true;
+    distribution.replaceChildren();
     const hint=byId('executive-regime');
     hint.textContent='Checking dated macro evidence…';
     macroPending=true;
@@ -358,14 +377,26 @@ if (Object.hasOwn(workspaceLabels, initialView) || Object.hasOwn(workspaceAliase
       const probs=f?.prediction?.probabilities;
       if(f?.market_session!==session||!Array.isArray(probs)||!probs.length||
           !probs.every(v=>Number.isFinite(v)&&v>=0&&v<=1)||Math.abs(probs.reduce((a,b)=>a+b,0)-1)>1e-6||
-          f.regimes?.length!==probs.length||f.portfolio_activation_enabled!==false)throw Error();
+          !Array.isArray(f.regimes)||new Set(f.regimes).size!==probs.length||
+          !f.regimes.every(name=>typeof name==='string'&&name.trim())||f.regimes.length!==probs.length||f.portfolio_activation_enabled!==false)throw Error();
+      if(session!==latestSession)return;
+      for(const [index,name] of f.regimes.entries()){
+        const row=document.createElement('label'),bar=document.createElement('meter');
+        bar.min=0;bar.max=1;bar.value=probs[index];
+        row.append(name.replaceAll('_',' '),bar,percent(probs[index]));
+        distribution.append(row);
+      }
+      const note=document.createElement('p');
+      note.textContent='Model probabilities for the same forecast horizon. Display rounding can affect the total. These are not recession probabilities or portfolio allocations.';
+      distribution.append(note);
+      compass.hidden=false;
       const best=probs.indexOf(Math.max(...probs));
       hint.textContent=(evidence.stale?'Stale · ':'')+'Shadow forecast · '+session+' · '+f.prediction.settings.horizon_sessions+
         ' sessions · '+f.regimes[best].replaceAll('_',' ')+' '+percent(probs[best])+
         (f.strict_full_input_available?'':' · partial inputs')+' · no allocation override';
       macroSession=evidence.stale?null:session;
     }catch{hint.textContent='No matching verified regime forecast · proposal figures remain separate.';}
-    finally{macroPending=false;}
+    finally{macroPending=false;if(latestSession!==session)loadSignal(latestSession);}
   }
   document.addEventListener('regime:published',e=>loadSignal(e.detail));
   function reference(payload){
@@ -458,7 +489,16 @@ if (openedUiRevision) {
     if(style)node.className=style;
     return node;
   };
-  document.querySelector('.brand-mark').textContent='R';
+  const compass=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  compass.setAttribute('viewBox','0 0 40 40');
+  const orbit=document.createElementNS(compass.namespaceURI,'path');
+  orbit.setAttribute('d','M20 3a17 17 0 1 0 0 34a17 17 0 1 0 0-34 M3 20h34 M20 3C8 12 8 28 20 37C32 28 32 12 20 3Z M6 30L34 10');
+  orbit.setAttribute('fill','none');
+  orbit.setAttribute('stroke','currentColor');
+  orbit.setAttribute('stroke-width','1.7');
+  compass.append(orbit);
+  document.querySelector('.brand-mark').replaceChildren(compass);
+  document.querySelector('.workspace-label').textContent='SOVEREIGN INTELLIGENCE';
   homeBrand.setAttribute('aria-label','REGIME · Investment Intelligence · Overview');
   const dialog=make('dialog');dialog.id='workspace-directory';
   dialog.setAttribute('aria-labelledby','directory-title');
@@ -517,4 +557,181 @@ if (openedUiRevision) {
   setDensity(preference('density','comfortable'));
   density.onclick=()=>{setDensity(document.body.dataset.density==='compact'?'comfortable':'compact');remember('density',document.body.dataset.density);};
   directory.lastChild.append(density);
+  // Only display preferences and public route identifiers enter browser storage.
+  const spaces = {
+    Macro:['The world today.','atlas',['macro','news','benchmark','observations']],
+    Wealth:['Your financial future.','ivory',['decision-home','weekly','proposal-analysis','growth']],
+    Research:['Discover opportunities.','atlas',['engines','portfolio','dynamic','growth','benchmark']],
+    Institutional:['Capital in perspective.','midnight',['weekly','proposal-analysis','performance','observations']],
+    Quant:['Investigate the evidence.','carbon',['benchmark','engines','performance','risk']]
+  };
+  const palettes={auto:'Mode default',system:'System appearance',atlas:'Atlas Ocean',carbon:'Obsidian Carbon',
+    midnight:'Sovereign Midnight',ivory:'Meridian Ivory',platinum:'Arctic Platinum'};
+  const levels={Explorer:'Explorer',Professional:'Professional',Expert:'Expert'};
+  const saved=(key,choices,fallback)=>{
+    const value=preference(key,fallback);
+    return Object.hasOwn(choices,value)?value:fallback;
+  };
+  let space=saved('space',spaces,'Macro');
+  const bar=make('section',null,'sovereign'),modes=make('div',null,'mode-list');
+  bar.setAttribute('aria-label','Sovereign Intelligence');
+  modes.setAttribute('role','group');modes.setAttribute('aria-label','Interface mode');
+  const heading=make('strong'),links=make('div',null,'mode-links');
+  const inspect=make('button','Inspect view','button quiet');
+  inspect.id='inspect-view';inspect.setAttribute('aria-haspopup','dialog');
+  bar.append(modes,heading,links,inspect);
+  homeSubnav.before(bar);
+  const controls=make('div',null,'appearance');
+  head.after(controls);
+  function choice(key,label,options,initial){
+    const wrapper=make('label',label),select=make('select');
+    select.id='si-'+key;
+    for(const [id,name] of Object.entries(options))select.add(new Option(name,id));
+    select.value=saved(key,options,initial);
+    wrapper.append(select);controls.append(wrapper);
+    return select;
+  }
+  const theme=choice('atmosphere','Appearance',palettes,preference('theme','')==='light'?'platinum':'auto');
+  const defaults=Object.fromEntries(Object.entries(palettes).slice(2));
+  const preferred=choice('default','Mode default',defaults,spaces[space][1]);
+  const level=choice('expertise','Analytical depth',levels,'Professional');
+  const system=matchMedia('(prefers-color-scheme: dark)');
+  function applyTheme(){
+    const id=theme.value==='auto'?preferred.value:theme.value==='system'?(system.matches?'atlas':'platinum'):theme.value;
+    document.body.dataset.atmosphere=id;
+    setMode(!['ivory','platinum'].includes(id));
+    document.dispatchEvent(new Event('regime:palette'));
+  }
+  theme.onchange=()=>{remember('atmosphere',theme.value);applyTheme();};
+  preferred.onchange=()=>{remember('palette-'+space,preferred.value);applyTheme();};
+  level.onchange=()=>{remember('expertise',level.value);document.body.dataset.expertise=level.value;};
+  document.body.dataset.expertise=level.value;
+  system.addEventListener('change',()=>{if(theme.value==='system')applyTheme();});
+  get('theme-toggle').addEventListener('click',()=>{
+    theme.value=document.body.classList.contains('night')?'atlas':'platinum';
+    theme.onchange();
+  });
+  const desk=make('section',null,'si-desk');
+  desk.setAttribute('aria-label','Mode briefing');
+  get('executive').after(desk);
+  const briefs={
+    Macro:[['Regime outlook','executive-regime','macro'],['Reporting basis','reporting-dates','observations']],
+    Wealth:[['Proposed allocation','decision-allocation-legend','decision-home','decision-allocation-chart'],['Hypothetical shocks','home-stress','proposal-analysis']],
+    Research:[['Proposal evidence','decision-dates','weekly'],['Reference methodology','history-note','decision-home','executive-history']],
+    Institutional:[['Review status','decision-queue-status','decision-home','decision-queue-heading'],['Funding review','decision-dates','weekly','funding-panel']],
+    Quant:[['Shadow signal','executive-regime','macro'],['Stress inputs','home-stress','proposal-analysis']]
+  };
+  const briefObserver=new MutationObserver(renderBriefing);
+  function renderBriefing(){
+    desk.replaceChildren();
+    briefObserver.disconnect();
+    for(const [title,id,route,target] of briefs[space]){
+      const source=get(id);
+      briefObserver.observe(source,{subtree:true,childList:true,characterData:true});
+      const card=make('article'),action=make('button',title+' →','section-link');
+      action.onclick=()=>jump(route,target);
+      card.append(action);
+      if(source.children.length && ['home-stress','decision-allocation-legend'].includes(id)){
+        for(const row of source.children)card.append(make('p',Array.from(row.children,c=>c.textContent.trim()).filter(Boolean).join(' · ')));
+      }else card.append(make('p',source.textContent.trim()||'Evidence unavailable'));
+      desk.append(card);
+    }
+    desk.hidden=get('executive').hidden;
+    briefObserver.observe(get('executive'),{attributes:true,attributeFilter:['hidden']});
+  }
+  function enter(name){
+    space=name;
+    renderBriefing();
+    const [line,defaultTheme,routes]=spaces[name];
+    preferred.value=saved('palette-'+name,defaults,defaultTheme);
+    preferred.parentElement.firstChild.textContent=name+' default';
+    heading.textContent=line;
+    for(const button of modes.children)button.setAttribute('aria-pressed',String(button.textContent===name));
+    links.replaceChildren();
+    for(const route of routes){
+      const button=make('button',workspaceLabels[route]);
+      button.onclick=()=>pilotView(route);
+      links.append(button);
+    }
+    setDensity(preference('density',['Quant','Institutional'].includes(name)?'compact':'comfortable'));
+    applyTheme();
+  }
+  for(const name of Object.keys(spaces)){
+    const button=make('button',name);
+    button.onclick=()=>{remember('space',name);enter(name);};
+    modes.append(button);
+  }
+  enter(space);
+  const inspector=make('dialog',null,'si-inspector'),exit=make('button','Close','button quiet');
+  const context=make('div');
+  inspector.setAttribute('aria-label','Research context');
+  exit.onclick=()=>inspector.close();
+  inspector.append(context,exit);document.body.append(inspector);
+  const guidance={
+    'decision-home':['Review the proposal before comparing it with past results.','Proposal weights and fixed-unit model marks use separate dates.','Historical comparison uses the Growth & Resilience reference regardless of proposal.'],
+    'proposal-analysis':['A shock shows what could happen under a chosen assumption.','Inspect the portfolio loss alongside cash and binding limits.','Scenario loss is conditional. It does not estimate the probability of recession.'],
+    macro:['Check when each economic figure became available.','Compare the observation period with the release date.','Only matured predictions can contribute to forecast scores.'],
+    benchmark:['Compare the strategy with a simpler alternative.','Check the evaluation window and trading costs.','Separate the frozen evaluation from the latest refit.'],
+    weekly:['Check cash and upcoming commitments first.','Review net returns against the matching mandate.','Check cost and carry conventions and the publication identifier before attribution.'],
+    performance:['A drawdown is a decline from an earlier peak.','Compare both paths over a shared period.','Drawdown equals current value divided by the running maximum minus one.']
+  };
+  const savedLinks=make('div',null,'mode-links');
+  controls.after(savedLinks);
+  const recent=make('div',null,'mode-links');
+  const recentTitle=make('h3','Recent views');
+  savedLinks.after(recentTitle,recent);
+  const visited=new Set();
+  function track(route){
+    if(!Object.hasOwn(workspaceLabels,route))return;
+    visited.delete(route);visited.add(route);
+    recent.replaceChildren();
+    for(const id of Array.from(visited).reverse().slice(0,5)){
+      const button=make('button',workspaceLabels[id]);
+      button.onclick=()=>jump(id);
+      recent.append(button);
+    }
+  }
+  track(document.body.dataset.currentView);
+  document.addEventListener('regime:view-changed',event=>track(event.detail.name));
+  const paths=make('details',null,'si-paths'),steps=make('div',null,'mode-links');
+  paths.append(make('summary','Follow a decision from evidence to review'),steps);
+  savedLinks.after(paths);
+  for(const [label,route,id] of [
+    ['1 · Market observations','news'],['2 · Regime evidence','macro','macro-monitor-summary'],
+    ['3 · Strategy research','engines'],['4 · Proposed allocation','decision-home','decision-allocation-chart'],
+    ['5 · Stress and limits','proposal-analysis'],['6 · Funding','weekly','funding-panel'],
+    ['7 · Model review','weekly','weekly-model-lifecycle'],['8 · Decision queue','decision-home','decision-queue-heading']
+  ]){
+    const step=make('button',label);
+    step.onclick=()=>jump(route,id);
+    steps.append(step);
+  }
+  function destinations(){
+    savedLinks.replaceChildren();
+    for(const [route,title] of Object.entries(workspaceLabels)){
+      if(preference('pin-'+route,'')!=='yes')continue;
+      const button=make('button','★ '+title);
+      button.onclick=()=>jump(route);savedLinks.append(button);
+    }
+  }
+  destinations();
+  inspect.onclick=()=>{
+    const route=document.body.dataset.currentView;
+    if(!Object.hasOwn(workspaceLabels,route))return;
+    const panel=document.querySelector('[data-panel="'+route+'"]');
+    context.replaceChildren(make('small',space+' · '+level.value+' · Research only'),make('h2',workspaceLabels[route]));
+    const lines=guidance[route]||['Check the date and source of this view.','Separate historical observations from hypothetical results.','Verify the evidence revision and coverage before comparing models.'];
+    for(const line of lines.slice(0,Object.keys(levels).indexOf(level.value)+1))context.append(make('p',line));
+    const pin=make('button',null,'button quiet'),key='pin-'+route;
+    function refreshPin(){pin.textContent=preference(key,'')==='yes'?'Unpin view':'Pin to Workspace';}
+    pin.onclick=()=>{remember(key,preference(key,'')==='yes'?'no':'yes');refreshPin();destinations();};
+    refreshPin();context.append(pin);
+    for(const item of panel.querySelectorAll('h2,h3,summary')){
+      if(!item.getClientRects().length||!item.textContent.trim())continue;
+      const link=make('button',item.textContent.trim(),'section-link');
+      link.onclick=()=>{inspector.close();item.tabIndex=-1;item.focus();item.scrollIntoView({block:'center'});};
+      context.append(link);
+    }
+    inspector.showModal();
+  };
 }

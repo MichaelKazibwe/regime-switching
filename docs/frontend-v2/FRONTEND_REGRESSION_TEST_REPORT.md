@@ -7,3 +7,15 @@ Run python3 var/frontend-v2/check.py against the saved evidence. This verified 5
 ## Reference-price recovery
 
 The provider's direct December 29 response had missing values for all three symbols. The fallback now accepts only a complete verified application snapshot for the expected trading date. It checks source kind, training session, dated capture, positive finite prices and identical final history observations. It preserves current quotes and never updates the model dataset. Ten targeted tests passed. A subsequent Chromium session verified anonymous denial, authenticated readiness 200, source revision equality, the dashboard's visible refresh warning and the ten-version model shortcut. See var/frontend-v2/ready.json and verified-home.png. This is retained evidence. A successful live provider refresh and the next market rollover are separate checks.
+
+## Sovereign shell checkpoint
+
+Run REGIME_VERIFY_MODEL_REVIEW=1 .venv/bin/python pilot_ui_verification.py chromium with the authenticated private preview available and no other browser job active. See FRONTEND_FINAL_PERFORMANCE.json for the receipt and masked image directory.
+
+The first pass exposed two contrast failures at 4.33 and 4.42. Corrected negative and warning colours passed the rerun. All 28 standard view/appearance combinations, four workflows and eleven widths passed. Additional checks cover mode defaults, home proposal text across five themes, toolbar contrast and three inspector depths. The overview metrics and proposal text hashes match the baseline exactly. These are rendered text checks. Full numerical and security parity remain open. Startup to metrics was 2,465 ms versus 3,717 ms in one earlier run. The shell grew by 12,563 bytes. Shared machine load prevents a speedup claim.
+
+## Mode briefings and regime distribution
+
+The subsequent Chromium receipt in FRONTEND_FINAL_PERFORMANCE.json supersedes the first pass. The served working tree matched the expected asset digest. It measured 1,309 ms to initial metrics and 457,759 shell bytes. The browser displayed four probabilities summing to one within 0.000001. Each mode showed two briefing actions with a distinct combination. All four prior workflows, both standard palettes across fourteen routes and the eleven width checks passed again. Five theme toolbar contrast checks passed. These checks cover one private test account.
+
+The sequential repository regression run passed all 1,735 tests in 158.09 seconds. The private JUnit receipt is var/sovereign/full.xml.

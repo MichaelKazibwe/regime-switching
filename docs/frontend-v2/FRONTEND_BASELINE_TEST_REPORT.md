@@ -1,0 +1,1 @@
+Local checkpoint d8e7ac9 passed 1,735 tests (var/priority-run/full.xml). Chromium captured 28 route/theme combinations before commit under var/investment-redesign/v1-checkpoint/restart/ui-chromium-5xn8nten/after. The receipt references the parent revision plus working edits. Baseline measurements are single observations.
