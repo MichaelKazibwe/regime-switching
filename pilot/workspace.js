@@ -132,5 +132,14 @@ function mountStrategyArena(report){
   date.oninput=inspect;
   arena.append(controls,timeline,wrap,el('p','The slider moves the historical readout only. Statistics below it use the entire frozen window. Annualisation uses 252 sessions. Double-cost results require a separate replay. The latest refit is excluded.','small muted'));
   compare();
+  researchBookmarks(arena,'arena',()=>report.run_id,()=>{
+    const values=[entries[Number(first.value)].name,entries[Number(second.value)].name,dates[Number(date.value)]];
+    return {values,label:values.map((v,i)=>i<2?human(v):v).join(' · ')};
+  },values=>{
+    const a=report.strategies.findIndex(row=>row.name===values[0]);
+    const b=entries.findIndex(row=>row.name===values[1]),i=dates.indexOf(values[2]);
+    if(values.length!==3||a<0||b<0||a===b||i<0)return false;
+    first.value=String(a);second.value=String(b);date.value=String(i);compare();return true;
+  });
 }
 mountStrategyArena(data.training);

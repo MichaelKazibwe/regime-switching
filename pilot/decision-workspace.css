@@ -357,3 +357,24 @@ html body .si-desk .section-link {padding:0;color:var(--link);margin:0}
 .arena-timeline :is(label,output) {display:grid;gap:8px;font-size:14px}
 .arena-timeline input {width:100%;accent-color:var(--accent)}
 .arena-timeline output {font-variant-numeric:tabular-nums}
+#economic-time-machine .range-tools,.research-bookmarks .range-tools {flex-wrap:wrap;gap:12px}
+#economic-time-machine :is(label,select),.research-bookmarks :is(label,select) {min-width:0;max-width:100%}
+.research-bookmarks summary {cursor:pointer;font-weight:650;padding-block:10px}
+.research-bookmarks {border-top:1px solid var(--border);margin-top:16px}
+#macro-vintage {border-inline-start:3px solid var(--accent);padding:4px 16px;overflow-wrap:anywhere;line-height:1.55}
+@media (prefers-reduced-motion: reduce) {
+  html,body,body *,body *::before,body *::after {scroll-behavior:auto!important;animation:none!important;transition:none!important}
+}
+@media screen {
+  html body[data-atmosphere] :is(button,input,select,summary,a,[tabindex]):focus-visible {
+    outline:3px solid var(--focus);outline-offset:3px
+  }
+  html body[data-atmosphere] .sidebar :focus-visible {outline-color:#e8d4aa}
+}
+@media screen {
+  html body[data-atmosphere] :is(.market-symbol,.market-ribbon-caption) {color:var(--secondary);font-size:12px}
+  html body[data-atmosphere] .market-tile>span:last-of-type {font-size:12px}
+  html body[data-atmosphere] .market-tile .market-negative {color:var(--negative)}
+  html body[data-atmosphere] .market-tile .market-positive {color:var(--positive)}
+  html body[data-atmosphere] .market-tile svg {stroke:var(--accent)}
+}

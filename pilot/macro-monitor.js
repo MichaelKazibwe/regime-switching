@@ -3,7 +3,77 @@ let macroMonitorData=null,macroMonitorLoading=false,macroMonitorFetched=0;
 const monitorNumber=value=>Number.isFinite(value)?value.toFixed(2):'Unavailable',monitorPercent=value=>Number.isFinite(value)?`${(value*100).toFixed(2)}%`:'Unavailable';
 const macroMonitorOriginalIdentity=renderPortfolioIdentity;renderPortfolioIdentity=function(name){if(name!=='macro'){macroMonitorOriginalIdentity(name);return;}$('portfolio-identity').replaceChildren(el('strong','Daily macro monitoring · observed conditions'),el('span',macroMonitorData?`Verified market session ${macroMonitorData.market_session}. Quarter aggregates summarize available daily observations, not forecasts.`:'Loading source-bound daily observations. Archived plan-date scenarios are separate.'));};
 function selectedMacroRows(){return macroMonitorData?.rows.filter(row=>row.quarter===$('macro-monitor-quarter').value)||[];}
-function renderMacroMonitorTables(){if(!macroMonitorData)return;renderSharedMacroAlpha(macroMonitorData.macro_alpha);const data=macroMonitorData,rows=selectedMacroRows(),last=rows.at(-1),quarter=data.quarters.find(q=>q.quarter===$('macro-monitor-quarter').value);if(!last||!quarter)return;
+// Browse individual vintages without changing the quarter summary or forecast.
+const timeMachine=el('section',undefined,'panel');
+timeMachine.id='economic-time-machine';
+timeMachine.setAttribute('aria-labelledby','time-machine-title');
+const machineTitle=el('h2','Economic time machine');
+machineTitle.id='time-machine-title';
+const machineControls=el('div',undefined,'range-tools');
+const machineSession=el('select'),machineSeries=el('select'),machineFilter=el('select');
+const machineReadout=el('div'),machineNotice=el('p',undefined,'small muted');
+machineReadout.id='macro-vintage';
+machineReadout.setAttribute('aria-live','polite');
+machineReadout.setAttribute('aria-atomic','true');
+for(const [control,id,label] of [[machineSeries,'macro-indicator','Indicator'],[machineFilter,'macro-filter','Sessions'],[machineSession,'macro-vintage-date','As known on']]){
+  control.id=id;
+  const field=el('label',label);field.append(control);machineControls.append(field);
+}
+machineFilter.add(new Option('All observed sessions','all'));
+machineFilter.add(new Option('New or revised releases','release'));
+timeMachine.append(machineTitle,el('p','Explore what was known at each session in the selected quarter. Carried monthly data are not new observations.','small muted'),machineControls,machineNotice,machineReadout);
+$('macro-monitor-cards').closest('article').after(timeMachine);
+function renderVintage(){
+  machineReadout.replaceChildren();
+  const rows=selectedMacroRows(),i=rows.findIndex(row=>row.date===machineSession.value);
+  const key=machineSeries.value,meta=macroMonitorData?.series[key];
+  if(i<0||!meta){machineReadout.append(el('p','No matching sessions in this quarter.'));return;}
+  const row=rows[i],item=row.series[key];
+  const known=(sample,entry)=>entry?.status==='AVAILABLE'&&Number.isFinite(entry.value)&&
+    Date.parse(entry.available_at)<=Date.parse(sample.as_of)&&entry.observation_date<=sample.date;
+  if(!known(row,item)){
+    machineReadout.append(el('p',row.date+' · No eligible value at this cutoff. '+(item?.status||'Missing evidence')));
+    return;
+  }
+  const earlier=rows.slice(0,i).reverse().find(sample=>{
+    const past=sample.series[key];
+    return known(sample,past)&&past.available_at!==item.available_at;
+  });
+  const title=el('h3',meta.label+' · '+monitorNumber(item.value)+' '+meta.unit);
+  const provenance=el('p',row.date+' · '+human(item.update)+' · observation '+item.observation_date+
+    ' · available '+item.available_at+' · session cutoff '+row.as_of);
+  machineReadout.append(title,provenance);
+  if(earlier){
+    const past=earlier.series[key],change=item.value-past.value;
+    const units=meta.unit==='%'?' percentage points':' index points';
+    machineReadout.append(el('p',(change>0?'+':'')+monitorNumber(change)+units+
+      ' versus the previous distinct release visible this quarter ('+past.available_at+').'));
+  }else machineReadout.append(el('p','No earlier distinct release in this quarter.'));
+  machineReadout.append(el('p','Same session · SPY '+monitorPercent(row.spy_return)+' · 10-year less 3-month yield '+
+    (Number.isFinite(row.yield_curve)?monitorNumber(row.yield_curve)+' pp':'unavailable')+
+    ' · descriptive regime '+(row.macro_valid?human(row.regime):'unavailable')+'. Co-occurrence does not establish cause.'));
+}
+function updateVintage(){
+  const previous=machineSession.value,key=machineSeries.value;
+  machineSeries.replaceChildren();
+  for(const [id,meta] of Object.entries(macroMonitorData.series))machineSeries.add(new Option(meta.label,id));
+  if(Object.hasOwn(macroMonitorData.series,key))machineSeries.value=key;
+  const dates=selectedMacroRows().filter(row=>{
+    const item=row.series[machineSeries.value];
+    return machineFilter.value==='all'||(item?.update==='NEW_OR_REVISED'&&item.status==='AVAILABLE'&&
+      Date.parse(item.available_at)<=Date.parse(row.as_of)&&item.observation_date<=row.date);
+  });
+  machineSession.replaceChildren();
+  for(const row of dates)machineSession.add(new Option(row.date,row.date));
+  machineSession.disabled=!dates.length;
+  if(dates.length)machineSession.value=dates.some(row=>row.date===previous)?previous:dates.at(-1).date;
+  machineNotice.textContent=$('macro-monitor-quarter').value+' · '+dates.length+' matching sessions · '+(macroMonitorData.stale?'stale snapshot':'historical observations');
+  timeMachine.dataset.revision=macroMonitorData.monitor_id;
+  renderVintage();
+}
+machineSeries.onchange=machineFilter.onchange=updateVintage;
+machineSession.onchange=renderVintage;
+function renderMacroMonitorTables(){if(!macroMonitorData)return;renderSharedMacroAlpha(macroMonitorData.macro_alpha);const data=macroMonitorData,rows=selectedMacroRows(),last=rows.at(-1),quarter=data.quarters.find(q=>q.quarter===$('macro-monitor-quarter').value);updateVintage();if(!last||!quarter)return;
   text('macro-monitor-status',`${data.stale?'STALE · ':''}Market session ${data.market_session} · captured ${data.captured_at} · selected ${quarter.quarter}${data.update_error?' · Daily update failed; verified snapshot retained':''}`);
   text('macro-monitor-quality',last.macro_valid?`Selected session ${last.date}: combined descriptive macro state ${human(last.regime)}. This is an observation, not a calibrated forecast.`:`Selected session ${last.date}: combined macro signal unavailable — ${last.reason||'required inputs missing'}. Available raw indicators remain visible; no replacement signal is invented.`);
   const cards=$('macro-monitor-cards');cards.replaceChildren();for(const [key,info] of Object.entries(data.series)){const item=last.series[key],card=el('article',undefined,'indicator-card');card.append(el('span',info.label,'small muted'),el('strong',`${monitorNumber(item.value)} ${info.unit}`),el('p',`Observation ${item.observation_date||'unavailable'} · available ${item.available_at||'unavailable'}`,'small muted'),el('small',`${human(item.update)} · ${item.status} · selected session ${last.date}`));cards.append(card);}
@@ -32,3 +102,19 @@ function renderSharedMacroAlpha(data){
  text('macro-alpha-training',`${f.prediction.training_examples} training examples · latest matured training label ${f.prediction.last_training_label_date||'unavailable'} · ${f.prediction.feature_names.join(', ')} · 25% model / 75% frequency shrinkage · protocol ${f.protocol_id.slice(0,12)}`);
 }
 renderSharedMacroAlpha(data.macro_alpha);
+
+researchBookmarks(timeMachine,'macro',()=>macroMonitorData?.monitor_id,()=>{
+  const values=[$('macro-monitor-quarter').value,machineSeries.value,machineFilter.value,machineSession.value];
+  return machineSession.value?{values,label:values.join(' · ')}:null;
+},values=>{
+  const [quarter,key,filter,date]=values;
+  const row=macroMonitorData.rows.find(r=>r.date===date&&r.quarter===quarter);
+  if(values.length!==4||!row||!Object.hasOwn(macroMonitorData.series,key)||
+    !macroMonitorData.quarters.some(q=>q.quarter===quarter)||!['all','release'].includes(filter))return false;
+  const item=row.series[key];
+  if(filter==='release'&&!(item?.update==='NEW_OR_REVISED'&&item.status==='AVAILABLE'&&
+    Date.parse(item.available_at)<=Date.parse(row.as_of)&&item.observation_date<=row.date))return false;
+  $('macro-monitor-quarter').value=quarter;
+  machineSeries.value=key;machineFilter.value=filter;
+  renderMacroMonitorTables();machineSession.value=date;renderVintage();return true;
+});

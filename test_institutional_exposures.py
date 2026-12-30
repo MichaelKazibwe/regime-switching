@@ -84,6 +84,16 @@ def test_holdings_need_reconciled_normalized_file_and_current_use_rights(tmp_pat
     euro=holdings_review({"ETF":.8,"EUR_CASH":.2},tmp_path,cutoff=CUTOFF,reporting_currency="EUR")
     assert euro["covered_risky_fraction"]==1.
 
+    for override, reason in [
+        ({"reviewed_at":"2026-12-15T16:59:59Z"}, "chronology"),
+        ({"reviewed_at":"2026-12-15T18:00:00+02:00"}, "chronology"),
+        ({"rights_receipt_id":"   "}, "use-rights"),
+        ({"constituents":[{**constituent,"weight":True}]}, "Numeric capital"),
+    ]:
+        atomic_json(tmp_path/"manifest.json",{**manifest,"records":{"ETF":{**receipt,**override}}})
+        with pytest.raises(ValueError,match=reason):
+            holdings_review({"ETF":.8,"USD_CASH":.2},tmp_path,cutoff=CUTOFF)
+
     receipt["constituents"]=[{**constituent,"issuer":"Different"}]
     atomic_json(tmp_path/"manifest.json",manifest)
     with pytest.raises(ValueError,match="reconcile"):

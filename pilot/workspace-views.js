@@ -60,3 +60,58 @@ function renderMarketRibbon(anchor, market, selectSymbol) {
   anchor.after(ribbon, caption);
   return caption;
 }
+
+// Browser-local, non-account research filters only. Revalidate every restore
+// against the current authenticated data. Never retain portfolio amounts or tokens.
+function researchBookmarks(container,kind,revision,snapshot,restore){
+  const key='regime.research.v1.'+kind;
+  const make=(tag,label)=>{const n=document.createElement(tag);if(label)n.textContent=label;return n;};
+  const box=make('details'),options=make('select'),field=make('label','Saved investigations');
+  box.className='research-bookmarks';
+  field.append(options);
+  const status=make('p');status.setAttribute('role','status');
+  const save=make('button','Save investigation'),resume=make('button','Restore'),remove=make('button','Remove');
+  for(const button of [save,resume,remove]){button.type='button';button.className='button quiet';}
+  const actions=make('div');actions.className='range-tools';actions.append(field,save,resume,remove);
+  box.append(make('summary','Research bookmarks'),make('p','Only public research filters are stored on this browser. Anyone using this profile can see them. Up to eight per tool.'),actions,status);
+  container.append(box);
+  let entries=[];
+  function render(){
+    options.replaceChildren();
+    entries.forEach((item,index)=>options.add(new Option(item.label,String(index))));
+    resume.disabled=remove.disabled=options.disabled=!entries.length;
+    save.disabled=entries.length>=8;
+  }
+  function load(){
+    try{
+      const data=JSON.parse(localStorage.getItem(key)||'[]');
+      if(!Array.isArray(data)||data.length>8||!data.every(item=>typeof item?.label==='string'&&
+        item.label.length<=240&&typeof item.revision==='string'&&Array.isArray(item.values)))throw Error();
+      entries=data;render();
+    }catch{save.disabled=options.disabled=resume.disabled=remove.disabled=true;status.textContent='Saved filters unavailable in this browser.';}
+  }
+  function write(updated){
+    try{localStorage.setItem(key,JSON.stringify(updated));entries=updated;render();return true;}
+    catch{status.textContent='Browser storage unavailable. Nothing was saved.';return false;}
+  }
+  save.onclick=()=>{
+    const item=snapshot(),id=revision();
+    if(!item||!id){status.textContent='Verified evidence and a selected date are required.';return;}
+    if(entries.some(old=>old.revision===id&&JSON.stringify(old.values)===JSON.stringify(item.values))){
+      status.textContent='This investigation is already saved.';return;
+    }
+    if(write([{...item,revision:id},...entries]))status.textContent='Saved on this browser.';
+  };
+  resume.onclick=()=>{
+    const entry=entries[options.selectedIndex];
+    if(!entry||!revision()||entry.revision!==revision()||!restore(entry.values)){
+      status.textContent='Evidence or choices changed. No filters restored.';return;
+    }
+    status.textContent='Restored against the matching evidence revision.';
+  };
+  remove.onclick=()=>{
+    if(write(entries.filter((_,index)=>index!==options.selectedIndex)))status.textContent='Bookmark removed.';
+  };
+  load();
+  window.addEventListener('storage',event=>{if(event.key===key||event.key===null)load();});
+}

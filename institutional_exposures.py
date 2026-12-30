@@ -116,17 +116,29 @@ def holdings_review(weights, holdings_root, *, cutoff, expected_sha256=None, rep
         pinned[key] != evidence[key] for key in ("records","limits","minimum_coverage","max_age_days")
     )):
         raise ValueError("Holdings manifest changed during review")
+    if (type(evidence["minimum_coverage"]) not in (int, float)
+            or type(evidence["max_age_days"]) is not int):
+        raise ValueError("Numeric coverage and integer freshness required")
     for symbol, record in evidence["records"].items():
         normalized = checked_json(safe_file(Path(holdings_root), record["source_file"]), record["source_sha256"])
         if (normalized.get("symbol") != symbol or normalized.get("as_of") != record["as_of"]
                 or normalized.get("constituents") != record["constituents"]
                 or normalized.get("capital_scope") != "LONG_ONLY_CAPITAL_HOLDINGS"):
             raise ValueError("Reviewed normalized holdings do not reconcile to the retained source")
-        if not record.get("rights_receipt_id") or not now < aware_time(record["rights_until"]):
+        receipt = record.get("rights_receipt_id")
+        if not isinstance(receipt, str) or not receipt.strip() or not now < aware_time(record["rights_until"]):
             raise ValueError("Current reviewed holdings use-rights evidence required")
         observed = datetime.fromisoformat(record["as_of"]).date()
-        if not observed <= aware_time(record["available_at"]).date() <= aware_time(record["reviewed_at"]).date():
+        available = aware_time(record["available_at"])
+        reviewed = aware_time(record["reviewed_at"])
+        if observed > available.date() or not available <= reviewed <= now:
             raise ValueError("Holdings chronology is invalid")
+        for row in record["constituents"]:
+            if (type(row.get("weight")) not in (int, float)
+                    or not math.isfinite(row["weight"]) or row["weight"] < 0
+                    or any(not isinstance(row.get(k), str) or not row[k].strip()
+                           or row[k] != row[k].strip() for k in evidence["limits"])):
+                raise ValueError("Numeric capital and unambiguous exposure identifiers required")
     rows = assess_exposures(weights,evidence["records"],now.date(),limits=evidence["limits"],
                             minimum_coverage=evidence["minimum_coverage"],max_age_days=evidence["max_age_days"])
     from portfolio_holdings_diagnostics import overlap_and_duration

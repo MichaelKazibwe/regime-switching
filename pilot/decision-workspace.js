@@ -681,11 +681,38 @@ const decisionWorkspace=(()=>{
     output.replaceChildren(el('p',known
       ? `Reviewed underlying holdings cover ${pct(evidence.covered_risky_fraction,2)} of risky capital.`
       : 'Reviewed underlying holdings are unavailable. Issuer overlap, economic FX exposure and duration are unknown.'));
-    if (evidence.unknown_symbols?.length) output.append(el('p',`Unverified funds: ${evidence.unknown_symbols.join(', ')}.`,'small muted'));
-    for (const [dimension, values] of Object.entries(evidence.exposures || {})) {
-      const leading = Object.entries(values).sort((a,b)=>b[1]-a[1]).slice(0,4);
-      if (leading.length) output.append(el('p',`${human(dimension)}: ${leading.map(([label,w])=>label + ' ' + pct(w,2)).join(' · ')}`,'small muted'));
+    const missing=evidence.unknown_symbols??(known?[]:proposal.allocations
+      .filter(row=>row.symbol!=='USD_CASH'&&row.weight>0).map(row=>row.symbol));
+    if(missing.length)output.append(el('p','Unverified funds: '+missing.join(', ')+'.','small muted'));
+    const detail=el('details'),heading=el('summary','Look-through evidence and coverage');
+    detail.id='lookthrough-evidence';
+    detail.append(heading,el('p',evidence.evidence_cutoff?'Evidence cutoff '+evidence.evidence_cutoff:
+      'No reviewed cutoff supplied. Obtain dated holdings, source checksums, usage rights and independent review.'));
+    detail.append(el('p','Each dimension is a separate share of total proposed capital. Missing coverage remains unknown. Listing currency is not economic exposure. No execution approval.'));
+    for(const [dimension,values] of Object.entries(evidence.exposures||{})){
+      const rows=Object.entries(values).sort((a,b)=>b[1]-a[1]);
+      if(!rows.length)continue;
+      const total=rows.reduce((sum,[,weight])=>sum+weight,0);
+      if(!known||!Number.isFinite(total)||rows.some(([,v])=>!Number.isFinite(v)||v<0)||
+          Math.abs(total-evidence.covered_risky_fraction*(1-proposal.cash))>1e-6){
+        detail.append(el('p',human(dimension)+' withheld because capital coverage does not reconcile.'));
+        continue;
+      }
+      const table=el('table'),head=el('thead'),titles=el('tr'),body=el('tbody');
+      for(const name of [human(dimension),'Capital share']){
+        const column=el('th',name);column.scope='col';titles.append(column);
+      }
+      head.append(titles);
+      for(const [label,weight] of rows){
+        const tr=el('tr'),key=el('th',label);key.scope='row';tr.append(key,el('td',pct(weight,2)));body.append(tr);
+      }
+      table.append(el('caption',human(dimension)+' · '+pct(total,2)+' of total capital covered'),head,body);
+      const wrap=el('div',undefined,'table-scroll');wrap.tabIndex=0;
+      wrap.setAttribute('role','region');wrap.setAttribute('aria-label',human(dimension)+' exposures');
+      wrap.append(table);detail.append(wrap);
+      output.append(el('p',human(dimension)+': '+rows.slice(0,4).map(([label,w])=>label+' '+pct(w,2)).join(' · '),'small muted'));
     }
+    output.append(detail);
     const fx = proposal.fx_illustration;
     if (fx) output.append(el('p', `Standalone FX sensitivity: ${pct(fx.illustrative_return,2)} if non-USD currencies fall 10% against USD and documented exposures are treated as unhedged. Fund hedges may change the result.`,'small muted'));
     for (const breach of evidence.breaches || []) {

@@ -33,3 +33,11 @@ The authenticated shell digest ba5f09be9549e79a2da8e3de531a5d332bd696d3bb4504972
 An intermediate render used a capital caption and positive-only geometry for signed shares. The corrected view tests the caption, shared scale and bar origin in addition to numeric values. The test compares each raw weight or variance share within 1e-12 absolute tolerance. Bar geometry is checked within 0.0001 percentage points of CSS width. Neither historical evaluation nor model output was altered.
 
 The full sequential suite passed all 1,735 tests in 134.76 seconds. Local receipt in var/sovereign/dna/full.xml.
+
+## Economic evidence and bookmark validation
+
+Chromium, WebKit and Firefox returned shell digest a7d5248cc9fe4a1172a00b97a2843259b20adfbba2f576730c7c9827a217647d in the authenticated loopback preview. Each visited 14 routes in the two standard themes, checked 11 widths and exercised the directory keyboard workflow. The new tests compared release-only dates for all five macro indicators against the dated response and restored and removed macro and strategy bookmarks using the keyboard. The current quarter contained 62 sessions. The active four proposals all reported NOT_SUPPLIED for reviewed underlying holdings. No institutional exposure coverage is claimed.
+
+The institutional packet tests now reject same-day review before source availability, including equivalent instants expressed with different timezone offsets, blank rights references and Boolean capital. They do not authenticate any external source. The legacy weekly publication remains separately sealed. Its generic holdings input is not institutional sign-off.
+
+The full sequential suite passed all 1,735 tests in 134.88 seconds. Local receipt in var/sovereign/evidence/full.xml.

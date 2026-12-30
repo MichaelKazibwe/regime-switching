@@ -152,7 +152,7 @@ def run(engine, root):
             )
             def read_evidence(path):
                 # Use the signed-in browser's cookie policy on all three engines.
-                assert path in {"/api/ui-revision", "/api/dashboard", "/api/workspace"}
+                assert path in {"/api/ui-revision", "/api/dashboard", "/api/workspace", "/api/macro-monitor"}
                 return page.evaluate(
                     """async path => {
                         const reply = await fetch(path, {
@@ -219,6 +219,16 @@ def run(engine, root):
                 snap(out / "compass.png")
                 locate("#regime-compass summary").click()
                 page.evaluate("window.scrollTo(0,0)")
+            locate("#open-directory").focus()
+            page.keyboard.press("Enter")
+            expect(locate("#workspace-directory")).to_be_visible()
+            page.keyboard.press("Tab")
+            assert locate("#workspace-directory").evaluate(
+                "e=>e.contains(document.activeElement)"
+            )
+            page.keyboard.press("Escape")
+            expect(locate("#open-directory")).to_be_focused()
+            result["keyboard_directory"] = True
             result["atmospheres"] = {}
             for mode, palette in zip(
                 ["Macro", "Wealth", "Research", "Institutional", "Quant"],
@@ -253,6 +263,50 @@ def run(engine, root):
                 snap(out / ("depth-" + level + ".png"))
                 page.keyboard.press("Escape")
             assert not any(v[1] for v in result["atmospheres"].values())
+
+            audit = os.environ.get("REGIME_AXE_PATH")
+            if audit:
+                axe = Path(audit).read_bytes()
+                if hashlib.sha256(axe).hexdigest() != (
+                    "880970c081707360e64f34cea25ff91892f5bc95675b0776925b9709dd8a68bb"
+                ):
+                    raise ValueError("Expected axe-core 4.10.3")
+                page.evaluate(axe.decode())
+                result["accessibility"] = {}
+
+            def audit_view(name):
+                result["accessibility"][name] = page.evaluate(
+                    """async () => {
+                        const tags = ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa'];
+                        const report = await axe.run(document, {
+                            runOnly:{type:'tag',values:tags}, resultTypes:['violations']
+                        });
+                        return {violations:report.violations.map(v=>({
+                            rule:v.id, nodes:v.nodes.map(n=>n.target)
+                        })),passes:report.passes.length,
+                        incomplete:report.incomplete.map(v=>v.id)};
+                    }"""
+                )
+
+            def bookmark(panel, change, identity):
+                box = panel.locator(".research-bookmarks")
+                summary = box.locator("summary")
+                summary.focus()
+                page.keyboard.press("Enter")
+                expect(box).to_have_attribute("open", "")
+                before = identity()
+                save = box.get_by_role("button", name="Save investigation")
+                save.focus()
+                page.keyboard.press("Enter")
+                expect(box.get_by_role("status")).to_contain_text("Saved on this browser")
+                change()
+                assert identity() != before
+                box.get_by_role("button", name="Restore", exact=True).press("Enter")
+                expect(box.get_by_role("status")).to_contain_text("matching evidence")
+                assert identity() == before
+                box.get_by_role("button", name="Remove", exact=True).press("Enter")
+                expect(box.get_by_role("button", name="Restore", exact=True)).to_be_disabled()
+                summary.press("Enter")
 
             for theme in ["dark", "light"]:
                 if (theme == "dark") != locate("body").evaluate(
@@ -354,6 +408,35 @@ def run(engine, root):
                             result.setdefault("cash_comparison", {})[
                                 theme + horizon
                             ] = evidence.locator("section").first.text_content()
+                    if view == "proposal-analysis":
+                        expect(locate("#lookthrough-evidence")).to_be_attached()
+                        evidence = read_evidence("/api/workspace")["portfolios"]
+                        result["exposure_status"] = {
+                            k: v["exposure_evidence"]["status"] for k, v in evidence.items()
+                        }
+                    if view == "macro":
+                        machine = locate("#economic-time-machine")
+                        expect(locate("#macro-vintage-date option").first).to_be_attached(timeout=30000)
+                        monitor = read_evidence("/api/macro-monitor")
+                        expect(machine).to_have_attribute("data-revision", monitor["monitor_id"])
+                        quarter = locate("#macro-monitor-quarter").input_value()
+                        observed = [r for r in monitor["rows"] if r["quarter"] == quarter]
+                        for key in monitor["series"]:
+                            locate("#macro-indicator").select_option(key)
+                            locate("#macro-filter").select_option("release")
+                            dates = [r["date"] for r in observed if
+                                     r["series"][key]["update"] == "NEW_OR_REVISED"
+                                     and r["series"][key]["status"] == "AVAILABLE"]
+                            assert locate("#macro-vintage-date option").all_text_contents() == dates
+                            locate("#macro-filter").select_option("all")
+                        session = locate("#macro-vintage-date")
+                        session.select_option(observed[-1]["date"])
+                        bookmark(machine, lambda: session.select_option(observed[0]["date"]),
+                                 session.input_value)
+                        expect(locate("#macro-vintage")).to_contain_text(observed[-1]["date"])
+                        result.setdefault("vintages", {})[theme] = len(observed)
+                        machine.evaluate("e=>e.scrollIntoView({block:'start'})")
+                        snap(out / (theme + "-vintages.png"))
                     if view == "engines":
                         arena = locate("#strategy-arena")
                         expect(arena).to_be_visible()
@@ -376,6 +459,8 @@ def run(engine, root):
                                 expect(locate("#arena-point span").first).to_contain_text(
                                     f"{point[1]:.4f}×"
                                 )
+                        bookmark(arena, lambda: locate("#arena-date").press("Home"),
+                                 locate("#arena-date").input_value)
                         result.setdefault("arena", {})[theme] = len(strategies)
                         snap(out / (theme + "-arena.png"))
                     if view == "observations":
@@ -397,6 +482,18 @@ def run(engine, root):
                             "e=>Array.from(e.querySelectorAll('select,input')).filter(x=>x.offsetWidth&&getComputedStyle(x).backgroundColor==='rgb(255, 255, 255)').length"
                         ),
                     ]
+                    if audit:
+                        audit_view(theme + view)
+                        result.setdefault("zoom200", {})[theme + view] = page.evaluate(
+                            """() => {
+                                const root=document.documentElement;
+                                const old=root.style.zoom;
+                                try {
+                                    root.style.zoom='2';
+                                    return Math.max(0,root.scrollWidth-root.clientWidth);
+                                } finally {root.style.zoom=old;}
+                            }"""
+                        )
                     result["contrast"][theme + view] = panel.evaluate(CONTRAST)
                     if engine == "chromium":
                         snap(out / (theme + "-" + view + ".png"))
@@ -583,6 +680,12 @@ def run(engine, root):
         ),
         not any(issues for count, issues in result["contrast"].values()),
     ]
+    if audit:
+        checks.extend([
+            len(result["accessibility"]) == 2 * len(groups),
+            not any(v["violations"] for v in result["accessibility"].values()),
+            not any(result["zoom200"].values()),
+        ])
     if not all(checks):
         raise RuntimeError("Review local visual checks in " + str(root))
     return result

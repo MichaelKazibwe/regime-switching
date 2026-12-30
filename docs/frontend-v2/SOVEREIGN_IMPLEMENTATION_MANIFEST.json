@@ -363,9 +363,13 @@
     "tests": [
       "pilot_ui_verification.run"
     ],
-    "verification": "Partial coverage",
+    "verification": "See evidence scope in FRONTEND_ACCESSIBILITY_REPORT.md and FRONTEND_REGRESSION_TEST_REPORT.md",
     "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
-    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+    "evidence": {
+      "chromium": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-myqi8p3r/test-results/after-chromium.json",
+      "firefox": "var/investment-redesign/v1-checkpoint/restart/ui-firefox-uq61k550/test-results/after-firefox.json",
+      "webkit": "var/investment-redesign/v1-checkpoint/restart/ui-webkit-whux0ut2/test-results/after-webkit.json"
+    }
   },
   {
     "id": "SI-18.5",
@@ -504,23 +508,22 @@
   {
     "id": "SI-18.12",
     "description": "ECONOMIC TIME MACHINE 2.0",
-    "component": "Strategy arena",
+    "component": "Economic time machine",
     "priority": "P1",
     "status": "IN_PROGRESS",
     "files": [
-      "pilot/workspace.js",
-      "pilot_ui_verification.py"
+      "pilot/macro-monitor.js"
     ],
     "dependencies": "Existing permissioned research payloads",
     "tests": [
       "pilot_ui_verification.run"
     ],
-    "verification": "4 strategies in both themes per browser",
-    "limitations": "Frozen window only. No causal macro replay.",
+    "verification": "See evidence scope in FRONTEND_ACCESSIBILITY_REPORT.md and FRONTEND_REGRESSION_TEST_REPORT.md",
+    "limitations": "Daily as-known releases. No causal inference.",
     "evidence": {
-      "chromium": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-ozie_l12/test-results/after-chromium.json",
-      "firefox": "var/investment-redesign/v1-checkpoint/restart/ui-firefox-qd7h7mo1/test-results/after-firefox.json",
-      "webkit": "var/investment-redesign/v1-checkpoint/restart/ui-webkit-vpozrysh/test-results/after-webkit.json"
+      "chromium": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-myqi8p3r/test-results/after-chromium.json",
+      "firefox": "var/investment-redesign/v1-checkpoint/restart/ui-firefox-uq61k550/test-results/after-firefox.json",
+      "webkit": "var/investment-redesign/v1-checkpoint/restart/ui-webkit-whux0ut2/test-results/after-webkit.json"
     }
   },
   {
@@ -616,20 +619,23 @@
   {
     "id": "SI-18.18",
     "description": "MY REGIME PERSONAL WORKSPACE",
-    "component": "Authenticated workspace",
+    "component": "Local bookmarks",
     "priority": "P1",
     "status": "IN_PROGRESS",
     "files": [
-      "pilot/home.js",
-      "pilot/decision-workspace.css"
+      "pilot/workspace-views.js"
     ],
     "dependencies": "Existing permissioned research payloads",
     "tests": [
       "pilot_ui_verification.run"
     ],
-    "verification": "Partial coverage",
-    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
-    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+    "verification": "See evidence scope in FRONTEND_ACCESSIBILITY_REPORT.md and FRONTEND_REGRESSION_TEST_REPORT.md",
+    "limitations": "Public research filters only. Device-local.",
+    "evidence": {
+      "chromium": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-myqi8p3r/test-results/after-chromium.json",
+      "firefox": "var/investment-redesign/v1-checkpoint/restart/ui-firefox-uq61k550/test-results/after-firefox.json",
+      "webkit": "var/investment-redesign/v1-checkpoint/restart/ui-webkit-whux0ut2/test-results/after-webkit.json"
+    }
   },
   {
     "id": "SI-19",
@@ -658,12 +664,12 @@
     "tests": [
       "pilot_ui_verification.run"
     ],
-    "verification": "18 allocation and variance comparisons per browser",
+    "verification": "See evidence scope in FRONTEND_ACCESSIBILITY_REPORT.md and FRONTEND_REGRESSION_TEST_REPORT.md",
     "limitations": "Issuer and factor look-through still conditional",
     "evidence": {
-      "chromium": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-ozie_l12/test-results/after-chromium.json",
-      "firefox": "var/investment-redesign/v1-checkpoint/restart/ui-firefox-qd7h7mo1/test-results/after-firefox.json",
-      "webkit": "var/investment-redesign/v1-checkpoint/restart/ui-webkit-vpozrysh/test-results/after-webkit.json"
+      "chromium": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-myqi8p3r/test-results/after-chromium.json",
+      "firefox": "var/investment-redesign/v1-checkpoint/restart/ui-firefox-uq61k550/test-results/after-firefox.json",
+      "webkit": "var/investment-redesign/v1-checkpoint/restart/ui-webkit-whux0ut2/test-results/after-webkit.json"
     }
   },
   {
@@ -718,20 +724,23 @@
   {
     "id": "SI-24",
     "description": "PERSISTENT GLOBAL RESEARCH CONTEXT",
-    "component": "Authenticated workspace",
+    "component": "Local bookmarks",
     "priority": "P0",
     "status": "IN_PROGRESS",
     "files": [
-      "pilot/home.js",
-      "pilot/decision-workspace.css"
+      "pilot/workspace-views.js"
     ],
     "dependencies": "Existing permissioned research payloads",
     "tests": [
       "pilot_ui_verification.run"
     ],
-    "verification": "Partial coverage",
-    "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
-    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+    "verification": "See evidence scope in FRONTEND_ACCESSIBILITY_REPORT.md and FRONTEND_REGRESSION_TEST_REPORT.md",
+    "limitations": "Public research filters only. Device-local.",
+    "evidence": {
+      "chromium": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-myqi8p3r/test-results/after-chromium.json",
+      "firefox": "var/investment-redesign/v1-checkpoint/restart/ui-firefox-uq61k550/test-results/after-firefox.json",
+      "webkit": "var/investment-redesign/v1-checkpoint/restart/ui-webkit-whux0ut2/test-results/after-webkit.json"
+    }
   },
   {
     "id": "SI-25",
@@ -856,9 +865,13 @@
     "tests": [
       "pilot_ui_verification.run"
     ],
-    "verification": "Partial coverage",
+    "verification": "See evidence scope in FRONTEND_ACCESSIBILITY_REPORT.md and FRONTEND_REGRESSION_TEST_REPORT.md",
     "limitations": "See FRONTEND_REMAINING_LIMITATIONS.md",
-    "evidence": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-mr428tow/test-results/after-chromium.json"
+    "evidence": {
+      "chromium": "var/investment-redesign/v1-checkpoint/restart/ui-chromium-myqi8p3r/test-results/after-chromium.json",
+      "firefox": "var/investment-redesign/v1-checkpoint/restart/ui-firefox-uq61k550/test-results/after-firefox.json",
+      "webkit": "var/investment-redesign/v1-checkpoint/restart/ui-webkit-whux0ut2/test-results/after-webkit.json"
+    }
   },
   {
     "id": "SI-35",
