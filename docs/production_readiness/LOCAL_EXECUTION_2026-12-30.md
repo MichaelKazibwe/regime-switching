@@ -23,3 +23,30 @@ The scan, SBOM, verdict, probe and a README describing them are in `docs/release
 All 56 passed in 110.79 seconds with local socket access using `.venv/bin/python -m pytest -q test_sovereign.py test_sovereign_publications.py test_publication_extensions.py test_pilot.py --tb=short`.
 
 The whole suite after the Wolfi change: 1780 passed in 300.14 seconds, exit 0 (`.venv/bin/python -m pytest -q`). `.venv/bin/python -m ruff check` on the changed modules is clean.
+
+## Clean clone (Gate R progress, 30 December 2026)
+
+The verified state is committed on `integration/sovereign-publications-v1` in three commits: `2654213`
+publication studio, scheduled editions and the sovereign shell; `b93e3f3` watchdog delivery, severity
+and supervision; `721cbb1` the Wolfi runtime base and the image gate evidence. Three local files are
+deliberately left untracked — two exported PDFs and `docs/release_v1/V1_REQUIREMENTS 2.csv`.
+`paper_release.manifest` and `pilot_release.stage` read `git status --porcelain --untracked-files=all`,
+so those three files still count as dirty for release purposes: delete or ignore them before cutting a
+release source without `--allow-dirty`.
+
+A clean clone of the branch into `/tmp/regime-clean-check` was built with the repository's own locks:
+`requirements-paper.hashed.lock` and `requirements-ops.hashed.lock`, plus `requirements-dev.hashed.lock`
+for the test run. `python -m pip check` reports no broken requirements. The clone carries 953 tracked
+files, including `conftest.py` (untracked at audit time), both runtime lockfiles, the publication fonts under
+`design_reference/publications/sovereign_hybrid_v1/fonts/` and the candidate evidence in
+`docs/release_v1/wolfi_candidate/`.
+
+`./.venv/bin/python -m pytest -q` in the clone, with all three locks installed: **1780 passed in
+293.89 seconds, exit 0** — the same count as the working tree. With only the paper, ops and dev locks
+the suite gives 1777 passed, 3 skipped in 205.81 seconds; the three skips are the browser proof in
+`test_sovereign.py` (lines 37, 65 and 122), which needs `requirements-browser.hashed.lock`.
+Installing that lock turns them into passes (`pytest -q -rs test_sovereign.py`: 6 passed in 11.58
+seconds, exit 0), and the 1780 figure above is the full rerun afterwards.
+
+This is not Gate R: nothing has been pushed, and the digest that ships has still not been scanned
+under its registry identity.

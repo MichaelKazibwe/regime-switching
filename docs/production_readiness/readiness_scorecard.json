@@ -17,7 +17,11 @@
   "documents": {
     "count": 27,
     "range": "01-26 plus appendix",
-    "master_command": "MASTER_PRODUCTION_EXECUTION_COMMAND.md"
+    "master_command": "MASTER_PRODUCTION_EXECUTION_COMMAND.md",
+    "additional_documents": ["LOCAL_EXECUTION_2026-12-30.md"],
+    "json_records": 7,
+    "files_in_directory": 36,
+    "note": "count covers the numbered audit documents 01-26 and the appendix. On 30 December 2026 the directory held 36 files: those 27, MASTER_PRODUCTION_EXECUTION_COMMAND.md, LOCAL_EXECUTION_2026-12-30.md and seven JSON records."
   },
   "issue_counts": {
     "P0": 5,
@@ -91,6 +95,15 @@
     "security_gate": "PASSED_IMAGE_VULNERABILITY_GATE on the locally built Wolfi candidate (0 unresolved HIGH/CRITICAL; 1 MEDIUM, no fixed version)",
     "candidate_evidence": "docs/release_v1/wolfi_candidate/",
     "test_suite": {"passed": 1780, "duration_seconds": 300.14, "exit_code": 0},
+    "clean_clone": {
+      "path": "/tmp/regime-clean-check",
+      "commit": "721cbb1",
+      "tracked_files": 953,
+      "pip_check": "no broken requirements found",
+      "pytest": {"passed": 1780, "skipped": 0, "duration_seconds": 293.89, "exit_code": 0},
+      "pytest_without_browser_lock": {"passed": 1777, "skipped": 3, "duration_seconds": 205.81, "exit_code": 0},
+      "note": "Cloned from the branch as committed, installed from requirements-paper.hashed.lock, requirements-ops.hashed.lock, requirements-dev.hashed.lock and requirements-browser.hashed.lock. Without the browser lock the three browser tests in test_sovereign.py skip. Nothing has been pushed, so this does not close Gate R."
+    },
     "gates_closed": [],
     "gates_closed_on_local_candidate_only": ["S"],
     "gates_open": ["L", "H", "O", "R"]

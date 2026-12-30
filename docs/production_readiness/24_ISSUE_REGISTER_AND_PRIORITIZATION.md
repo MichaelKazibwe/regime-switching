@@ -229,8 +229,8 @@ The tier is a *severity*, not a schedule. Four rules order the work:
 2. **One machine, one backup, one alert.** Host-01 and IR-01 are two days of work and convert the
    system from "demonstration" to "operable". They are the highest return per hour in this
    register, and they make every other operational finding measurable.
-3. **Then close the release gate honestly.** SEC-02 is a base-image bump (SC-02's Dependabot PR
-   #11 is already open). Do not waive it; do not ship around it.
+3. **Then close the release gate honestly.** At audit time SEC-02 looked like a base-image bump
+   (SC-02's Dependabot PR #11 was already open). It was not: see the note below.
 4. **Then the P1 list in document order** — they are ordered within each document by consequence,
    not alphabetically.
 
@@ -248,4 +248,17 @@ The execution order for this register is `MASTER_PRODUCTION_EXECUTION_COMMAND.md
 Wave 1 release gate and repository, Wave 2 host, backup and alert, Wave 3 acceptance run, Wave 4
 invited read-only users. The register tells you what is wrong; the master command tells you in what
 order to fix it.
+
+## Status, 30 December 2026
+
+The rows above are the register as audited at revision `0bc55415` and are left as written. Later that
+day the runtime base moved to Chainguard Wolfi and the locally built candidate cleared the image gate
+with zero unresolved HIGH or CRITICAL findings. SEC-02 is therefore closed on a local candidate only:
+Dependabot PR #11 (the Debian glibc bump) turned out not to be the path, because Debian 13 carries no
+fix for `CVE-2026-146838`. What remains is to push the digest that ships, re-scan and re-gate it under
+its registry identity. The evidence and the exact commands are in
+`docs/production_readiness/LOCAL_EXECUTION_2026-12-30.md` and
+`docs/release_v1/wolfi_candidate/README.md`. `conftest.py` is tracked as of commit `2654213` (A-04),
+so A-05, Pub-02 and that part of Gate R are no longer open either; nothing else in the register has
+been re-rated.
 

@@ -35,7 +35,7 @@
     "sbom_components": 63,
     "base_images": "digest-pinned",
     "containers": {"web": "uid 10001, read_only, cap_drop ALL, pids_limit 128, mem_limit 2g, cpus 2", "proxy": "Caddy, publishes ports", "validation": "profile jobs"},
-    "image_scan_status": "production_approval false (SEC-02, CVE-2026-146838)"
+    "image_scan_status": "at audit revision 0bc55415 production_approval was false (SEC-02, CVE-2026-146838 on libc6). On 30 December 2026 the Wolfi-based candidate cleared verify_image_scan.py with zero unresolved HIGH/CRITICAL on a local build only; the digest that ships has not been scanned under its registry identity. See docs/release_v1/wolfi_candidate/ and docs/production_readiness/remediation_status_2026-12-30.json"
   },
   "runtime_state_var": {
     "total_size": "34G",

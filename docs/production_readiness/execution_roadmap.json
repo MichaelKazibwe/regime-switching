@@ -29,13 +29,13 @@
       "duration": "2-3 days",
       "issues": ["SEC-02", "SC-01", "A-04", "A-05", "Pub-02", "VCS-02", "REL-02", "VCS-03"],
       "tasks": [
-        "Merge Dependabot PR #11 (distroless base bump); re-scan; confirm CVE-2026-146838 gone",
-        "Commit conftest.py and the Publication Studio",
-        "Push the work to the remote; verify a clean clone passes the suite",
+        "Move the runtime base to Chainguard Wolfi instead of merging Dependabot PR #11, which cannot fix CVE-2026-146838 (done locally, commit 721cbb1; evidence in docs/release_v1/wolfi_candidate/)",
+        "Commit conftest.py and the Publication Studio (done, commits 2654213 and b93e3f3)",
+        "Push the work to the remote; verify a clean clone passes the suite (clean clone passes 1777 with 3 skipped at 721cbb1; the push is still to do)",
         "Remove deploy/__pycache__ and other stray artefacts"
       ],
       "exit_criteria": [
-        "Gate S closed: verify_image_scan returns production_approval true",
+        "Gate S closed: verify_image_scan returns production_approval true on the pushed registry digest, not only on the locally built candidate",
         "Gate R closed: suite passes on a clean clone of the pushed commit"
       ]
     },
