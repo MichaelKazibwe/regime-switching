@@ -146,6 +146,7 @@ def run(engine, root):
             page.get_by_label("Password", exact=True).fill(account["Password"].strip())
             start = time.perf_counter()
             page.get_by_role("button", name="Sign in", exact=True).click()
+            locate("#classic").click(timeout=30000)
             expect(locate("#workspace-search")).to_be_visible(timeout=30000)
             result["served"] = locate("meta[name=pilot-ui-revision]").get_attribute(
                 "content"

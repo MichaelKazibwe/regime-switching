@@ -108,6 +108,7 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
             page.get_by_label("Username", exact=True).fill("alice@example.test")
             page.get_by_label("Password", exact=True).fill("Synthetic-test-password-123!")
             page.get_by_role("button", name="Sign in", exact=True).click()
+            page.locator("#classic").click(timeout=90000)
             expect(page.locator('#workspace-search')).to_be_visible(timeout=90000)
             expect(page.locator("#pilot-account")).to_contain_text("alice@example.test", timeout=90000)
             expect(page.locator('[data-panel="decision-home"]')).to_be_visible()
@@ -704,6 +705,7 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
             page.get_by_label("Username", exact=True).fill("viewer@example.test")
             page.get_by_label("Password", exact=True).fill("Synthetic-test-password-123!")
             page.get_by_role("button", name="Sign in", exact=True).click()
+            page.locator("#classic").click(timeout=90000)
             expect(page.locator("#workspace-search")).to_be_visible(timeout=90000)
             assert page.request.get(origin + "/api/paper-history").status == 403
             expect(page.locator("#paper-history")).to_be_hidden()
@@ -724,6 +726,7 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                     page.get_by_label("Username", exact=True).fill(user + "@example.test")
                     page.get_by_label("Password", exact=True).fill("Synthetic-test-password-123!")
                     page.get_by_role("button", name="Sign in", exact=True).click()
+                    page.locator("#classic").click(timeout=90000)
                     expect(page.locator("#pilot-account")).to_contain_text(user + "@example.test")
                     if user == "alice" and os.environ.get("PILOT_REQUIRE_RESEARCH_REVIEW") == "1":
                         page.locator("#decision-queue-filter").select_option("reviewed")
@@ -767,6 +770,8 @@ def run(origin, output, *, browsers=("chromium", "firefox", "webkit")):
                    browsers=evidence, execution_enabled=False,
                    source_hashes={p: file_hash(p) for p in ["pilot_server.py", "pilot_auth.py", "pilot_browser_test.py",
                                                            "pilot/bootstrap.js", "pilot/login.js", "pilot/benchmark.js", "pilot/pilot.css",
+                                                           "pilot/sovereign.html", "pilot/sovereign.css", "pilot/sovereign.js",
+                                                           "pilot/sovereign-data.js", "pilot/sovereign-services.js", "pilot/atlas.json",
                                                            "pilot/workspace.js", "pilot/home.js", "pilot/workspace-views.js", "pilot/weekly.js", "pilot/macro-monitor.js",
                                                            "portfolio_workspace.py", "pilot/decision-workspace.js",
                                                            "uganda_fx.py", "pilot/uganda-fx.js", "dashboard_runtime.py",

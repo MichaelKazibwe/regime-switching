@@ -53,11 +53,11 @@ function canvas(kind,cl="",label="Analytical visualisation"){return '<canvas cla
 function tabs(id,opts,def){let v=view[id]||def||opts[0];return '<div class="tabs">'+opts.map(o=>'<button class="'+(v===o?'active':'')+'" data-tab="'+id+'" data-value="'+esc(o)+'">'+esc(o)+'</button>').join("")+'</div>'}
 function table(headers,rows){return '<div class="tablewrap"><table><thead><tr>'+headers.map((h,i)=>'<th class="'+(i?"num":"")+'">'+h+'</th>').join("")+'</tr></thead><tbody>'+rows.map(r=>'<tr tabindex="0" data-object="'+esc(r[0].replace(/<[^>]+>/g,''))+'">'+r.map((v,i)=>'<td class="'+(i?"num":"")+'">'+v+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>'}
 function tiles(items){return '<div class="tiles">'+items.map(([p,t,d])=>'<button class="tile" data-page="'+p+'"><strong>'+t+'</strong><small>'+d+'</small></button>').join("")+'</div>'}
-function mapCard(){return '<section class="card mapcard span8">'+title("Economic atlas",tag("Geographical explorer"))+'<canvas class="mapcanvas" data-chart="map" role="img" aria-label="Illustrative geographic world map with selectable regional markers"></canvas><div class="map-bottom"><div class="mapinfo"><strong>'+selectedRegion+'</strong><span>Schematic geography · select a region</span></div>'+button("atlas","Open atlas")+'</div></section>'}
+function mapCard(){return '<section class="card mapcard span8">'+title("Economic atlas",tag("Geographical explorer"))+'<canvas class="mapcanvas" data-chart="map" role="img" aria-label="Natural Earth country boundaries. Choose a country in Atlas."></canvas><div class="map-bottom"><div class="mapinfo"><strong>'+esc(selectedRegion)+'</strong><span>Natural Earth · select a country</span></div>'+(page==='atlas'?'<button class="btn" id="atlas-zoom">'+(enlargeCountry?'World view':'Zoom in')+'</button>':button("atlas","Open atlas"))+'</div></section>'}
 function marketTable(){return table(["Instrument","Exposure","26-week return"],holdings.filter(x=>x[4]!=null).sort((a,b)=>b[4]-a[4]).map(x=>[x[0],x[3],'<span class="'+(x[4]>=0?'positive':'negative')+'">'+sign(x[4])+'</span>']))}
 let w,t,forecast,monitor,session,alpha,proposal,bench,horizon,week,windowLabel,cash;
 let regime=[],holdings=[],stats=[],candidates=[],shocks=[],ready=false,pending=false;
-const legacy=(hash,text)=>'<a class="btn" href="/#'+hash+'">'+text+'</a>';
+const legacy=(hash,text)=>'<a class="btn" href="/classic#'+hash+'">'+text+'</a>';
 const pp=n=>pct(percentPoints(n));
 const unavailable=what=>card(12,title('Unavailable')+note('No matching verified '+what+'. Check publication status, then refresh.')+'<button class="btn" data-refresh>Retry</button>');
 const chart=(kind,desc)=>canvas(kind,'tall',desc);
@@ -68,10 +68,12 @@ function provenance(){
 }
 function content(){
  if(!ready&&!['workspace','wealth','universe'].includes(page))return card(12,title('Loading research…'));
- if(['portfolio','allocation','asset','risk','markets','quant','reports'].includes(page)&&!holdings.length)return unavailable('weekly proposal');
+ if(['portfolio','allocation','asset','risk','markets','quant','reports'].includes(page)&&!holdings.length)
+   return unavailable('weekly proposal')+(['markets','reports'].includes(page)?grid(connectedPanels()):'');
  if(['strategies','performance'].includes(page)&&!stats.length)return unavailable('frozen strategy evaluation');
  if(page==='compass'&&!regime.length)return unavailable('shadow forecast');
- return renderPage()+(depth==='Expert'?'<div class="evidence">'+provenance()+'</div>':'');
+ const more=connectedPanels();
+ return renderPage()+(more?grid(more):'')+(depth==='Expert'?'<div class="evidence">'+provenance()+'</div>':'');
 }
 function compassCard(){
  return title('Regime compass',tag('Shadow forecast'))+(regime.length?
@@ -87,7 +89,8 @@ function brief(){
 }
 function atlasProfile(){
  const row=monitor?.rows?.at(-1);
- if(selectedRegion!=='United States'||!row)return note('Unavailable. No reviewed regional feed in this snapshot. Select United States for available series.');
+ if(selectedRegion!=='United States')return '';
+ if(!row)return note('US observation feed unavailable.');
  return Object.entries(monitor.series).map(([k,v])=>{
   const item=row.series[k];
   return line(clean(v.label),item?.status==='AVAILABLE'&&finite(item.value)?item.value.toFixed(2)+' '+clean(v.unit):'Unavailable');
@@ -97,7 +100,8 @@ async function refreshResearch(){
  if(pending)return;
  pending=true;
  try{
-  ({w,t,forecast,monitor,session,alpha}=await sources());
+  ({w,t,forecast,monitor,session,alpha,dashboardSnapshot}=await sources());
+  workspaceSnapshot=reportSnapshot=operationsSnapshot=fxSnapshot=null;
   proposal=w?.candidates.aggregate;bench=matched(proposal);
   holdings=allocationRows(proposal);cash=holdings.find(h=>h[0]==='USD cash')?.[1];
   week=w?.market_session||'unavailable';
@@ -114,6 +118,16 @@ async function refreshResearch(){
   const stale=w?.retained||w?.stale||monitor?.stale||alpha?.stale;
   $('.date').innerHTML='<span class="dot"></span> '+clean(session||'Unavailable')+' <span class="muted">/ '+(stale?'STALE · ':'')+'WEEKLY '+week+'</span>';
   ready=true;render();
+  const [ws,report]=await Promise.all([readResearch('workspace'),readResearch('reporting')]);
+  workspaceSnapshot=ws?.execution_enabled===false&&w&&ws.revision===w.research_id&&
+    ws.publication?.weekly_session===week&&ws.publication.market_session===session?ws:null;
+  reportSnapshot=report?.execution_enabled===false&&report.market_session===session?report:null;
+  [operationsSnapshot,fxSnapshot]=await Promise.all([readResearch('observations'),readResearch('uganda-fx')]);
+  if(['portfolio','reports','operations','asset'].includes(page)){
+    const focusId=document.activeElement?.id;
+    render();
+    if(focusId)document.getElementById(focusId)?.focus({preventScroll:true});
+  }
  }catch{
   $('#main').innerHTML=unavailable('research response');
  }finally{pending=false;}
@@ -131,8 +145,8 @@ function projection(){
 function renderPage(){
 switch(page){
 case "home":return '<div class="grid">'+mapCard()+card(4,compassCard())+card(8,title("Market Pulse",tag("26-week adjusted returns"))+marketTable()+note("Weekly holdings · "+week+" · not live quotes."))+card(4,title("Intelligence brief")+brief())+card(12,title("Continue your investigation")+tiles([["portfolio","Capital Cockpit","Portfolio and benchmark"],["universe","Intelligence Universe","Explore relationships"],["scenario","Economic Time Machine","Scenario exploration"],["models","Model Evolution","Validation and recalibration"]]))+'</div>';
-case "markets":return '<div class="grid">'+card(8,title("Cross-asset momentum",tabs("market",["Chart","Table"],"Chart"))+((view.market||"Chart")==="Chart"?canvas("momentum","tall","26-week adjusted return comparison")+note("Weekly proposal · "+week+""):marketTable()))+card(4,title("Market universe")+canvas("map","short","Illustrative map")+tiles([["atlas","Economic geography","Explore regions"],["asset","Asset dossier","Inspect a holding"]]))+card(12,title("Research watchlist")+marketTable())+'</div>';
-case "atlas":return '<div class="grid">'+mapCard()+card(4,title("Country profile",tag("Dated evidence"))+'<div class="field"><label for="region">Explore region</label><select id="region">'+["United States","Europe","Japan","Emerging markets","Africa"].map(r=>'<option '+(selectedRegion===r?"selected":"")+'>'+r+'</option>').join("")+'</select></div>'+line("Region",selectedRegion)+atlasProfile()+button("compass","Explore regimes"))+card(12,title("Macro observatory")+tiles([["compass","Regime intelligence","Probability and evidence"],["markets","Cross-asset markets","Momentum and exposure"],["reports","Economic journal","Read the weekly briefing"],["scenario","Scenario laboratory","Explore shocks"]]))+'</div>';
+case "markets":return '<div class="grid">'+card(8,title("Cross-asset momentum",tabs("market",["Chart","Table"],"Chart"))+((view.market||"Chart")==="Chart"?canvas("momentum","tall","26-week adjusted return comparison")+note("Weekly proposal · "+week+""):marketTable()))+card(4,title("Market universe")+canvas("map","short","Natural Earth · country boundaries")+tiles([["atlas","Economic geography","Explore regions"],["asset","Asset dossier","Inspect a holding"]]))+card(12,title("Research watchlist")+marketTable())+'</div>';
+case "atlas":return '<div class="grid">'+mapCard()+card(4,title("Country profile",tag("Dated evidence"))+'<div class="field"><label for="region">Explore country</label><select id="region">'+countryOptions()+'</select></div>'+annualEvidence()+atlasProfile()+button("compass","Explore regimes"))+card(12,title("Macro observatory")+tiles([["compass","Regime intelligence","Probability and evidence"],["markets","Cross-asset markets","Momentum and exposure"],["reports","Economic journal","Read the weekly briefing"],["scenario","Scenario laboratory","Explore shocks"]]))+'</div>';
 case "compass":{
  const chartName=view.regime||'Compass';
  return grid(card(7,title('Economic regime',tabs('regime',['Compass','Distribution','Timeline']))+
@@ -163,7 +177,7 @@ case "allocation":{
 }
 
 case "strategies":return '<div class="grid">'+card(8,title("Risk–return arena",tag("Retrospective"))+canvas("scatter","tall","CAGR versus annual volatility for historical references")+note("Horizontal: annual volatility · Vertical: CAGR · Numbers match the table · "+windowLabel+""))+card(4,title("Compare by",'<select id="sort" aria-label="Sort strategies">'+(stats.every(r=>r[3]!==0)?["CAGR","Volatility","Drawdown","Calmar"]:["CAGR","Volatility","Drawdown"]).map(s=>'<option '+(s===sort?"selected":"")+'>'+s+'</option>').join("")+'</select>')+[...stats].sort((a,b)=>sort==="CAGR"?b[1]-a[1]:sort==="Volatility"?a[2]-b[2]:sort==="Drawdown"?b[3]-a[3]:b[1]/Math.abs(b[3])-a[1]/Math.abs(a[3])).map(r=>{let v=sort==="CAGR"?r[1]:sort==="Volatility"?r[2]:sort==="Drawdown"?r[3]:r[1]/Math.abs(r[3]);return bar(r[0],v,Math.max(1,...stats.map(s=>sort==="Calmar"?Math.abs(s[1]/s[3])||0:Math.max(...s.slice(1,4).map(Math.abs)))),"var(--accent)",sort==="Calmar"?v.toFixed(2):pct(v))}).join("")+note("Select a criterion, not a universal winner."))+card(12,title("Strategy evidence")+table(["Reference","CAGR","Volatility","Drawdown","Total return"],stats.map((r,i)=>[(i+1)+". "+r[0],pct(r[1]),pct(r[2]),pct(r[3]),pct(r[4])])))+'</div>';
-case "asset":{let a=holdings.find(h=>h[0]===selectedAsset)||holdings[0];if(!a)return unavailable("weekly holdings");return '<div class="grid">'+card(8,title(a[0]+" · "+a[3],'<select id="asset-select" aria-label="Select holding">'+holdings.map(h=>'<option '+(h[0]===a[0]?"selected":"")+'>'+h[0]+'</option>').join("")+'</select>')+'<div class="hero-metric">'+(a[4]===null?"—":sign(a[4]))+'</div>'+note("26-week adjusted return · weekly proposal · "+week+"")+'<div class="divider"></div>'+line("Portfolio weight",pct(a[1]))+line("Signed variance share",pct(a[2]))+line("Mandate",a[3])+note("Fundamentals unavailable. Inspect the weekly report for the investment rationale."))+card(4,title("Portfolio relevance")+bar("Capital weight",a[1],100,"var(--blue)",pct(a[1]))+bar("Risk share",a[2],100,"var(--gold)",pct(a[2]))+button("allocation","View allocation"))+card(12,title("Explore related holdings")+marketTable())+'</div>';}
+case "asset":{let a=holdings.find(h=>h[0]===selectedAsset)||holdings[0];if(!a)return unavailable("weekly holdings");return '<div class="grid">'+card(8,title(a[0]+" · "+a[3],'<select id="asset-select" aria-label="Select holding">'+holdings.map(h=>'<option '+(h[0]===a[0]?"selected":"")+'>'+h[0]+'</option>').join("")+'</select>')+'<div class="hero-metric">'+(a[4]===null?"—":sign(a[4]))+'</div>'+note("26-week adjusted return · weekly proposal · "+week+"")+'<div class="divider"></div>'+line("Portfolio weight",pct(a[1]))+line("Signed variance share",pct(a[2]))+line("Mandate",a[3])+holdingsDetail(a[0]==='USD cash'?'USD_CASH':a[0]))+card(4,title("Portfolio relevance")+bar("Capital weight",a[1],100,"var(--blue)",pct(a[1]))+bar("Risk share",a[2],100,"var(--gold)",pct(a[2]))+button("allocation","View allocation"))+card(12,title("Explore related holdings")+marketTable())+'</div>';}
 case "forecast":return grid(card(8,title('Forecast laboratory',tag('Conditional simulation'))+projection()),
  card(4,title('Evidence inspector')+line('Model state',forecast?'Shadow evaluation':'Unavailable')+line('Horizon',horizon)+
  line('Matured forecasts',Number.isInteger(alpha?.monitoring?.matured)?alpha.monitoring.matured:'Unavailable')+
@@ -212,7 +226,7 @@ case "reports":return grid(card(8,'<article class="article"><p class="eyebrow">E
 case "operations":return grid(card(8,title('Investment decision lifecycle')+'<div class="flow">'+['Research','Validation','Review','Authorisation','Shadow','Monitoring'].map((x,i)=>'<div><b>'+x+'</b>'+['Proposal','Evidence check','Decision','Independent sign-off','Research only','Ongoing review'][i]+'</div>').join('')+'</div>'+
  note('Workflow stages, not completed decisions. Role checks and write actions remain in the authenticated review queue.')+legacy('decision-home','Review queue')+' '+legacy('observations','Operations and audit')),
  card(4,title('Governance')+line('Environment','Research only')+line('Execution','Disabled')+line('Proposal',clean(w?.status||'Unavailable'))+button('models','Model evolution')),
- card(12,title('Evidence and controls')+table(['Record','Status'],[['Weekly research',week],['Macro inputs',forecast?(forecast.strict_full_input_available?'Complete':'Partial'):'Unavailable'],['Look-through',clean(proposal?.economic_exposures?.status||'Not supplied')],['Publication',w?(w.stale||w.retained?'Retained or stale':'Current'):'Unavailable']])+legacy('weekly','Funding and mandate controls')));
+ card(12,title('Evidence and controls')+table(['Record','Status'],[['Weekly research',week],['Macro inputs',forecast?(forecast.strict_full_input_available?'Complete':'Partial'):'Unavailable'],['Look-through',clean(workspaceSnapshot?.portfolios?.aggregate?.exposure_evidence?.status||'Not supplied')],['Publication',w?(w.stale||w.retained?'Retained or stale':'Current'):'Unavailable']])+legacy('weekly','Funding and mandate controls')));
 case "models":{
  const review=w?.model_review,ev=t?.classifier?.evaluation_brier;
  return grid(card(8,title('Model evolution',tag('Research only'))+'<div class="flow">'+['Incumbent','Monitoring','Recalibration','Challenger','Shadow','Review'].map(x=>'<div><b>'+x+'</b>Evidence gate</div>').join('')+'</div><div class="divider"></div>'+
@@ -226,27 +240,14 @@ case "models":{
 case "universe":return '<div class="grid">'+card(8,title("Economic relationships",tag("Conceptual map"))+canvas("network","tall","Conceptual relationship map between economy and portfolio")+note("Connections illustrate analytical navigation, not measured causality."))+card(4,title("Related investigations")+tiles([["atlas","Growth & inflation","Economic data"],["compass","Economic regime","Model states"],["markets","Asset markets","Cross-asset research"],["portfolio","Portfolio","Capital exposures"]]))+'</div>';
 case "workspace":return '<div class="grid">'+card(8,title("Saved investigations",'<button class="btn" data-act="settings">Appearance</button>')+(saved.length?saved.map(p=>'<div class="metricline"><button class="linklike" data-page="'+p+'">'+pages[p][0]+'</button><button class="smallbtn" data-remove="'+p+'">Remove</button></div>').join(""):note("Save any page using the bookmark button in its header."))+note("Preferences and saved pages are stored locally in this browser."))+card(4,title("Workspace settings")+line("Theme",theme)+line("Mode",mode)+line("Analytical depth",depth)+ '<button class="btn primary" data-act="settings">Customise</button>')+card(12,title("All analytical environments")+tiles(Object.entries(pages).filter(([k])=>k!=="workspace").map(([k,p])=>[k,p[0],p[3]])))+'</div>';
 }}
-function render(){applyTheme();$("#modes").innerHTML=Object.entries(modes).map(([m,v])=>'<button class="railbtn '+(m===mode?"active":"")+'" data-mode="'+m+'" title="'+m+' mode" aria-label="'+m+' mode" aria-pressed="'+(mode===m)+'">'+v.icon+'</button>').join("");$("#mode-label").textContent=mode+" workspace";let groups=[...modes[mode].groups,["Personal",["workspace"]]];if(!groups.some(g=>g[1].includes(page)))groups.push(["Current view",[page]]);$("#nav").innerHTML=groups.map(([g,ps])=>'<div class="navgroup">'+g+'</div>'+ps.map(p=>'<button class="navitem '+(p===page?"active":"")+'" data-page="'+p+'" '+(p===page?'aria-current="page"':'')+'><span>'+pages[p][1]+'</span><span>'+pages[p][0]+'</span></button>').join("")).join("");$("#crumb").innerHTML=mode+' <span class="faint">/</span> <strong>'+pages[page][0]+'</strong>';let p=pages[page];$("#main").innerHTML='<div class="pagehead"><div><p class="eyebrow">'+p[0]+'</p><h1>'+p[2]+'</h1><p>'+p[3]+'</p></div><div class="page-actions"><button class="smallbtn" data-act="save">'+(saved.includes(page)?"✓ Saved":"☆ Save")+'</button><button class="smallbtn" data-act="inspect">◧ Evidence</button></div></div>'+content();$("#depth").value=depth;if(page==="scenario"&&(view.scenario||"Present")==="Present")void 0;if(page==="wealth")updateWealth();requestAnimationFrame(drawAll)}
+function render(){applyTheme();
+$('#currency').hidden=!['wealth','portfolio','operations'].includes(page);
+$("#modes").innerHTML=Object.entries(modes).map(([m,v])=>'<button class="railbtn '+(m===mode?"active":"")+'" data-mode="'+m+'" title="'+m+' mode" aria-label="'+m+' mode" aria-pressed="'+(mode===m)+'">'+v.icon+'</button>').join("");$("#mode-label").textContent=mode+" workspace";let groups=[...modes[mode].groups,["Personal",["workspace"]]];if(!groups.some(g=>g[1].includes(page)))groups.push(["Current view",[page]]);$("#nav").innerHTML=groups.map(([g,ps])=>'<div class="navgroup">'+g+'</div>'+ps.map(p=>'<button class="navitem '+(p===page?"active":"")+'" data-page="'+p+'" '+(p===page?'aria-current="page"':'')+'><span>'+pages[p][1]+'</span><span>'+pages[p][0]+'</span></button>').join("")).join("");$("#crumb").innerHTML=mode+' <span class="faint">/</span> <strong>'+pages[page][0]+'</strong>';let p=pages[page];$("#main").innerHTML='<div class="pagehead"><div><p class="eyebrow">'+p[0]+'</p><h1>'+p[2]+'</h1><p>'+p[3]+'</p></div><div class="page-actions"><button class="smallbtn" data-act="save">'+(saved.includes(page)?"✓ Saved":"☆ Save")+'</button><button class="smallbtn" data-act="inspect">◧ Evidence</button></div></div>'+content();$("#depth").value=depth;if(page==="wealth")updateWealth();requestAnimationFrame(drawAll)}
 function css(k){return getComputedStyle(document.documentElement).getPropertyValue("--"+k).trim()}
 function setup(c){let b=c.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2),w=Math.max(b.width,1),h=Math.max(b.height,1);c.width=w*d;c.height=h*d;let g=c.getContext("2d");g.scale(d,d);g.font="12px system-ui";g.textBaseline="middle";return {g,w,h}}
 function txt(g,s,x,y,color=css("muted"),font="11px system-ui",align="left"){g.fillStyle=color;g.font=font;g.textAlign=align;g.fillText(s,x,y)}
 function path(g,points,stroke,width=1,fill=null){g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));if(fill){g.closePath();g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=width;g.stroke()}}
 function barChart(g,w,h,rows,max=null){let labelWidth=Math.min(145,w*.40),r=w-labelWidth-58,origin=rows.some(x=>x[1]<0)?labelWidth+r*.48:labelWidth,scale=(rows.some(x=>x[1]<0)?r*.48:r)/Math.max(max||0,...rows.map(x=>Math.abs(x[1])),1),rh=(h-24)/rows.length;g.strokeStyle=css("line");g.beginPath();g.moveTo(origin,10);g.lineTo(origin,h-10);g.stroke();rows.forEach((a,i)=>{let y=12+i*rh+rh/2,sz=Math.abs(a[1])*scale;txt(g,a[0],4,y,css("muted"),w<350?"10px system-ui":"12px system-ui");g.fillStyle=a[2]||(a[1]<0?css("bad"):css("accent"));g.fillRect(a[1]<0?origin-sz:origin,y-8,sz,16);txt(g,sign(a[1]),w-3,y,css("fg"),"12px system-ui","right")})}
-function map(g,w,h){const continents=[
-[[-167,68],[-150,71],[-130,55],[-127,50],[-124,39],[-117,31],[-105,24],[-96,19],[-83,22],[-82,8],[-90,16],[-100,20],[-110,29],[-130,42],[-142,56],[-166,60]],
-[[-81,11],[-72,12],[-59,7],[-48,-3],[-37,-12],[-49,-27],[-54,-34],[-67,-54],[-76,-42],[-73,-23],[-81,-6]],
-[[-55,80],[-22,76],[-18,67],[-40,60],[-57,66]],
-[[-10,36],[-11,51],[1,58],[11,71],[31,69],[44,56],[57,57],[68,70],[97,76],[129,70],[165,65],[179,55],[159,48],[145,43],[126,32],[120,18],[105,9],[99,20],[95,26],[80,11],[73,18],[68,25],[57,26],[45,31],[38,39],[29,41],[15,44],[6,42]],
-[[-17,36],[-1,37],[17,34],[32,30],[43,12],[51,11],[42,-4],[36,-19],[26,-34],[17,-35],[11,-24],[2,-10],[-5,3],[-17,14]],
-[[111,-11],[130,-12],[141,-16],[154,-26],[150,-38],[131,-35],[116,-31]],
-[[95,6],[110,0],[120,-8],[141,-9],[146,-4],[128,-1],[115,5]],
-[[132,33],[137,36],[145,44],[143,38],[139,34]]
-];let mx=(lon)=>(lon+180)/360*(w-22)+11,my=lat=>(85-lat)/145*(h-30)+7;
-for(let lon=-150;lon<=150;lon+=30)path(g,[[mx(lon),7],[mx(lon),h-15]],css("line"),.45);for(let lat=-50;lat<=70;lat+=20)path(g,[[11,my(lat)],[w-11,my(lat)]],css("line"),.45);
-continents.forEach(poly=>path(g,poly.map(p=>[mx(p[0]),my(p[1])]),css("accent"),.6,css("elev")));
-let pts=[["United States",-97,39],["Europe",15,50],["Japan",139,36],["Emerging markets",77,23],["Africa",20,4]];let sel=pts.find(p=>p[0]===selectedRegion)||pts[0];
-pts.forEach(p=>{if(p===sel)return;g.beginPath();g.moveTo(mx(sel[1]),my(sel[2]));g.quadraticCurveTo((mx(sel[1])+mx(p[1]))/2,Math.min(my(sel[2]),my(p[2]))-27,mx(p[1]),my(p[2]));g.strokeStyle=css("gold");g.globalAlpha=.35;g.stroke();g.globalAlpha=1});
-pts.forEach(p=>{let x=mx(p[1]),y=my(p[2]),active=p===sel;g.beginPath();g.arc(x,y,active?12:8,0,Math.PI*2);g.fillStyle=css("accent");g.globalAlpha=.16;g.fill();g.globalAlpha=1;g.beginPath();g.arc(x,y,active?4:2.8,0,Math.PI*2);g.fillStyle=active?css("gold"):css("accent");g.fill();if(w>300)txt(g,p[0],x,y-15,css("fg"),"10px system-ui","center")});return pts.map(p=>({x:mx(p[1]),y:my(p[2]),name:p[0]}))}
 function drawAll(){ $$("canvas[data-chart]").forEach(c=>draw(c)) }
 function draw(c){let {g,w,h}=setup(c),kind=c.dataset.chart,fg=css("fg"),muted=css("muted"),accent=css("accent"),gold=css("gold"),lineColor=css("line"),blue=css("blue");c._points=[];if(kind==="map"){c._points=map(g,w,h);return}
 if(kind==="compass"&&regime.length===4){let x=w/2,y=h/2,r=Math.min(w*.33,h*.36),q=[regime[0],regime[1],regime[2],regime[3]];q.forEach((a,i)=>{let start=-Math.PI/2+i*Math.PI/2;g.beginPath();g.moveTo(x,y);g.arc(x,y,r,start,start+Math.PI/2);g.closePath();g.globalAlpha=.18;g.fillStyle=a[3];g.fill();g.globalAlpha=1;g.strokeStyle=a[3];g.lineWidth=.7;g.stroke();let theta=start+Math.PI/4,px=x+Math.cos(theta)*r*.60,py=y+Math.sin(theta)*r*.60;txt(g,pct(a[1]),px,py,a[3],"600 "+Math.max(11,Math.min(17,r*.18))+"px system-ui","center");c._points.push({x:px,y:py,name:a[0]})});[.33,.66,1].forEach(a=>{g.beginPath();g.arc(x,y,r*a,0,Math.PI*2);g.strokeStyle=lineColor;g.stroke()});txt(g,"SHADOW FORECAST",x,y-r-15,muted,"10px system-ui","center");txt(g,"FOUR STATES",x,y+r+15,muted,"10px system-ui","center");g.beginPath();g.arc(x,y,4,0,Math.PI*2);g.fillStyle=gold;g.fill();return}
@@ -346,4 +347,6 @@ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ready)refreshResearch()});
 
 document.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();if(!$("#dialog").open)search()}if(e.key==="Escape"){$("#inspector").hidden=true;if(focused){focused=false;$("#app").classList.remove("focused");drawAll()}}if(e.key==="Enter"&&document.activeElement?.matches("tr[data-object]"))inspector(document.activeElement.dataset.object)});
-let ro=new ResizeObserver(()=>requestAnimationFrame(drawAll));ro.observe($("#main"));window.addEventListener("resize",drawAll);window.addEventListener("hashchange",()=>{let p=location.hash.slice(1);if(Object.hasOwn(pages,p))go(p)});render();refreshResearch();
+let ro=new ResizeObserver(()=>requestAnimationFrame(drawAll));ro.observe($("#main"));window.addEventListener("resize",drawAll);window.addEventListener("hashchange",()=>{let p=location.hash.slice(1);if(Object.hasOwn(pages,p))go(p)});if(!Object.hasOwn(pages,location.hash.slice(1))&&Object.hasOwn(tools,location.hash.slice(1))){
+ location.replace('/classic'+location.hash);
+}else{render();refreshResearch();}

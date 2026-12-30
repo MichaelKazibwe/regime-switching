@@ -149,6 +149,9 @@ def test_live_ui_revision_matches_the_document_and_changes_with_assets(service, 
 
     pilot, request = service
     cookie, _ = sign_in(request)
+    for route in ("/", "/classic", "/sovereign"):
+        assert request(route)[0] == 303
+    assert request("/sovereign", cookie=cookie)[2] == request("/", cookie=cookie)[2]
     assert request("/api/ui-revision", cookie=cookie)[0] == 404
     pilot.live_ui = True
     assert request("/api/ui-revision")[0] == 401
@@ -157,7 +160,8 @@ def test_live_ui_revision_matches_the_document_and_changes_with_assets(service, 
     monkeypatch.setattr(pilot_server, "PILOT_ASSETS", assets)
 
     def published():
-        status, _, page = request("/", cookie=cookie)
+        assert request("/", cookie=cookie)[2] == pilot_server.sovereign_shell()
+        status, _, page = request("/classic", cookie=cookie)
         assert status == 200
         token = re.search(rb'name="pilot-ui-revision" content="([a-f0-9]{64})"', page)[1].decode()
         assert json.loads(request("/api/ui-revision", cookie=cookie)[2])["revision"] == token

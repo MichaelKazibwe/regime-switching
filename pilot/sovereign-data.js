@@ -67,5 +67,5 @@ async function sources(){
   const f=alpha?.forecast;
   const session=monitor?.market_session||t?.market_session||f?.market_session;
   const forecast=f?.market_session===session&&forecastRows(f).length?f:null;
-  return {w,t,forecast,monitor,session,alpha};
+  return {w,t,forecast,monitor,session,alpha,dashboardSnapshot:dashboard};
 }

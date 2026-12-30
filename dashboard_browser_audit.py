@@ -35,6 +35,7 @@ def audit(origin, output):
             page.get_by_label("Username", exact=True).fill("alice@example.test")
             page.get_by_label("Password", exact=True).fill("Synthetic-test-password-123!")
             page.get_by_role("button", name="Sign in", exact=True).click()
+            page.locator("#classic").click(timeout=90000)
             expect(page.locator("#pilot-account")).to_contain_text("alice@example.test", timeout=90000)
             payload = page.request.get(origin + "/api/dashboard").json()
             count, downloads = 0, 0

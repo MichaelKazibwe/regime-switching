@@ -239,7 +239,7 @@ def shell(*, live_ui=False):
     html = (ASSETS / "investor.html").read_text()
     html = html.replace("<body>", "<body data-home-shell>", 1)
     html = html.replace('</nav>', '<button class="nav" data-view="benchmark">Cycle benchmark</button><button class="nav" data-view="weekly">Weekly portfolios</button></nav>', 1)
-    html = html.replace('</aside>', '<div id="pilot-account" class="small"></div><button id="pilot-logout" class="button">Sign out</button></aside>', 1)
+    html = html.replace('</aside>', '<a href="/" class="button">Sovereign dashboard</a><div id="pilot-account" class="small"></div><button id="pilot-logout" class="button">Sign out</button></aside>', 1)
     html = html.replace('</nav>', '<button class="nav" data-view="decision-home">Home</button><button class="nav" data-view="proposal-analysis">Proposal analysis</button></nav>', 1)
     html = html.replace('<div id="observations-summary" class="macro-grid"></div>',
                         '<div id="observations-summary" class="macro-grid"></div>'
@@ -261,13 +261,21 @@ def shell(*, live_ui=False):
 
 
 def sovereign_shell():
-    """Authenticated alternative UI. Never load the design reference or demo data."""
-    script = "\n".join((PILOT_ASSETS / name).read_text() for name in (
-        "sovereign-data.js", "sovereign.js",
+    """Default authenticated UI. Never load the design reference or demo data."""
+    atlas = (PILOT_ASSETS / "atlas.json").read_text().replace("<", r"\u003c")
+    script = '"use strict";\nconst atlasData=' + atlas + ";\n" + "\n".join((PILOT_ASSETS / name).read_text() for name in (
+        "sovereign-data.js", "sovereign-services.js", "sovereign.js",
     ))
+    # The converter is the same persistent form and controller as in the decision workspace.
+    source = (PILOT_ASSETS / "decision-workspace.html").read_text()
+    start = source.index('<details id="uganda-fx-panel"')
+    panel = source[start:source.index("</details>", start) + len("</details>")]
+    panel = panel.replace('class="panel" open', 'class="card pad"').replace('class="button', 'class="btn')
+    script += "\n;(function(fetch){\n" + (PILOT_ASSETS / "uganda-fx.js").read_text() + "\n})(currencyRequest);"
     digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
     return ((PILOT_ASSETS / "sovereign.html").read_text()
             .replace("__SCRIPT_HASH__", digest)
+            .replace("__CURRENCY__", panel)
             .replace("__STYLE__", (PILOT_ASSETS / "sovereign.css").read_text())
             .replace("__SCRIPT__", script).encode())
 
@@ -728,9 +736,9 @@ def handler(pilot):
                 return
             session, _ = self.session()
             if session is None:
-                if self.path in {"/", "/sovereign"}:
+                if self.path in {"/", "/sovereign", "/classic"}:
                     self.send_response(303)
-                    self.send_header("Location", "/login#sovereign" if self.path == "/sovereign" else "/login")
+                    self.send_header("Location", "/login" if self.path == "/" else "/login#" + self.path[1:])
                     self.send_header("Cache-Control", "no-store")
                     self.end_headers()
                 else:
@@ -744,9 +752,9 @@ def handler(pilot):
                 return
             try:
                 app, revision = pilot.current()
-                if self.path == "/":
+                if self.path == "/classic":
                     self.send(shell(live_ui=pilot.live_ui), kind="text/html; charset=utf-8")
-                elif self.path == "/sovereign":
+                elif self.path in {"/", "/sovereign"}:
                     self.send(sovereign_shell(), kind="text/html; charset=utf-8")
                 elif self.path == "/api/ui-revision" and pilot.live_ui:
                     self.json({"revision": hashlib.sha256(shell()).hexdigest()})

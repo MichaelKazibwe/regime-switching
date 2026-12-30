@@ -63,3 +63,23 @@ assert.deepEqual(forecastRows(f),[]);
 assert.deepEqual(strategyRows({artifact_integrity_verified:false}),[]);
 """,
     )
+
+
+def test_atlas_coverage_and_units():
+    import json
+    from math import isfinite
+
+    data = json.loads((ROOT / "pilot/atlas.json").read_text())
+    countries = {c["name"]: c for c in data["countries"]}
+    assert len(countries) == len(data["countries"]) == 177
+    assert countries["Uganda"]["code"] == "UGA"
+    assert countries["Uganda"]["annual"][0] == [2025, 6.33181157677313]
+    assert countries["United States"]["annual"][1][0] == 2024
+    assert countries["Antarctica"]["annual"] == [None, None]
+    for country in countries.values():
+        for ring in country["rings"]:
+            assert ring[0] == ring[-1]
+            assert all(-180 <= x <= 180 and -90 <= y <= 90 for x, y in ring)
+        for record in country["annual"]:
+            if record is not None:
+                assert 2022 <= record[0] <= 2025 and isfinite(record[1])

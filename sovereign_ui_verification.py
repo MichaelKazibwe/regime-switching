@@ -76,7 +76,7 @@ def main():
             lambda msg: errors.append(msg.text[:150]) if msg.type == "error" else None,
         )
         start = time.perf_counter()
-        p.goto(base + "/sovereign")
+        p.goto(base + "/")
         assert p.url.startswith(base + "/login")
         a = dict(
             s.split(": ", 1)
@@ -90,7 +90,53 @@ def main():
             p.wait_for_selector("#main .grid", timeout=45000)
             print(p.url, errors, p.locator(".date").inner_text(), flush=True)
             ready = time.perf_counter() - start
-            assert p.url.startswith(base + "/sovereign")
+            assert p.url == base + "/"
+            wait_until("!pending", timeout=60000)
+            assert p.evaluate(
+                "workspaceSnapshot?.revision===w.research_id && reportSnapshot?.market_session===session && !!operationsSnapshot?.scheduler"
+            )
+            p.evaluate("go('atlas')")
+            assert p.locator("#region option").count() == 177
+            wait_until("document.querySelector('.mapcanvas')._countries?.length===177")
+            canvas = p.locator(".mapcanvas")
+            box = canvas.bounding_box()
+            scale = min((box["width"] - 4) / 360, (box["height"] - 4) / 180)
+            canvas.click(
+                position={
+                    "x": box["width"] / 2 + 32.5 * scale,
+                    "y": box["height"] / 2 - 1.5 * scale,
+                }
+            )
+            assert p.input_value("#region") == "Uganda"
+            assert "6.33%" in p.inner_text("main")
+            p.click("#atlas-zoom")
+            assert p.inner_text("#atlas-zoom") == "World view"
+            p.screenshot(path=root / "uganda-zoom.png")
+            p.click("#atlas-zoom")
+            p.screenshot(path=root / "uganda.png")
+            p.select_option("#region", label="United States")
+            p.evaluate("go('portfolio')")
+            assert "Adaptive aggregate" in p.inner_text("main")
+            assert p.locator("main table").count() >= 5
+            assert "Archived planning portfolios" in p.inner_text("main")
+            p.click("#uganda-fx-panel summary")
+            p.fill("#uganda-fx-amount", "400000")
+            p.fill("#uganda-fx-rate", "4000")
+            p.click("#uganda-fx-submit")
+            p.wait_for_selector("#uganda-fx-result dd")
+            assert "USD 100.00" in p.inner_text("#uganda-fx-result")
+            p.click("#uganda-fx-panel summary")
+            p.evaluate("go('markets')")
+            assert "SPY" in p.inner_text("main")
+            p.evaluate("go('workspace')")
+            assert p.locator('main a[href^="/classic#"]').count() == 14
+            p.click("#classic")
+            p.wait_for_selector("#workspace-search", timeout=45000)
+            p.click('a[href="/"]')
+            wait_until("typeof ready!=='undefined' && ready && !pending", timeout=60000)
+            print(
+                "Root, Uganda, mandate, prices and specialist routes passed", flush=True
+            )
             order = json.loads((root / "routes.json").read_text())
             modes = p.evaluate("modes")
             assert len(order) == len(p.evaluate("Object.keys(pages)")) == 19
@@ -193,6 +239,7 @@ def main():
             wait_until("page==='reports'")
             p.go_forward()
             wait_until("page==='scenario'")
+            wait_until("!pending", timeout=60000)
             p.route("**/api/weekly", lambda route: route.fulfill(json={}))
             p.evaluate("async ()=>{await refreshResearch();go('portfolio')}")
             assert p.is_visible("[data-refresh]")

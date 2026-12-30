@@ -4,6 +4,8 @@ Python portfolio research, chronological regime forecasting, risk controls, pape
 
 ## Start here
 
+- [Sovereign default dashboard, data sources and specialist tools](docs/adoption/DEFAULT_DASHBOARD.md)
+
 - [Institutional feature and UX audit](INSTITUTIONAL_FEATURE_AND_UX_AUDIT_20261119.md) and [upgrade execution register](INSTITUTIONAL_UPGRADE_EXECUTION.md)
 - [Current project review](PROJECT_REVIEW_20261117.md) and [execution evidence](PROJECT_REVIEW_EXECUTION.md)
 - [Free pilot, official data and recovery plan](OFFICIAL_DATA_AND_BACKUP_PLAN.md) — no paid resources are authorized.
