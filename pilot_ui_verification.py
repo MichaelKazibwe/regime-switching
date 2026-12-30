@@ -150,9 +150,22 @@ def run(engine, root):
             result["served"] = locate("meta[name=pilot-ui-revision]").get_attribute(
                 "content"
             )
-            result["revision_api"] = page.request.get(base + "/api/ui-revision").json()[
-                "revision"
-            ]
+            def read_evidence(path):
+                # Use the signed-in browser's cookie policy on all three engines.
+                assert path in {"/api/ui-revision", "/api/dashboard"}
+                return page.evaluate(
+                    """async path => {
+                        const reply = await fetch(path, {
+                            credentials: 'same-origin', cache: 'no-store',
+                            redirect: 'error', signal: AbortSignal.timeout(30000)
+                        });
+                        if (!reply.ok) throw Error(path + ' HTTP ' + reply.status);
+                        return reply.json();
+                    }""",
+                    path,
+                )
+
+            result["revision_api"] = read_evidence("/api/ui-revision")["revision"]
             result["match"] = (
                 result["expected"] == result["served"] == result["revision_api"]
             )
@@ -334,9 +347,7 @@ def run(engine, root):
                     expect(locate("#ref-readout")).to_contain_text("0.00%")
                     with page.expect_download() as dl:
                         locate("#ref-export").click()
-                    source = page.request.get(base + "/api/dashboard")
-                    assert source.ok
-                    payload = source.json()
+                    payload = read_evidence("/api/dashboard")
                     result["drawdownRows"] = reconcile_reference(
                         payload, dl.value.path(), True
                     )

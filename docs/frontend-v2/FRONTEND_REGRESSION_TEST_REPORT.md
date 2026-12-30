@@ -19,3 +19,9 @@ The first pass exposed two contrast failures at 4.33 and 4.42. Corrected negativ
 The subsequent Chromium receipt in FRONTEND_FINAL_PERFORMANCE.json supersedes the first pass. The served working tree matched the expected asset digest. It measured 1,309 ms to initial metrics and 457,759 shell bytes. The browser displayed four probabilities summing to one within 0.000001. Each mode showed two briefing actions with a distinct combination. All four prior workflows, both standard palettes across fourteen routes and the eleven width checks passed again. Five theme toolbar contrast checks passed. These checks cover one private test account.
 
 The sequential repository regression run passed all 1,735 tests in 158.09 seconds. The private JUnit receipt is var/sovereign/full.xml.
+
+## Release candidate 7af2e08
+
+Chromium, WebKit and Firefox returned the same shell SHA-256 as the read-only Docker import check, 1a4f01d1249a712f41e537e15eaa655f4cfd06260072088ed4a3f46063ba6c19. The browser runs used the local authenticated preview. They did not exercise a deployed container. Each passed 28 route and theme checks, four workflows and eleven viewport widths. The first Firefox run failed before route testing because the separate request context did not return a revision. The test now fetches evidence in the signed-in page, requires HTTP success, rejects redirects and retains the strict hash comparisons. Final receipts are indexed locally in var/sovereign/qualification.json.
+
+The local ARM64 image regime-pilot:sovereign-7af2e08 has ID sha256:7392767b790e435a4cfb0327cea97aedca00035d7d6af0db78ed2b37ac9f77a4. Its vulnerability gate failed on CVE-2026-146838 in libc6. No installation or release approval was performed. This verification-only follow-up does not alter the application.
