@@ -1,0 +1,121 @@
+{
+  "audit": "production_readiness",
+  "generated_at": "2026-12-30",
+  "revision": "0bc55415",
+  "premise": "Waves are ordered by consequence. Wave 0 is calendar-bound and must start immediately.",
+  "identifier_note": "Canonical identifiers are those of 24_ISSUE_REGISTER_AND_PRIORITIZATION.md. Any alias used below folds into a canonical issue: L-02 = VCS-01, SC-05 = VCS-01, SC-03 = L-01, Obs-01 = IR-01, Obs-05 = IR-04, Risk-02 = Ops-03, API-05 and T-03 = Perf-01, T-05 = A-04, Pub-02 = A-05, Risk-01 = A-07, SC-01 = SEC-02, SC-02 = CI-03, Doc-02 = Ops-01, L-08 = Doc-06, DB-01 = A-08, Perf-04 = A-02 and A-03.",
+  "waves": [
+    {
+      "id": "W0",
+      "name": "Legal and licensing (calendar-bound, start now)",
+      "duration": "2-4 weeks elapsed",
+      "issues": ["VCS-01", "L-01", "L-03", "L-04", "L-02"],
+      "tasks": [
+        "Obtain written legal advice on market-data licensing for the yfinance/Yahoo use",
+        "Select and contract a licensed market-data provider, or document why the use is permitted",
+        "Obtain written regulatory opinion on the publication output (advice boundary)",
+        "Commit a LICENSE; decide remote visibility",
+        "Draft disclaimer + terms of use + privacy notice; version them"
+      ],
+      "exit_criteria": [
+        "Gate L closed",
+        "LICENSE present in the repository",
+        "Disclaimer string shipped in UI and in every generated publication"
+      ]
+    },
+    {
+      "id": "W1",
+      "name": "Unblock the release gate and the repository",
+      "duration": "2-3 days",
+      "issues": ["SEC-02", "SC-01", "A-04", "A-05", "Pub-02", "VCS-02", "REL-02", "VCS-03"],
+      "tasks": [
+        "Merge Dependabot PR #11 (distroless base bump); re-scan; confirm CVE-2026-146838 gone",
+        "Commit conftest.py and the Publication Studio",
+        "Push the work to the remote; verify a clean clone passes the suite",
+        "Remove deploy/__pycache__ and other stray artefacts"
+      ],
+      "exit_criteria": [
+        "Gate S closed: verify_image_scan returns production_approval true",
+        "Gate R closed: suite passes on a clean clone of the pushed commit"
+      ]
+    },
+    {
+      "id": "W2",
+      "name": "Operability: one host, one backup, one alert",
+      "duration": "2-3 days",
+      "issues": ["Host-01", "Host-02", "Ops-03", "Risk-02", "Ops-04", "IR-01", "Obs-01", "IR-04", "IR-02", "IR-03"],
+      "tasks": [
+        "Provision one small Linux VM or managed container host; deploy compose.pilot.yaml there",
+        "Remove or repair the five failing launch agents; settle on systemd only",
+        "Add an alert delivery channel and prove it end to end (AT-32)",
+        "Add a staleness check on the watchdog itself (AT-33)",
+        "Configure offsite backup of runtime/; perform and record a restore (AT-38 to AT-41)",
+        "Add severity plus a close action to the incident register (AT-34)",
+        "Write the pilot runbook: backup, restore, alert response, user management"
+      ],
+      "exit_criteria": [
+        "Gate H closed",
+        "Gate O closed",
+        "Pilot runbook exists and is exercised once",
+        "Seven of seven jobs producing fresh heartbeats"
+      ]
+    },
+    {
+      "id": "W3",
+      "name": "Acceptance run and release record",
+      "duration": "3-4 days",
+      "issues": ["Ops-01", "Ops-02", "REL-01", "CI-01", "CI-02", "SEC-03", "SEC-04", "Obs-02", "Obs-03", "Obs-04", "API-03"],
+      "tasks": [
+        "Add access logging, an error sink and a metrics endpoint",
+        "Establish a versioning scheme and a tag for the release candidate",
+        "Publish CI evidence inside the repository (run log, SBOM, scan JSON)",
+        "Execute documents 23 AT-01 to AT-50 in full and commit the evidence files",
+        "Rewrite V1_RELEASE_CHECKLIST.md and V1_KNOWN_LIMITATIONS.md for real",
+        "Update V1_PROGRESS.json so verified_sections is no longer 0"
+      ],
+      "exit_criteria": [
+        "All 50 acceptance cases executed with evidence",
+        "Every blocking case passes",
+        "V1_PROGRESS.json classification no longer C"
+      ]
+    },
+    {
+      "id": "W4",
+      "name": "First invited users (3-5, read-only)",
+      "duration": "4 weeks observation",
+      "issues": ["SEC-01", "Perf-01", "L-05", "L-06", "L-07", "Host-03"],
+      "tasks": [
+        "Add an erasure path for personal data (AT-23)",
+        "Run a 200-request load profile and record p50/p95/p99 (AT-44 to AT-47)",
+        "Publish a privacy notice, retention period and breach procedure",
+        "Invite 3-5 known users with the viewer role; delivery manual",
+        "Re-issue document 25 with the new evidence"
+      ],
+      "exit_criteria": [
+        "4 consecutive weeks: all jobs completing, zero unresolved incidents, no data incident",
+        "Users confirm the published numbers match the documented methodology"
+      ]
+    },
+    {
+      "id": "W5",
+      "name": "Stage 2 and beyond (not assessed)",
+      "duration": "after W4",
+      "issues": ["D-02", "D-03", "R-02", "M-03", "Perf-02", "Perf-03", "Doc-01", "Doc-03", "Doc-04", "Doc-05"],
+      "tasks": [
+        "Second price provider and failover",
+        "Survivorship-free universe construction",
+        "Static-asset caching and gzip at the proxy",
+        "Documentation index, glossary and currency rule",
+        "Staging tier distinct from production"
+      ],
+      "exit_criteria": [
+        "Stage 2 entry criteria in document 25 satisfied",
+        "Stage 3 requires contractual data licensing and a second host"
+      ]
+    }
+  ],
+  "anti_priorities": [
+    "Do not begin with P2 product-surface work",
+    "Do not rewrite for horizontal scale before the first user"
+  ]
+}

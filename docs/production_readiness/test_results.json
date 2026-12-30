@@ -1,0 +1,78 @@
+{
+  "audit": "production_readiness",
+  "generated_at": "2026-12-30",
+  "revision": "0bc55415",
+  "executed_by_this_audit": {
+    "command": ".venv/bin/python -m pytest",
+    "result": "passed",
+    "tests_passed": 1765,
+    "tests_failed": 0,
+    "tests_skipped": 0,
+    "duration_seconds": 296.20,
+    "exit_code": 0,
+    "log": "/tmp/audit/pytest.out",
+    "notes": "Run against the working tree, which includes uncommitted work (A-05, Pub-02) and the untracked conftest.py (A-04). A clean clone would not reproduce this run."
+  },
+  "recorded_in_repository": {
+    "v1_test_results": {
+      "file": "docs/release_v1/V1_TEST_RESULTS.json",
+      "tests_passed": 1649,
+      "browser_engines": {"chromium": "PASS", "firefox": "BLOCKED_PROFILE_CREATION", "webkit": "PASS"},
+      "release_runtime": "UNVERIFIED",
+      "status": "stale relative to the 2026-12-30 run and to V1_PROGRESS.json"
+    },
+    "v1_restart_results": {
+      "file": "docs/release_v1/V1_RESTART_RESULTS.json",
+      "tests_passed": 1659,
+      "duration_seconds": 120.21
+    },
+    "v1_progress": {
+      "file": "docs/release_v1/V1_PROGRESS.json",
+      "browser_runs": "MATCHED for all three engines",
+      "missing": [],
+      "security_gate": "FAILED",
+      "deployment": false,
+      "classified": "C",
+      "verified_sections": 0,
+      "section_count": 33,
+      "sbom_components": 63,
+      "qa_vm": "stopped",
+      "acceptance_latency": {"p95_seconds": 0.858, "requests": 24, "workers": 2, "note": "rounded"}
+    }
+  },
+  "conflicts_to_resolve": [
+    "1649 (V1_TEST_RESULTS) vs 1659 (V1_RESTART_RESULTS) vs 1765 (this audit) are three different builds",
+    "V1_TEST_RESULTS says firefox BLOCKED_PROFILE_CREATION; V1_PROGRESS says all engines MATCHED",
+    "V1_TEST_RESULTS says release_runtime UNVERIFIED; V1_PROGRESS says deployment false with a 63-component SBOM"
+  ],
+  "not_present": [
+    "load or performance benchmark (Perf-01, T-03)",
+    "coverage threshold enforcement (T-02)",
+    "mutation, property-based or fuzz testing (T-06)",
+    "committed CI run evidence inside the repository (CI-01)",
+    "penetration test or third-party security assessment",
+    "restore drill from an offsite backup (Ops-04, AT-41)"
+  ],
+  "acceptance_plan": {
+    "document": "23_STAGING_ACCEPTANCE_TEST_PLAN.md",
+    "cases": 50,
+    "entry_criteria": 6,
+    "expected_to_fail_today": [
+      {"case": "AT-02", "finding": "SEC-02", "launch_blocking": true},
+      {"case": "AT-23", "finding": "L-04", "launch_blocking": false},
+      {"case": "AT-26", "finding": "L-03", "launch_blocking": true},
+      {"case": "AT-30", "finding": "Host-02", "launch_blocking": false},
+      {"case": "AT-31", "finding": "Ops-03", "launch_blocking": true},
+      {"case": "AT-32", "finding": "IR-01", "launch_blocking": true},
+      {"case": "AT-33", "finding": "IR-04", "launch_blocking": false},
+      {"case": "AT-34", "finding": "IR-02", "launch_blocking": false},
+      {"case": "AT-35", "finding": "Obs-04", "launch_blocking": false},
+      {"case": "AT-36", "finding": "Obs-02", "launch_blocking": false},
+      {"case": "AT-37", "finding": "Obs-03", "launch_blocking": false},
+      {"case": "AT-41", "finding": "Host-01", "launch_blocking": true}
+    ],
+    "expected_to_be_unverifiable_today": ["AT-11", "AT-42", "AT-44", "AT-46", "AT-47", "AT-49", "AT-50", "AT-21"],
+    "see": "deployment_checklist.json for the per-case breakdown",
+    "executed": false
+  }
+}

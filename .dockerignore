@@ -39,3 +39,4 @@ pre_rewrite_backup_*/
 test_*.py
 *_test.py
 !pilot_browser_test.py
+!design_reference/publications/sovereign_hybrid_v1/fonts/*-LICENSE.txt

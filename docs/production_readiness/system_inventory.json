@@ -1,0 +1,83 @@
+{
+  "audit": "production_readiness",
+  "generated_at": "2026-12-30",
+  "repository": {
+    "root": "/Users/michaelkazibwe/Documents/regime switching",
+    "branch": "integration/sovereign-publications-v1",
+    "head_revision": "0bc55415",
+    "head_commit_hash": "0bc55415e2ab7d758318ebb97b155f9f337db9b5",
+    "head_commit_date": "2026-12-30 05:34:43 +0100",
+    "commit_count": 112,
+    "uncommitted_changes": "working tree carries the A-05, Pub-02 and A-04 (untracked conftest.py) items described in doc 04",
+    "worktrees": ["primary", "var/project-review/institutional-upgrade-worktree"]
+  },
+  "code_volume": {
+    "python_files_total": 552,
+    "python_loc_total": 219937,
+    "python_files_root": 543,
+    "test_modules": 181,
+    "conftest_files": 1,
+    "non_test_modules": 362,
+    "measurement": "find . -name '*.py' excluding .venv, .git, var/, node_modules; LOC by concatenating files and counting lines",
+    "note": "the 552 figure includes the 543 root-level files plus 9 in subdirectories; the 219,937 LOC figure covers the same 552 files"
+  },
+  "documentation_volume": {
+    "root_markdown_files": 75,
+    "root_markdown_bytes": 881524,
+    "docs_files": 136,
+    "docs_bytes": 738183,
+    "total_markdown_files": 211,
+    "total_approximate_bytes": 1620000,
+    "see": "18_DOCUMENTATION_AUDIT.md"
+  },
+  "packaging": {
+    "compose_files": ["compose.pilot.yaml", "compose.local.yaml"],
+    "sbom_components": 63,
+    "base_images": "digest-pinned",
+    "containers": {"web": "uid 10001, read_only, cap_drop ALL, pids_limit 128, mem_limit 2g, cpus 2", "proxy": "Caddy, publishes ports", "validation": "profile jobs"},
+    "image_scan_status": "production_approval false (SEC-02, CVE-2026-146838)"
+  },
+  "runtime_state_var": {
+    "total_size": "34G",
+    "python_files_under_var": 39920,
+    "sqlite_files_under_var": 897,
+    "template_files_under_var": 254,
+    "live_env_files_under_var": 0,
+    "secret_directories_under_var": 0,
+    "largest_subtrees": [
+      {"path": "var/project-review", "size": "19G"},
+      {"path": "var/investment-redesign", "size": "6.9G"},
+      {"path": "var/release-acceptance", "size": "1.4G"},
+      {"path": "var/pilot-daily", "size": "840M"},
+      {"path": "var/dashboard-live", "size": "837M"},
+      {"path": "var/v1-qa-webkit", "size": "828M"}
+    ],
+    "content": "dozens of complete historical copies of the repository (var/project-review/*, var/investment-redesign/v1-checkpoint, var/cleanup/20261115), including their own .py trees and test suites",
+    "secret_exposure_check": "no .env, market.env or .secrets directory found under var/; the 115 market.env* matches are all market.env.example templates",
+    "assessment": "not a credential leak, but a 34 GB untracked, unversioned, unpruned backup of every release candidate on the single production host (Host-01, Host-05); disk growth, forensic noise and an unbounded restore surface"
+  },
+  "scheduling": {
+    "launchd_agents": "deploy/*.plist and deploy/pilot/*.plist (observation watchdog: StartInterval 300, RunAtLoad, Umask 63)",
+    "systemd_units": "deploy/pilot/*.{service,timer} and deploy/systemd/*.{service,timer}",
+    "state_today": "five of seven launchd agents exit 78 after the Python interpreter path moved (doc 16)",
+    "jobs": ["shadow", "scheduler heartbeat", "live cycle", "daily", "weekly"]
+  },
+  "data_stores": {
+    "auth": "SQLite via pilot_auth.py: timeout=10, foreign_keys=ON, synchronous=FULL, no WAL; backup verified with PRAGMA integrity_check",
+    "publications": "filesystem JSON artefacts rendered by the publication modules",
+    "market_data": "external provider keys supplied only through .secrets/market.env"
+  },
+  "observability_state": {
+    "watchdog_latest": "var/observation-watchdog/latest.json status ALERT_REQUIRED at 2026-12-30T16:47Z",
+    "daily": "FAILED, expected session 2026-12-29, recorded_session null",
+    "weekly": "CURRENT but weekly_completed_after_deadline true (five days late)",
+    "incidents": {"files": 79, "open": 79, "range": "2026-12-09 to 2026-12-30", "pipeline_failed": 30, "daily": 48, "weekly": 46},
+    "external_delivery": false
+  },
+  "audit_artefacts": {
+    "directory": "docs/production_readiness",
+    "documents": "00 through 26 plus MASTER_PRODUCTION_EXECUTION_COMMAND.md",
+    "json_sidecars": ["readiness_scorecard.json", "issue_register.json", "execution_roadmap.json", "test_results.json", "deployment_checklist.json", "system_inventory.json"],
+    "mutations_made_by_this_audit": "none outside docs/production_readiness; no commits, no code changes, no state changes"
+  }
+}

@@ -17,23 +17,42 @@ RUN apt-get update && apt-get install --no-install-recommends -y perl patch && r
 COPY deploy/runtime/build_openssl.py deploy/runtime/verify_native_tls.py ./deploy/runtime/
 RUN python deploy/runtime/build_openssl.py
 COPY deploy/runtime/ ./deploy/runtime/
+COPY requirements-ops.hashed.lock ./
+RUN python -m pip install --no-cache-dir --require-hashes -r requirements-ops.hashed.lock && python -m pip check
+# The assembled stage is a Wolfi image with glibc 2.44, so the C library and its
+# companions come from that base and are not copied out of this Debian image.
+ENV RUNTIME_OS_LIBS_FROM_BASE=1
 RUN python deploy/runtime/collect_runtime.py && python -c 'import sqlite3; assert sqlite3.sqlite_version=="3.54.1"'
 
 COPY Dockerfile.pilot .dockerignore ./
 COPY *.py pilot-release.json ./
 COPY dashboard/ ./dashboard/
 COPY pilot/ ./pilot/
+COPY design_reference/publications/sovereign_hybrid_v1/fonts/ ./design_reference/publications/sovereign_hybrid_v1/fonts/
 COPY research/ ./research/
 RUN mkdir -p /app/var/pilot /app/output && chown -R 10001:10001 /app
 
 
-FROM gcr.io/distroless/base-nossl-debian13:nonroot@sha256:4006ac92504be607b70de01d1f64f38288c69fcd8faa820f6d3aed266ea32ac5 AS assembled
+# The runtime base supplies glibc 2.44 and the loader. Debian 13 (trixie) still
+# ships glibc 2.41, which carries CVE-2026-146838 with no fixed version and a
+# <no-dsa> tracker entry, so the previous distroless base could not pass the
+# vulnerability gate. Chainguard Wolfi tracks glibc upstream instead.
+FROM cgr.dev/chainguard/wolfi-base@sha256:2784fca8e78c1f0625487a63bc01b0c86c5fe66c1f3f67ed6bbed48aa6f16200 AS assembled
+# Package names must match BASE_PROVIDED_LIBRARIES in deploy/runtime/collect_runtime.py.
+RUN apk add --no-cache --quiet libffi bzip2 xz zlib tzdata gdbm db libgcc libstdc++ ca-certificates-bundle
 COPY --from=build /runtime/ /
 # Exclude unused native converters after both sources of libc files are merged.
 # Flatten this stage so the excluded modules are absent from all shipped layers.
 USER 0
 ENV LD_LIBRARY_PATH=/usr/local/lib
-RUN ["/usr/local/bin/python", "-I", "-B", "-c", "from pathlib import Path; files=[p for p in Path('/usr/lib').glob('*/gconv/CP125[58].so')]; [p.unlink() for p in files]"]
+RUN ["/usr/local/bin/python", "-I", "-B", "-c", "from pathlib import Path; files=[p for p in Path('/usr/lib').glob('**/gconv/CP125[58].so')]; [p.unlink() for p in files]"]
+# Keep the shipped layers shell-free and package-manager-free, as they were when
+# the image was built on distroless: the application runs python and nothing else.
+# The per-package SPDX records the base ships (/var/lib/db/sbom) stay: they are
+# the licence and provenance record for the OS packages the scan reported.
+RUN ["/usr/local/bin/python", "-I", "-B", "-c", "import shutil; from pathlib import Path; [shutil.rmtree(p, ignore_errors=True) for p in ('/lib/apk', '/etc/apk', '/var/cache/apk', '/usr/share/apk')]; [Path(p).unlink(missing_ok=True) for p in ('/usr/bin/apk', '/sbin/apk', '/usr/bin/busybox', '/usr/bin/busybox.static')]; [p.unlink(missing_ok=True) for p in Path('/usr/lib').glob('libapk.so*')]; [p.unlink(missing_ok=True) for p in Path('/usr/bin').glob('*') if p.is_symlink() and not p.exists()]"]
+# Fail the build unless every native dependency resolves against this base.
+RUN ["/usr/local/bin/python", "-I", "-B", "-c", "import sqlite3, ssl, ctypes, zoneinfo, numpy, pandas, scipy; zoneinfo.ZoneInfo('Europe/London'); assert sqlite3.sqlite_version=='3.54.1'; print('runtime ok on base glibc')"]
 
 FROM scratch
 # Preserve the trust store selection previously inherited from distroless.

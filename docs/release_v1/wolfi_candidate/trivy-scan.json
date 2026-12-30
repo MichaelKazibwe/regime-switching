@@ -1,0 +1,1649 @@
+{
+  "SchemaVersion": 2,
+  "Trivy": {
+    "Version": "0.76.2"
+  },
+  "ReportID": "01a2c8dd-0aa6-7e73-8883-1b15a0e0a48f",
+  "CreatedAt": "2026-12-30T22:30:59.110948+01:00",
+  "ArtifactID": "sha256:8325fe5fcfb19a0264261a21aac41227f975fd4035692b1e2e80727281edb33b",
+  "ArtifactName": "regime-pilot:wolfi-cand2",
+  "ArtifactType": "container_image",
+  "Metadata": {
+    "Size": 568945152,
+    "OS": {
+      "Family": "wolfi",
+      "Name": "20230201"
+    },
+    "ImageID": "sha256:2155b52f9a0bfb5902dda79341bf37d82c1b5d66b8ee083cbb6c0941424841ca",
+    "DiffIDs": [
+      "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe",
+      "sha256:c8f4566f3112968afab6d92c5baef20351cb7ca71a528fd6e76246c22f98008e"
+    ],
+    "RepoTags": [
+      "regime-pilot:wolfi-cand2"
+    ],
+    "RepoDigests": [
+      "regime-pilot@sha256:2155b52f9a0bfb5902dda79341bf37d82c1b5d66b8ee083cbb6c0941424841ca"
+    ],
+    "Reference": "regime-pilot:wolfi-cand2",
+    "ImageConfig": {
+      "architecture": "arm64",
+      "created": "2026-12-30T22:30:21.803672131+01:00",
+      "history": [
+        {
+          "created": "2026-12-30T02:19:29Z",
+          "created_by": "/bin/sh -c #(nop)  ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt",
+          "empty_layer": true
+        },
+        {
+          "created": "2026-12-30T21:27:12Z",
+          "created_by": "/bin/sh -c #(nop) COPY dir:9c2fb0bbff7b75df963d18cab740dee4b8ff5ca89871638a797db58579f9d723 in / "
+        },
+        {
+          "created": "2026-12-30T21:28:07Z",
+          "created_by": "/bin/sh -c #(nop) COPY dir:02fc26b753704bb51a419e029d8b10fe0fa5b8154b718b2a5c35b4b82feb8736 in /app/ "
+        },
+        {
+          "created": "2026-12-30T21:28:44Z",
+          "created_by": "/bin/sh -c #(nop)  ENV PATH=/usr/local/bin LD_LIBRARY_PATH=/usr/local/lib PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 HOME=/tmp XDG_CACHE_HOME=/tmp/regime-cache",
+          "empty_layer": true
+        },
+        {
+          "created": "2026-12-30T21:29:17Z",
+          "created_by": "/bin/sh -c #(nop) WORKDIR /app",
+          "empty_layer": true
+        },
+        {
+          "created": "2026-12-30T21:29:48Z",
+          "created_by": "/bin/sh -c #(nop)  USER 10001:10001",
+          "empty_layer": true
+        },
+        {
+          "created": "2026-12-30T21:30:08Z",
+          "created_by": "/bin/sh -c #(nop)  HEALTHCHECK \u0026{Test:[CMD python -c import os,urllib.request,urllib.parse; r=urllib.request.Request('http://127.0.0.1:8780/healthz', headers={'Host':urllib.parse.urlsplit(os.environ['PILOT_PUBLIC_ORIGIN']).netloc}); urllib.request.urlopen(r,timeout=4).read()] Interval:30s Timeout:5s StartPeriod:1m0s StartInterval:0s Retries:3}",
+          "empty_layer": true
+        },
+        {
+          "created": "2026-12-30T21:30:16Z",
+          "created_by": "/bin/sh -c #(nop)  ENTRYPOINT [\"python\" \"pilot_server.py\"]",
+          "empty_layer": true
+        },
+        {
+          "created": "2026-12-30T21:30:21Z",
+          "created_by": "/bin/sh -c #(nop)  CMD [\"--snapshot\" \"var/pilot-input/launch.json\" \"--bind\" \"0.0.0.0\" \"--benchmark\" \"var/pilot-input/benchmark.json\"]",
+          "empty_layer": true
+        }
+      ],
+      "os": "linux",
+      "rootfs": {
+        "type": "layers",
+        "diff_ids": [
+          "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe",
+          "sha256:c8f4566f3112968afab6d92c5baef20351cb7ca71a528fd6e76246c22f98008e"
+        ]
+      },
+      "config": {
+        "Cmd": [
+          "--snapshot",
+          "var/pilot-input/launch.json",
+          "--bind",
+          "0.0.0.0",
+          "--benchmark",
+          "var/pilot-input/benchmark.json"
+        ],
+        "Healthcheck": {
+          "Test": [
+            "CMD",
+            "python",
+            "-c",
+            "import os,urllib.request,urllib.parse; r=urllib.request.Request('http://127.0.0.1:8780/healthz', headers={'Host':urllib.parse.urlsplit(os.environ['PILOT_PUBLIC_ORIGIN']).netloc}); urllib.request.urlopen(r,timeout=4).read()"
+          ],
+          "Interval": 30000000000,
+          "Timeout": 5000000000,
+          "StartPeriod": 60000000000,
+          "Retries": 3
+        },
+        "Entrypoint": [
+          "python",
+          "pilot_server.py"
+        ],
+        "Env": [
+          "PATH=/usr/local/bin",
+          "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt",
+          "LD_LIBRARY_PATH=/usr/local/lib",
+          "PYTHONDONTWRITEBYTECODE=1",
+          "PYTHONUNBUFFERED=1",
+          "HOME=/tmp",
+          "XDG_CACHE_HOME=/tmp/regime-cache"
+        ],
+        "User": "10001:10001",
+        "WorkingDir": "/app"
+      }
+    },
+    "Layers": [
+      {
+        "Size": 563553280,
+        "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+        "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+      },
+      {
+        "Size": 5391872,
+        "Digest": "sha256:cb51df95ac97f329dfa7184aadedb0974ade98f96f314a72bd937385dc59af41",
+        "DiffID": "sha256:c8f4566f3112968afab6d92c5baef20351cb7ca71a528fd6e76246c22f98008e"
+      }
+    ]
+  },
+  "Results": [
+    {
+      "Target": "regime-pilot:wolfi-cand2 (wolfi 20230201)",
+      "Class": "os-pkgs",
+      "Type": "wolfi",
+      "Packages": [
+        {
+          "ID": "PQC-MLDSA@1-r0",
+          "Name": "PQC-MLDSA",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/pqc-mldsa@1-r0?arch=aarch64\u0026origin=PQC-MLDSA",
+            "UID": "cc31353b6bf48745"
+          },
+          "Version": "1-r0",
+          "Arch": "aarch64",
+          "SrcName": "PQC-MLDSA",
+          "SrcVersion": "1-r0",
+          "Licenses": [
+            "NIST-PD"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "PQC-MLKEM@1-r0",
+          "Name": "PQC-MLKEM",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/pqc-mlkem@1-r0?arch=aarch64\u0026origin=PQC-MLKEM",
+            "UID": "d3ac59e99d42f71b"
+          },
+          "Version": "1-r0",
+          "Arch": "aarch64",
+          "SrcName": "PQC-MLKEM",
+          "SrcVersion": "1-r0",
+          "Licenses": [
+            "NIST-PD"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "PQC-RFC-10024@1-r0",
+          "Name": "PQC-RFC-10024",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/pqc-rfc-10024@1-r0?arch=aarch64\u0026distro=wolfi",
+            "UID": "7eaebe47ae6ba503"
+          },
+          "Version": "1-r0",
+          "Arch": "aarch64",
+          "SrcName": "PQC-RFC-10024",
+          "SrcVersion": "1-r0",
+          "Licenses": [
+            "LicenseRef-scancode-ietf"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "PQC-SLHDSA@1-r0",
+          "Name": "PQC-SLHDSA",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/pqc-slhdsa@1-r0?arch=aarch64\u0026distro=wolfi",
+            "UID": "fbeb8d125b02b2f"
+          },
+          "Version": "1-r0",
+          "Arch": "aarch64",
+          "SrcName": "PQC-SLHDSA",
+          "SrcVersion": "1-r0",
+          "Licenses": [
+            "NIST-PD"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "apk-tools@2.14.13-r1",
+          "Name": "apk-tools",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/apk-tools@2.14.13-r1?arch=aarch64\u0026distro=wolfi",
+            "UID": "9c5542cbabdc480c"
+          },
+          "Version": "2.14.13-r1",
+          "Arch": "aarch64",
+          "SrcName": "apk-tools",
+          "SrcVersion": "2.14.13-r1",
+          "Licenses": [
+            "GPL-2.0-only"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "busybox@1.38.0-r4",
+          "Name": "busybox",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/busybox@1.38.0-r4?arch=aarch64\u0026distro=wolfi",
+            "UID": "1b43882c0c2f7982"
+          },
+          "Version": "1.38.0-r4",
+          "Arch": "aarch64",
+          "SrcName": "busybox",
+          "SrcVersion": "1.38.0-r4",
+          "Licenses": [
+            "GPL-2.0-only"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "bzip2@1.0.8-r31",
+          "Name": "bzip2",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/bzip2@1.0.8-r31?arch=aarch64\u0026origin=bzip2",
+            "UID": "cec02a69a4d93e9e"
+          },
+          "Version": "1.0.8-r31",
+          "Arch": "aarch64",
+          "SrcName": "bzip2",
+          "SrcVersion": "1.0.8-r31",
+          "Licenses": [
+            "bzip2-1.0.6"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "ca-certificates-bundle@20261118-r0",
+          "Name": "ca-certificates-bundle",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/ca-certificates-bundle@20261118-r0?arch=aarch64\u0026distro=wolfi",
+            "UID": "c8d4da247dd803b6"
+          },
+          "Version": "20261118-r0",
+          "Arch": "aarch64",
+          "SrcName": "ca-certificates-bundle",
+          "SrcVersion": "20261118-r0",
+          "Licenses": [
+            "MPL-2.0 AND MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "db@2026.12.26-r0",
+          "Name": "db",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/db@2026.12.26-r0?arch=aarch64\u0026distro=wolfi",
+            "UID": "5f922b51f79bccb5"
+          },
+          "Version": "2026.12.26-r0",
+          "Arch": "aarch64",
+          "SrcName": "db",
+          "SrcVersion": "2026.12.26-r0",
+          "Licenses": [
+            "LicenseRef-berkeley-db"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "gdbm@1.26-r10",
+          "Name": "gdbm",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/gdbm@1.26-r10?arch=aarch64\u0026distro=wolfi",
+            "UID": "facedb5fdd98d45"
+          },
+          "Version": "1.26-r10",
+          "Arch": "aarch64",
+          "SrcName": "gdbm",
+          "SrcVersion": "1.26-r10",
+          "Licenses": [
+            "GPL-3.0-or-later"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "glibc-2.44@2.44-r39",
+          "Name": "glibc-2.44",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/glibc-2.44@2.44-r39?arch=aarch64\u0026distro=wolfi",
+            "UID": "f31f20600f6c9ffa"
+          },
+          "Version": "2.44-r39",
+          "Arch": "aarch64",
+          "SrcName": "glibc-2.44",
+          "SrcVersion": "2.44-r39",
+          "Licenses": [
+            "LGPL-2.1-or-later"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "glibc-2.44-locale-posix@2.44-r39",
+          "Name": "glibc-2.44-locale-posix",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/glibc-2.44-locale-posix@2.44-r39?arch=aarch64\u0026distro=wolfi",
+            "UID": "81cc6fac6f6ae205"
+          },
+          "Version": "2.44-r39",
+          "Arch": "aarch64",
+          "SrcName": "glibc-2.44-locale-posix",
+          "SrcVersion": "2.44-r39",
+          "Licenses": [
+            "LGPL-2.1-or-later"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "ld-linux-2.44@2.44-r39",
+          "Name": "ld-linux-2.44",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/ld-linux-2.44@2.44-r39?arch=aarch64\u0026distro=wolfi",
+            "UID": "c101304dc65468fd"
+          },
+          "Version": "2.44-r39",
+          "Arch": "aarch64",
+          "SrcName": "ld-linux-2.44",
+          "SrcVersion": "2.44-r39",
+          "Licenses": [
+            "LGPL-2.1-or-later"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "libbrotlicommon1@1.2.1-r4",
+          "Name": "libbrotlicommon1",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/libbrotlicommon1@1.2.1-r4?arch=aarch64\u0026distro=wolfi",
+            "UID": "8563bae8b50c78e1"
+          },
+          "Version": "1.2.1-r4",
+          "Arch": "aarch64",
+          "SrcName": "libbrotlicommon1",
+          "SrcVersion": "1.2.1-r4",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "libbrotlidec1@1.2.1-r4",
+          "Name": "libbrotlidec1",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/libbrotlidec1@1.2.1-r4?arch=aarch64\u0026origin=brotli",
+            "UID": "ad5cebf46a36000"
+          },
+          "Version": "1.2.1-r4",
+          "Arch": "aarch64",
+          "SrcName": "libbrotlidec1",
+          "SrcVersion": "1.2.1-r4",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "libbrotlienc1@1.2.1-r4",
+          "Name": "libbrotlienc1",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/libbrotlienc1@1.2.1-r4?arch=aarch64\u0026distro=wolfi",
+            "UID": "77ba793aad4a4eb3"
+          },
+          "Version": "1.2.1-r4",
+          "Arch": "aarch64",
+          "SrcName": "libbrotlienc1",
+          "SrcVersion": "1.2.1-r4",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "libbz2-1@1.0.8-r31",
+          "Name": "libbz2-1",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/libbz2-1@1.0.8-r31?arch=aarch64\u0026origin=bzip2",
+            "UID": "b886b9a736fb6bd0"
+          },
+          "Version": "1.0.8-r31",
+          "Arch": "aarch64",
+          "SrcName": "libbz2-1",
+          "SrcVersion": "1.0.8-r31",
+          "Licenses": [
+            "bzip2-1.0.6"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "libcrypt1-2.44@2.44-r39",
+          "Name": "libcrypt1-2.44",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/libcrypt1-2.44@2.44-r39?arch=aarch64\u0026distro=wolfi",
+            "UID": "c267764fc69d1f20"
+          },
+          "Version": "2.44-r39",
+          "Arch": "aarch64",
+          "SrcName": "libcrypt1-2.44",
+          "SrcVersion": "2.44-r39",
+          "Licenses": [
+            "LGPL-2.1-or-later"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "libffi@3.8.3-r0",
+          "Name": "libffi",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/libffi@3.8.3-r0?arch=aarch64\u0026origin=libffi",
+            "UID": "c27229a25d2409b3"
+          },
+          "Version": "3.8.3-r0",
+          "Arch": "aarch64",
+          "SrcName": "libffi",
+          "SrcVersion": "3.8.3-r0",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "libgcc@16.2.0-r5",
+          "Name": "libgcc",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/libgcc@16.2.0-r5?arch=aarch64\u0026distro=wolfi",
+            "UID": "a9596c1658e27b59"
+          },
+          "Version": "16.2.0-r5",
+          "Arch": "aarch64",
+          "SrcName": "libgcc",
+          "SrcVersion": "16.2.0-r5",
+          "Licenses": [
+            "GPL-3.0-or-later WITH GCC-exception-3.1"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "libstdc++@16.2.0-r5",
+          "Name": "libstdc++",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/libstdc%2B%2B@16.2.0-r5?arch=aarch64\u0026origin=gcc",
+            "UID": "897af160fa5e9cf7"
+          },
+          "Version": "16.2.0-r5",
+          "Arch": "aarch64",
+          "SrcName": "libstdc++",
+          "SrcVersion": "16.2.0-r5",
+          "Licenses": [
+            "(GPL-3.0-or-later WITH GCC-exception-3.1)"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "libxcrypt@4.5.2-r8",
+          "Name": "libxcrypt",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/libxcrypt@4.5.2-r8?arch=aarch64\u0026distro=wolfi",
+            "UID": "80994ea3f0ec33cc"
+          },
+          "Version": "4.5.2-r8",
+          "Arch": "aarch64",
+          "SrcName": "libxcrypt",
+          "SrcVersion": "4.5.2-r8",
+          "Licenses": [
+            "GPL-2.0-or-later AND LGPL-2.1-or-later"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "openssl-4.0-libcrypto@4.0.4-r6",
+          "Name": "openssl-4.0-libcrypto",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/openssl-4.0-libcrypto@4.0.4-r6?arch=aarch64\u0026distro=wolfi",
+            "UID": "5edca706c35b2d5"
+          },
+          "Version": "4.0.4-r6",
+          "Arch": "aarch64",
+          "SrcName": "openssl-4.0-libcrypto",
+          "SrcVersion": "4.0.4-r6",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "openssl-4.0-libssl@4.0.4-r6",
+          "Name": "openssl-4.0-libssl",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/openssl-4.0-libssl@4.0.4-r6?arch=aarch64\u0026distro=wolfi",
+            "UID": "10f161f5c4447a82"
+          },
+          "Version": "4.0.4-r6",
+          "Arch": "aarch64",
+          "SrcName": "openssl-4.0-libssl",
+          "SrcVersion": "4.0.4-r6",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "openssl-provider-legacy-allowed@4.1.1-r1",
+          "Name": "openssl-provider-legacy-allowed",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/openssl-provider-legacy-allowed@4.1.1-r1?arch=aarch64\u0026distro=wolfi",
+            "UID": "4436ece4f35cf49b"
+          },
+          "Version": "4.1.1-r1",
+          "Arch": "aarch64",
+          "SrcName": "openssl-provider-legacy-allowed",
+          "SrcVersion": "4.1.1-r1",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "tzdata@2026f-r1",
+          "Name": "tzdata",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/tzdata@2026f-r1?arch=aarch64\u0026distro=wolfi",
+            "UID": "8f7fac4e87771f34"
+          },
+          "Version": "2026f-r1",
+          "Arch": "aarch64",
+          "SrcName": "tzdata",
+          "SrcVersion": "2026f-r1",
+          "Licenses": [
+            "CC-PDDC"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "wolfi-base@1-r8",
+          "Name": "wolfi-base",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/wolfi-base@1-r8?arch=aarch64\u0026origin=wolfi-base",
+            "UID": "e045d5f136ae2750"
+          },
+          "Version": "1-r8",
+          "Arch": "aarch64",
+          "SrcName": "wolfi-base",
+          "SrcVersion": "1-r8",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "wolfi-baselayout@20230201-r31",
+          "Name": "wolfi-baselayout",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/wolfi-baselayout@20230201-r31?arch=aarch64\u0026origin=wolfi-baselayout",
+            "UID": "f56993e7b6c2adfa"
+          },
+          "Version": "20230201-r31",
+          "Arch": "aarch64",
+          "SrcName": "wolfi-baselayout",
+          "SrcVersion": "20230201-r31",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "wolfi-keys@1-r15",
+          "Name": "wolfi-keys",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/wolfi-keys@1-r15?arch=aarch64\u0026distro=wolfi",
+            "UID": "fdb626ddbc7815d"
+          },
+          "Version": "1-r15",
+          "Arch": "aarch64",
+          "SrcName": "wolfi-keys",
+          "SrcVersion": "1-r15",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "wolfi-openssl-cbom@1-r0",
+          "Name": "wolfi-openssl-cbom",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/wolfi-openssl-cbom@1-r0?arch=aarch64\u0026origin=wolfi-openssl-cbom",
+            "UID": "7469b1afd4c5356b"
+          },
+          "Version": "1-r0",
+          "Arch": "aarch64",
+          "SrcName": "wolfi-openssl-cbom",
+          "SrcVersion": "1-r0",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "xz@5.8.5-r0",
+          "Name": "xz",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/xz@5.8.5-r0?arch=aarch64\u0026distro=wolfi",
+            "UID": "b271a8394d43173b"
+          },
+          "Version": "5.8.5-r0",
+          "Arch": "aarch64",
+          "SrcName": "xz",
+          "SrcVersion": "5.8.5-r0",
+          "Licenses": [
+            "GPL-3.0-or-later"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        },
+        {
+          "ID": "zlib@1.4-r1",
+          "Name": "zlib",
+          "Identifier": {
+            "PURL": "pkg:apk/wolfi/zlib@1.4-r1?arch=aarch64\u0026distro=wolfi",
+            "UID": "feed55fa6d5d8abf"
+          },
+          "Version": "1.4-r1",
+          "Arch": "aarch64",
+          "SrcName": "zlib",
+          "SrcVersion": "1.4-r1",
+          "Licenses": [
+            "MPL-2.0 AND MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "AnalyzedBy": "sbom"
+        }
+      ]
+    },
+    {
+      "Target": "Python",
+      "Class": "lang-pkgs",
+      "Type": "python-pkg",
+      "Packages": [
+        {
+          "Name": "Pygments",
+          "Identifier": {
+            "PURL": "pkg:pypi/pygments@2.20.0",
+            "UID": "b759b4474a3fb117"
+          },
+          "Version": "2.20.0",
+          "Licenses": [
+            "BSD-2-Clause"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/pygments-2.20.0.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "annotated-types",
+          "Identifier": {
+            "PURL": "pkg:pypi/annotated-types@0.7.0",
+            "UID": "a535a3d6277ee95b"
+          },
+          "Version": "0.7.0",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/annotated_types-0.7.0.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "beautifulsoup4",
+          "Identifier": {
+            "PURL": "pkg:pypi/beautifulsoup4@4.14.3",
+            "UID": "5c67a417e21277fd"
+          },
+          "Version": "4.14.3",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/beautifulsoup4-4.14.3.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "certifi",
+          "Identifier": {
+            "PURL": "pkg:pypi/certifi@2026.10.18",
+            "UID": "6156f3089944c5bd"
+          },
+          "Version": "2026.10.18",
+          "Licenses": [
+            "MPL-2.0"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/certifi-2026.10.18.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "cffi",
+          "Identifier": {
+            "PURL": "pkg:pypi/cffi@2.0.0",
+            "UID": "482b4f92cf84d93a"
+          },
+          "Version": "2.0.0",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/cffi-2.0.0.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "charset-normalizer",
+          "Identifier": {
+            "PURL": "pkg:pypi/charset-normalizer@3.4.7",
+            "UID": "e45430447a93924c"
+          },
+          "Version": "3.4.7",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/charset_normalizer-3.4.7.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "cryptography",
+          "Identifier": {
+            "PURL": "pkg:pypi/cryptography@50.0.2",
+            "UID": "3a9cc4354fd49e31"
+          },
+          "Version": "50.0.2",
+          "Licenses": [
+            "Apache-2.0 OR BSD-3-Clause"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/cryptography-50.0.2.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "curl_cffi",
+          "Identifier": {
+            "PURL": "pkg:pypi/curl-cffi@0.15.0",
+            "UID": "557bb4817209fdcf"
+          },
+          "Version": "0.15.0",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/curl_cffi-0.15.0.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "exchange_calendars",
+          "Identifier": {
+            "PURL": "pkg:pypi/exchange-calendars@4.13.2",
+            "UID": "61c1a38a8f802913"
+          },
+          "Version": "4.13.2",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/exchange_calendars-4.13.2.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "fredapi",
+          "Identifier": {
+            "PURL": "pkg:pypi/fredapi@0.5.2",
+            "UID": "a41f66e5866789bd"
+          },
+          "Version": "0.5.2",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/fredapi-0.5.2.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "frozendict",
+          "Identifier": {
+            "PURL": "pkg:pypi/frozendict@2.4.7",
+            "UID": "8aff716d965cb460"
+          },
+          "Version": "2.4.7",
+          "Licenses": [
+            "LGPL-3.0-only"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/frozendict-2.4.7.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "idna",
+          "Identifier": {
+            "PURL": "pkg:pypi/idna@3.15",
+            "UID": "548c8f8d24f36eb1"
+          },
+          "Version": "3.15",
+          "Licenses": [
+            "BSD-3-Clause"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/idna-3.15.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "joblib",
+          "Identifier": {
+            "PURL": "pkg:pypi/joblib@1.5.3",
+            "UID": "8f2ae4d5941e49b"
+          },
+          "Version": "1.5.3",
+          "Licenses": [
+            "BSD-3-Clause"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/joblib-1.5.3.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "korean-lunar-calendar",
+          "Identifier": {
+            "PURL": "pkg:pypi/korean-lunar-calendar@0.3.1",
+            "UID": "e3788cab6c3400df"
+          },
+          "Version": "0.3.1",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/korean_lunar_calendar-0.3.1.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "markdown-it-py",
+          "Identifier": {
+            "PURL": "pkg:pypi/markdown-it-py@4.0.0",
+            "UID": "e76f85bd31736695"
+          },
+          "Version": "4.0.0",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/markdown_it_py-4.0.0.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "mdurl",
+          "Identifier": {
+            "PURL": "pkg:pypi/mdurl@0.1.2",
+            "UID": "f7f78b1035271791"
+          },
+          "Version": "0.1.2",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/mdurl-0.1.2.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "multitasking",
+          "Identifier": {
+            "PURL": "pkg:pypi/multitasking@0.0.12",
+            "UID": "c14caf8298b9d96c"
+          },
+          "Version": "0.0.12",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/multitasking-0.0.12.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "numpy",
+          "Identifier": {
+            "PURL": "pkg:pypi/numpy@2.4.4",
+            "UID": "4104e476983509ec"
+          },
+          "Version": "2.4.4",
+          "Licenses": [
+            "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/numpy-2.4.4.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "pandas",
+          "Identifier": {
+            "PURL": "pkg:pypi/pandas@3.0.2",
+            "UID": "e4076cb39b3b8e89"
+          },
+          "Version": "3.0.2",
+          "Licenses": [
+            "BSD-3-Clause"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/pandas-3.0.2.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "pandas_market_calendars",
+          "Identifier": {
+            "PURL": "pkg:pypi/pandas-market-calendars@5.4.0",
+            "UID": "26d18d54e546556d"
+          },
+          "Version": "5.4.0",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/pandas_market_calendars-5.4.0.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "peewee",
+          "Identifier": {
+            "PURL": "pkg:pypi/peewee@4.0.4",
+            "UID": "3e952e93cce08b13"
+          },
+          "Version": "4.0.4",
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/peewee-4.0.4.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "pillow",
+          "Identifier": {
+            "PURL": "pkg:pypi/pillow@13.0.0",
+            "UID": "c80b65044bf88411"
+          },
+          "Version": "13.0.0",
+          "Licenses": [
+            "MIT-CMU"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/pillow-13.0.0.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "platformdirs",
+          "Identifier": {
+            "PURL": "pkg:pypi/platformdirs@4.9.4",
+            "UID": "c12de275150bd6d5"
+          },
+          "Version": "4.9.4",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/platformdirs-4.9.4.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "protobuf",
+          "Identifier": {
+            "PURL": "pkg:pypi/protobuf@7.34.1",
+            "UID": "46a60ef41d3f49ba"
+          },
+          "Version": "7.34.1",
+          "Licenses": [
+            "BSD-3-Clause"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/protobuf-7.34.1.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "pycparser",
+          "Identifier": {
+            "PURL": "pkg:pypi/pycparser@3.0",
+            "UID": "e1252a8fc804db1e"
+          },
+          "Version": "3.0",
+          "Licenses": [
+            "BSD-3-Clause"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/pycparser-3.0.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "pydantic",
+          "Identifier": {
+            "PURL": "pkg:pypi/pydantic@2.13.4",
+            "UID": "9c0414c89ec1b6a9"
+          },
+          "Version": "2.13.4",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/pydantic-2.13.4.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "pydantic-settings",
+          "Identifier": {
+            "PURL": "pkg:pypi/pydantic-settings@2.14.2",
+            "UID": "18d4e8711fb5cc1"
+          },
+          "Version": "2.14.2",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/pydantic_settings-2.14.2.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "pydantic_core",
+          "Identifier": {
+            "PURL": "pkg:pypi/pydantic-core@2.46.4",
+            "UID": "abb7ffe8e7744adc"
+          },
+          "Version": "2.46.4",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/pydantic_core-2.46.4.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "pyluach",
+          "Identifier": {
+            "PURL": "pkg:pypi/pyluach@2.3.0",
+            "UID": "6beaa75452188278"
+          },
+          "Version": "2.3.0",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/pyluach-2.3.0.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "python-dateutil",
+          "Identifier": {
+            "PURL": "pkg:pypi/python-dateutil@2.9.0.post0",
+            "UID": "f8462eb573af85ab"
+          },
+          "Version": "2.9.0.post0",
+          "Licenses": [
+            "BSD-3-Clause",
+            "Apache-2.0"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/python_dateutil-2.9.0.post0.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "python-dotenv",
+          "Identifier": {
+            "PURL": "pkg:pypi/python-dotenv@1.2.2",
+            "UID": "3fede14777ced345"
+          },
+          "Version": "1.2.2",
+          "Licenses": [
+            "BSD-3-Clause"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/python_dotenv-1.2.2.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "pytz",
+          "Identifier": {
+            "PURL": "pkg:pypi/pytz@2026.1.post1",
+            "UID": "a32eba1ac047b020"
+          },
+          "Version": "2026.1.post1",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/pytz-2026.1.post1.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "reportlab",
+          "Identifier": {
+            "PURL": "pkg:pypi/reportlab@4.5.1",
+            "UID": "6b38d734d1483c38"
+          },
+          "Version": "4.5.1",
+          "Licenses": [
+            "BSD-3-Clause"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/reportlab-4.5.1.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "requests",
+          "Identifier": {
+            "PURL": "pkg:pypi/requests@2.33.1",
+            "UID": "95b53b8fd1b971e"
+          },
+          "Version": "2.33.1",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/requests-2.33.1.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "rich",
+          "Identifier": {
+            "PURL": "pkg:pypi/rich@14.3.3",
+            "UID": "2859825c6cd2b63d"
+          },
+          "Version": "14.3.3",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/rich-14.3.3.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "scikit-learn",
+          "Identifier": {
+            "PURL": "pkg:pypi/scikit-learn@1.8.0",
+            "UID": "4e52f958895e207f"
+          },
+          "Version": "1.8.0",
+          "Licenses": [
+            "BSD-3-Clause"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/scikit_learn-1.8.0.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "scipy",
+          "Identifier": {
+            "PURL": "pkg:pypi/scipy@1.17.1",
+            "UID": "89b1cb7c2d2845ed"
+          },
+          "Version": "1.17.1",
+          "Licenses": [
+            "BSD-3-Clause"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/scipy-1.17.1.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "six",
+          "Identifier": {
+            "PURL": "pkg:pypi/six@1.17.0",
+            "UID": "3c749e9680577add"
+          },
+          "Version": "1.17.0",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/six-1.17.0.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "soupsieve",
+          "Identifier": {
+            "PURL": "pkg:pypi/soupsieve@4.1.1",
+            "UID": "29073739d1b17b9c"
+          },
+          "Version": "4.1.1",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/soupsieve-4.1.1.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "threadpoolctl",
+          "Identifier": {
+            "PURL": "pkg:pypi/threadpoolctl@3.6.0",
+            "UID": "aed2d24d79fa5fc4"
+          },
+          "Version": "3.6.0",
+          "Licenses": [
+            "BSD-3-Clause"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/threadpoolctl-3.6.0.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "toolz",
+          "Identifier": {
+            "PURL": "pkg:pypi/toolz@1.1.0",
+            "UID": "751295d6c49b4bff"
+          },
+          "Version": "1.1.0",
+          "Licenses": [
+            "BSD-3-Clause"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/toolz-1.1.0.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "typing-inspection",
+          "Identifier": {
+            "PURL": "pkg:pypi/typing-inspection@0.4.2",
+            "UID": "ec20700227cb2f0f"
+          },
+          "Version": "0.4.2",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/typing_inspection-0.4.2.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "typing_extensions",
+          "Identifier": {
+            "PURL": "pkg:pypi/typing-extensions@4.15.0",
+            "UID": "277d553b4964b1ba"
+          },
+          "Version": "4.15.0",
+          "Licenses": [
+            "PSF-2.0"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/typing_extensions-4.15.0.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "tzdata",
+          "Identifier": {
+            "PURL": "pkg:pypi/tzdata@2026.2",
+            "UID": "6f39d18990e5dd37"
+          },
+          "Version": "2026.2",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/tzdata-2026.2.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "urllib3",
+          "Identifier": {
+            "PURL": "pkg:pypi/urllib3@2.8.0",
+            "UID": "4a304fd1825f5c2e"
+          },
+          "Version": "2.8.0",
+          "Licenses": [
+            "MIT"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/urllib3-2.8.0.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "websockets",
+          "Identifier": {
+            "PURL": "pkg:pypi/websockets@16.0",
+            "UID": "2f1be4738e97260"
+          },
+          "Version": "16.0",
+          "Licenses": [
+            "BSD-3-Clause"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/websockets-16.0.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        },
+        {
+          "Name": "yfinance",
+          "Identifier": {
+            "PURL": "pkg:pypi/yfinance@1.2.1",
+            "UID": "8f95590eedd25bf7"
+          },
+          "Version": "1.2.1",
+          "Licenses": [
+            "Apache-2.0"
+          ],
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "FilePath": "usr/local/lib/python3.12/site-packages/yfinance-1.2.1.dist-info/METADATA",
+          "AnalyzedBy": "python-pkg"
+        }
+      ],
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "CVE-2026-137940",
+          "VendorIDs": [
+            "GHSA-rr9w-vmjp-9cg9"
+          ],
+          "PkgName": "pillow",
+          "PkgPath": "usr/local/lib/python3.12/site-packages/pillow-13.0.0.dist-info/METADATA",
+          "PkgIdentifier": {
+            "PURL": "pkg:pypi/pillow@13.0.0",
+            "UID": "c80b65044bf88411"
+          },
+          "InstalledVersion": "13.0.0",
+          "Status": "affected",
+          "Layer": {
+            "Digest": "sha256:a23f3bc7aefdcb5d1b299392882840541250ff259a915d687bbd4c617239ac39",
+            "DiffID": "sha256:159b211259239c3e043a96e08cea1692f4ded0a3c21cab63aee276da099f9bfe"
+          },
+          "SeveritySource": "ghsa",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2026-137940",
+          "DataSource": {
+            "ID": "ghsa",
+            "Name": "GitHub Security Advisory pip",
+            "URL": "https://github.com/advisories?query=type%3Areviewed+ecosystem%3Apip"
+          },
+          "Fingerprint": "sha256:021ea8f2af0d2d84902e49e1e7e89e409e06ab4ee57d8df7b33a20272a71ebea",
+          "Title": "pillow: pillow: Denial of Service via integer overflow in ImageMath division",
+          "Description": "Pillow before 13.1.0 contains an integer overflow in the ImageMath integer divide and modulo operators (DIV_I and MOD_I in src/_imagingmath.c), which guard only against a zero divisor, so dividing INT32_MIN by -1 raises a hardware divide exception. Attackers can supply a crafted TIFF that decodes to a mode I image containing INT32_MIN, crashing applications that run an ImageMath divide or modulo with a -1 operand on it.",
+          "Severity": "MEDIUM",
+          "CweIDs": [
+            "CWE-190"
+          ],
+          "VendorSeverity": {
+            "ghsa": 2,
+            "redhat": 2
+          },
+          "CVSS": {
+            "ghsa": {
+              "V40Vector": "CVSS:4.0/AV:L/AC:H/AT:P/PR:N/UI:P/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N",
+              "V40Score": 5.7
+            },
+            "redhat": {
+              "V3Vector": "CVSS:3.1/AV:L/AC:H/PR:N/UI:R/S:U/C:N/I:N/A:H",
+              "V3Score": 4.7
+            }
+          },
+          "References": [
+            "https://access.redhat.com/security/cve/CVE-2026-137940",
+            "https://advisory.echohq.com/cve/CVE-2026-137940",
+            "https://github.com/python-pillow/Pillow",
+            "https://github.com/python-pillow/Pillow/commit/f1d7ae17507a9131ee5f7599dd045a6ef4d40e08",
+            "https://github.com/python-pillow/Pillow/pull/10641",
+            "https://github.com/python-pillow/Pillow/security/advisories/GHSA-rr9w-vmjp-9cg9",
+            "https://nvd.nist.gov/vuln/detail/CVE-2026-137940",
+            "https://www.cve.org/CVERecord?id=CVE-2026-137940"
+          ],
+          "PublishedDate": "2026-11-27T14:17:05.01Z",
+          "LastModifiedDate": "2026-12-01T20:18:55.787Z"
+        }
+      ]
+    }
+  ]
+}

@@ -19,6 +19,56 @@ def test_bad_sqlite_source_is_never_compiled():
         verified_source(b'corrupted release bytes')
 
 
+def _runtime_local(tmp_path):
+    local = tmp_path/'usr/local'
+    (local/'bin').mkdir(parents=True)
+    (local/'bin/python3.12').write_bytes(b'python')
+    (local/'bin/sqlite3').write_bytes(b'sqlite shell')
+    return local
+
+
+def test_base_supplied_os_libraries_are_recorded_not_copied(tmp_path, monkeypatch):
+    from subprocess import CompletedProcess
+    from strategy_integrity import strict_json
+    from deploy.runtime import collect_runtime
+    local = _runtime_local(tmp_path)
+    monkeypatch.setattr(collect_runtime, 'OS_LIBS_FROM_BASE', True)
+    monkeypatch.setattr(collect_runtime.subprocess, 'run', lambda command, **kwargs: CompletedProcess(
+        command, 0, stdout='libc.so.6 => /lib/aarch64-linux-gnu/libc.so.6 (0x001)\n'
+                            'libz.so.1 => /lib/aarch64-linux-gnu/libz.so.1 (0x002)\n', stderr=''))
+    root = tmp_path/'runtime'
+    collect_runtime.collect(root=root, local=local)
+    assert not list(root.rglob('libc.so.6')) and not list(root.rglob('libz.so.1'))
+    assert not (root/'var/lib/dpkg').exists()
+    assert strict_json(root/'usr/local/share/regime/os-libraries-from-base.json') == dict(
+        supplied_by='pinned runtime base image', libraries=['libc.so.6', 'libz.so.1'])
+
+
+def test_runtime_base_refuses_a_library_it_does_not_supply(tmp_path, monkeypatch):
+    from subprocess import CompletedProcess
+    from deploy.runtime import collect_runtime
+    local = _runtime_local(tmp_path)
+    monkeypatch.setattr(collect_runtime, 'OS_LIBS_FROM_BASE', True)
+    monkeypatch.setattr(collect_runtime.subprocess, 'run', lambda command, **kwargs: CompletedProcess(
+        command, 0, stdout='libssl.so.3 => /usr/lib/aarch64-linux-gnu/libssl.so.3 (0x001)\n', stderr=''))
+    with pytest.raises(ValueError, match='Runtime base does not supply'):
+        collect_runtime.collect(root=tmp_path/'runtime', local=local)
+
+
+def test_debian_provenance_still_applies_when_the_base_does_not_supply_libraries(tmp_path, monkeypatch):
+    from subprocess import CompletedProcess
+    from deploy.runtime import collect_runtime
+    local = _runtime_local(tmp_path)
+    monkeypatch.setattr(collect_runtime, 'OS_LIBS_FROM_BASE', False)
+    monkeypatch.setattr(collect_runtime.subprocess, 'run', lambda command, **kwargs: CompletedProcess(
+        command, 0 if command[0] == 'ldd' else 1,
+        stdout='libssl.so.3 => /usr/lib/aarch64-linux-gnu/libssl.so.3 (0x001)\n' if command[0] == 'ldd' else '',
+        stderr='dpkg-query: no path found matching pattern'))
+    monkeypatch.setattr(collect_runtime, 'copy_native', lambda source, root: root/str(source).lstrip('/'))
+    with pytest.raises(ValueError, match='lacks package provenance'):
+        collect_runtime.collect(root=tmp_path/'runtime', local=local)
+
+
 def test_dynamic_loader_retains_execution_permission(tmp_path):
     source = tmp_path/'loader.so'
     source.write_bytes(b'executable-loader-fixture')

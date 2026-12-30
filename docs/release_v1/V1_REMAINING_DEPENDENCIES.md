@@ -1,5 +1,14 @@
 # Release evidence and remaining dependencies
 
+## Update, 30 December 2026
+
+The 22 December decision below describes build `82ede712…` and still governs it. A later
+candidate, `regime-pilot:wolfi-cand2`, built on Chainguard Wolfi (`glibc` 2.44) instead of
+Debian 13, returns `PASSED_IMAGE_VULNERABILITY_GATE` with `unresolved_count: 0`. Its scan,
+SBOM, verdict and contents probe are in `docs/release_v1/wolfi_candidate/`. It was built and
+scanned locally and has not been pushed, so the release stays on hold until the digest that
+ships is the digest that was scanned.
+
 ## Candidate decision on 22 December 2026
 
 **Hold release.** The source-only candidate came from a modified working

@@ -1,0 +1,74 @@
+{
+  "audit_baseline": "docs/production_readiness/readiness_scorecard.json \u2014 revision 0bc55415, 1765 tests, security gate FAILED, 46/100",
+  "candidate": {
+    "base": "cgr.dev/chainguard/wolfi-base@sha256:2784fca8e78c1f0625487a63bc01b0c86c5fe66c1f3f67ed6bbed48aa6f16200",
+    "built": "2026-12-30T22:30:21.803672131+01:00",
+    "evidence": "docs/release_v1/wolfi_candidate/",
+    "gate": {
+      "findings": 1,
+      "production_approval": true,
+      "sbom_components": 80,
+      "sbom_sha256": "c28901a1cc4c97a9b110a188304049d50f48bfd9d381e4e29598f743caf03323",
+      "scan_sha256": "1e5c5c82581142b3c59c2ef4fbfd6b6b71f6711b3d833c25faa792cf647a4caa",
+      "status": "PASSED_IMAGE_VULNERABILITY_GATE",
+      "unresolved_count": 0,
+      "verdict_created_at": "2026-12-30T22:30:59.110948+01:00"
+    },
+    "identity": "regime-pilot@sha256:2155b52f9a0bfb5902dda79341bf37d82c1b5d66b8ee083cbb6c0941424841ca",
+    "image_id": "sha256:2155b52f9a0bfb5902dda79341bf37d82c1b5d66b8ee083cbb6c0941424841ca",
+    "in_image_spdx_records": 32,
+    "note": "Locally built and scanned; Gate R requires the same checks on the pushed digest.",
+    "os_libraries_from_base": 14,
+    "platform": "linux/arm64",
+    "pushed": false,
+    "size_mb": 169.9,
+    "tag": "regime-pilot:wolfi-cand2",
+    "user": "10001:10001"
+  },
+  "evidence_files": {
+    "README.md": "5b46bc6efe7e7786630fff5488b6e14b383239bb011d2c6556e43e7880a65d63",
+    "image-probe.json": "58a2e20d3998170c8e2649b03504626cd201452fbc5d20fefbd52561c63722ae",
+    "image-scan-verdict.json": "cb8384b4be88eafa6c2cb4021bfceb7b39dd8136be69808eb8e38f5c833a5c95",
+    "sbom.cdx.json": "c28901a1cc4c97a9b110a188304049d50f48bfd9d381e4e29598f743caf03323",
+    "trivy-scan.json": "1e5c5c82581142b3c59c2ef4fbfd6b6b71f6711b3d833c25faa792cf647a4caa"
+  },
+  "findings_addressed_in_code": {
+    "IR-01": "observation_watchdog.deliver_once plus the PAPER_SMTP_* channel",
+    "IR-02": "severity, occurrence counting, closure history, --list/--close CLI",
+    "IR-03": "SEV1/SEV2/SEV3 ranking by first broken link",
+    "IR-04": "watchdog_watch.py and deploy/com.regime.watchdog-watch.plist",
+    "Obs-01": "same delivery path",
+    "SC-01": "same advisory; closed in the candidate, not in the Dependabot queue",
+    "SEC-02": "runtime base moved to Wolfi (glibc 2.44); 0 HIGH/CRITICAL in the candidate"
+  },
+  "gates": {
+    "H": {
+      "detail": "Still one laptop; no hosted VM, no offsite restore",
+      "status": "open"
+    },
+    "L": {
+      "detail": "No LICENSE, no executed legal advice, no versioned disclaimer shipped",
+      "status": "open"
+    },
+    "O": {
+      "detail": "Severity, closure, delivery and watchdog-watch landed in code; no message has reached a human (AT-32)",
+      "status": "open"
+    },
+    "R": {
+      "detail": "Wolfi work was uncommitted at the time of the audit; clean-clone validation outstanding",
+      "status": "open"
+    },
+    "S": {
+      "detail": "PASSED_IMAGE_VULNERABILITY_GATE, 0 unresolved HIGH/CRITICAL; repeat on the pushed digest",
+      "status": "closed_on_candidate"
+    }
+  },
+  "generated_at": "2026-12-30",
+  "scope": "Changes landed after the production-readiness audit of the same date",
+  "test_suite": {
+    "command": ".venv/bin/python -m pytest -q",
+    "duration_seconds": 300.14,
+    "exit_code": 0,
+    "passed": 1780
+  }
+}
