@@ -1,16 +1,30 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'sha256-__SCRIPT_HASH__'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>Regime · Invited research pilot</title><style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f2f6f3;color:#17382c;font:16px/1.5 system-ui,sans-serif}main{margin:24px;width:min(440px,calc(100% - 48px));padding:36px;background:white;border:1px solid #c7d6cd;border-radius:18px}h1{font-size:28px;margin:8px 0}label{display:block;margin:18px 0 6px;font-weight:600}input,button{font:inherit;width:100%;padding:12px;border:1px solid #738b7a;border-radius:7px}button{margin-top:24px;background:#195c45;color:white;font-weight:650;cursor:pointer}button:disabled{opacity:.6}input:focus,button:focus{outline:3px solid #bd983d;outline-offset:3px}.small{font-size:14px;color:#455f50}#status{min-height:24px;color:#922f23}a{color:#195c45}
-body{background:#0b1120;color:#f1f5f9;font-family:Inter,system-ui,sans-serif}
-main{background:#162236;border:1px solid #2b3a50;border-radius:12px}
-body :is(.small,p,label){color:#a8b5c9}
-input{color-scheme:dark;background:#1e293b;color:#f1f5f9;border-color:#8493aa;border-radius:8px}
-button{color:white;background:#0f766e;border-radius:8px}
-button:hover{background:#115e59}
-:is(button,input):focus-visible{outline:3px solid #2dd4bf;outline-offset:3px}
-#status{color:#fb7185}
-body.day{background:#f4f7fb;color:#0f172a}
-.day main{background:white;border-color:#dce3ed}
-.day :is(.small,p,label){color:#475569}
-.day input{background:#f8fafc;color:#0f172a;color-scheme:light}
-.day #status{color:#b91c1c}
-</style></head><body data-mode="__MODE__"><main><div class="small">REGIME · PRIVATE RESEARCH PILOT</div><h1 id="title">Sign in</h1><p id="description">Invitation-only access. This workspace uses shared research examples and does not submit trades.</p><form id="auth-form"><div id="username-field"><label for="username">Username</label><input id="username" name="username" autocomplete="username" maxlength="128" required></div><label id="password-label" for="password">Password</label><input id="password" type="password" name="password" autocomplete="current-password" minlength="12" maxlength="256" required><div id="new-password-field" hidden><label for="new-password">New password</label><input id="new-password" type="password" autocomplete="new-password" minlength="12" maxlength="256"><label for="confirm-password">Repeat new password</label><input id="confirm-password" type="password" autocomplete="new-password" minlength="12" maxlength="256"></div><button id="submit" type="submit">Sign in</button><p id="status" role="status" aria-live="polite"></p></form><p class="small">No public registration. For access or password recovery, contact your operator.</p></main><script>__SCRIPT__</script></body></html>
+/* Sovereign Intelligence · the sign-in page carries the same protocol as the
+   Atlas Ocean shell: gold monogram, serif wordmark, serif display title,
+   uppercase gold eyebrow, 12px panel, 6px fields and a 2px accent focus ring. */
+*{box-sizing:border-box}
+:root{--bg:#06131c;--surface:#102630;--elev:#173743;--line:#294450;--line-strong:#698895;--fg:#e0eef2;--muted:#a2bbc5;--accent:#4dc9bd;--gold:#c9aa72;--bad:#e48288;--serif:Georgia,"Times New Roman",serif}
+body.day{--bg:#eae8df;--surface:#fcfbf7;--elev:#e6e8df;--line:#d4d8cf;--line-strong:#78847b;--fg:#20312b;--muted:#56685e;--accent:#203d35;--gold:#7a5a22;--bad:#a73546}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--fg);font:13px/1.55 Inter,system-ui,sans-serif}
+main{margin:24px;width:min(430px,calc(100% - 48px));padding:28px 30px 24px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.monogram{grid-row:span 2;width:37px;height:37px;border:1px solid var(--gold);border-radius:50%;font:27px/1 var(--serif);color:var(--gold);display:grid;place-items:center;position:relative}
+.monogram:after{content:"";position:absolute;inset:5px;border:1px solid var(--gold);opacity:.28;border-radius:50%}
+.brand{display:grid;grid-template-columns:auto 1fr;column-gap:13px;row-gap:3px;align-items:center;padding:0 0 22px}
+.brand strong{display:block;font-family:var(--serif);font-weight:500;letter-spacing:5.5px;font-size:25px;color:var(--gold)}
+.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:1.55px}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:1.6px;text-transform:uppercase;color:var(--gold);margin:0 0 9px}
+h1{font:400 clamp(31px,4vw,42px)/1.05 var(--serif);letter-spacing:-.036em;margin:0 0 9px}
+#description{margin:0 0 4px;color:var(--muted);max-width:56ch}
+label{display:block;margin:18px 0 6px;font-size:13px;font-weight:500;color:var(--muted)}
+input,button{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+input{border-color:var(--line-strong);color-scheme:dark}
+.day input{color-scheme:light}
+input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+button{margin-top:22px;border-color:var(--accent);background:var(--elev);color:var(--accent);font-weight:600;cursor:pointer}
+button:hover{background:var(--surface)}
+button:disabled{opacity:.6;cursor:progress}
+.small{font-size:11px;color:var(--muted)}
+#status{min-height:21px;margin:12px 0 0;color:var(--bad)}
+a{color:var(--accent)}
+@media (max-width:520px){main{margin:16px;padding:22px 20px}h1{font-size:29px}}
+</style></head><body data-mode="__MODE__"><main><div class="brand"><div class="monogram" aria-hidden="true"><span>R</span></div><strong>REGIME</strong><small>SOVEREIGN INTELLIGENCE · PRIVATE RESEARCH</small></div><p class="eyebrow">Private research workspace</p><h1 id="title">Sign in</h1><p id="description">Invitation-only access. This workspace uses shared research examples and does not submit trades.</p><form id="auth-form"><div id="username-field"><label for="username">Username</label><input id="username" name="username" autocomplete="username" maxlength="128" required></div><label id="password-label" for="password">Password</label><input id="password" type="password" name="password" autocomplete="current-password" minlength="12" maxlength="256" required><div id="new-password-field" hidden><label for="new-password">New password</label><input id="new-password" type="password" autocomplete="new-password" minlength="12" maxlength="256"><label for="confirm-password">Repeat new password</label><input id="confirm-password" type="password" autocomplete="new-password" minlength="12" maxlength="256"></div><button id="submit" type="submit">Sign in</button><p id="status" role="status" aria-live="polite"></p></form><p class="small">No public registration. For access or password recovery, contact your operator.</p></main><script>__SCRIPT__</script></body></html>

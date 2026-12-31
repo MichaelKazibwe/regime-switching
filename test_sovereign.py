@@ -153,3 +153,29 @@ let page='portfolio';
 })().catch(err=>{console.error(err);process.exitCode=1});
 """
     subprocess.run([node, "-"], input=refresh + harness, text=True, check=True, timeout=30)
+
+
+def test_login_field_contrast():
+    """Check both sides of the border and the offset focus ring."""
+    login = (ROOT / "pilot/login.html").read_text()
+    assert "input{border-color:var(--line-strong)" in login
+
+    def luminance(color):
+        channels = (value / 255 for value in bytes.fromhex(color))
+        linear = [
+            c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+            for c in channels
+        ]
+        return sum(a * b for a, b in zip(linear, (0.2126, 0.7152, 0.0722))) + 0.05
+
+    for selector in (":root", "body.day"):
+        block = login.split(selector + "{", 1)[1].split("}", 1)[0]
+        colors = dict(re.findall(r"--([a-z-]+):#([0-9a-f]{6})", block))
+        for token, adjacent, minimum in (
+            ("line-strong", "surface", 3),
+            ("line-strong", "bg", 3),
+            ("accent", "surface", 3),
+            ("gold", "surface", 4.5),
+        ):
+            a, b = luminance(colors[token]), luminance(colors[adjacent])
+            assert max(a, b) / min(a, b) >= minimum, (selector, token, adjacent)

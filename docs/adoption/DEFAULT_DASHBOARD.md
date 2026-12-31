@@ -26,6 +26,16 @@ World Bank, World Development Indicators, [annual real GDP growth](https://data.
 
 The sources object in pilot/atlas.json records each URL and original SHA-256. To rebuild with the same files, place them in var/adoption as earth.json, NY.GDP.MKTP.KD.ZG.json and FP.CPI.TOTL.ZG.json. Run .venv/bin/python sovereign_atlas.py. Review hashes, vintages and changed coverage before accepting updates. Run the tests and browser procedure in ACCEPTANCE.md. For development startup use its existing local preview command. Historical acceptance measurements in that document describe the earlier alternate-shell milestone.
 
+## Design protocol
+
+The classic specialist workspace and sign-in page use the Sovereign Georgia display face, uppercase gold labels, 12px panels, 6px controls and a 2px focus outline with a 3px offset. The dark classic rail keeps its gold brand and focus outline. The classic topbar breadcrumb retains sentence case. Sign-in and password change share the same template. Use `--line-strong` for field boundaries and reserve `--line` for subtle separators.
+
+The classic shell loads investor.css, pilot.css and decision-workspace.css in that order. The screen rules under `html body[data-atmosphere]` leave the separate Sovereign shell and print output alone. The scoped hero and intelligence-strip override takes precedence over the link colour without changing anchors or the 4px accent border. Atlas gold #c9aa72 measures 7.94:1 on #081b25 and 6.24:1 on #12303e. Ivory gold #7a5a22 measures 5.00:1 on #e5e5dc and 6.12:1 on the lighter #fcfbf7 sign-in panel.
+
+The classic tables use 11px medium headers and generally 12px body text. Padding depends on the table and density setting. Ivory uses dark text on light surfaces. Horizontal scrolling stays inside wide table wrappers.
+
+The pilot presentation files are outside the dashboard source seal. `dashboard_publication.py` also fingerprints viewer sources and calls `strategy_integrity.seal_dashboard` to bind the payload, HTML, source hashes and PDF evidence. Changes to sealed sources require separate review. A pilot restyle requires no republication.
+
 ## Rollback
 
 For immediate access use /classic. To undo the default change, use the previous checkpoint e208e94 in an isolated worktree with the same authenticated pilot configuration, after stopping the current process. No research state or credentials need to be rewritten. Do not run two servers against the same state simultaneously.

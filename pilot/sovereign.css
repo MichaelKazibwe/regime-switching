@@ -27,3 +27,8 @@
 .pub-strip{display:flex;gap:6px;max-width:100%;overflow:auto;margin:8px 0}
 .pub-strip button{color:var(--fg);background:var(--panel);padding:4px;border:1px solid var(--line);border-radius:5px}
 .pub-strip img{display:block;width:52px;max-width:none}
+
+/* Keep the reference block intact. Only interactive fields need stronger lines. */
+:root{--line-strong:#698895}
+:root.light-palette{--line-strong:#78847b}
+body :is(input[type=number],input[type=search],input[type=text],.pub-grid select,.pub-grid input:not([type=checkbox])){border-color:var(--line-strong)}

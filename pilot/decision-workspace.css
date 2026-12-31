@@ -378,3 +378,130 @@ html body .si-desk .section-link {padding:0;color:var(--link);margin:0}
   html body[data-atmosphere] .market-tile .market-positive {color:var(--positive)}
   html body[data-atmosphere] .market-tile svg {stroke:var(--accent)}
 }
+
+/* Sovereign Intelligence · the design protocol the Sovereign pages are built on,
+   carried into every specialist workspace reached from them. The values are the
+   ones in pilot/sovereign.css: a serif display title, gold eyebrows, 12px cards,
+   6px controls, 13px navigation, 11px table headers and a 2px accent focus ring.
+   The rail is always dark, so its gold never follows the light palettes. */
+@media screen {
+  html body[data-atmosphere] {
+    --serif: Georgia, "Times New Roman", serif;
+    --rail-gold: #c9aa72;
+    --eyebrow: #c9aa72;
+  }
+  html body[data-atmosphere="ivory"], html body[data-atmosphere="platinum"] {--eyebrow: #7a5a22}
+
+  /* Display title and section labels. */
+  html body[data-atmosphere] .topbar .eyebrow {
+    font-size: 13px; font-weight: 400; letter-spacing: normal; text-transform: none;
+    color: var(--secondary); margin: 0 0 4px;
+  }
+  html body[data-atmosphere] .eyebrow {
+    font-size: 11px; font-weight: 600; letter-spacing: 1.6px;
+    text-transform: uppercase; color: var(--eyebrow); margin: 0 0 9px;
+  }
+  /* dashboard/investor.css colours the hero and strip eyebrows with the link
+     teal. The protocol keeps every eyebrow gold; the 4px accent left border on
+     those containers still marks them. */
+  html body[data-atmosphere] main :is(.growth-hero,.intelligence-strip) .eyebrow {
+    color: var(--eyebrow);
+  }
+  html body[data-atmosphere] .topbar h1 {
+    font: 400 clamp(31px, 3.2vw, 46px)/1.05 var(--serif);
+    letter-spacing: -.036em; margin: 4px 0 9px;
+  }
+  html body[data-atmosphere] .subtitle {
+    font-size: 13px; line-height: 1.55; color: var(--secondary); max-width: 680px;
+  }
+  html body[data-atmosphere] :is(.panel-head h2,.section-heading h2,.card-head h2) {
+    font-size: 17px; font-weight: 600; letter-spacing: -.3px;
+  }
+
+  /* Surfaces and controls. */
+  html body[data-atmosphere] :is(.panel,.card) {
+    border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow);
+  }
+  html body[data-atmosphere] .card {padding: 17px 18px}
+  html body[data-atmosphere] .button,
+  html body[data-atmosphere] :is(.button:not(.quiet),button[type=submit]:not(.quiet)) {
+    border-radius: 6px; padding: 10px 14px; font-size: 13px;
+  }
+  html body[data-atmosphere] :is(main select,main input:not([type=checkbox]):not([type=radio]),main textarea) {
+    border-radius: 6px; font-size: 13px;
+  }
+  html body[data-atmosphere] :is(main,.card,.panel) :is(table,td) {font-size: 12px}
+  html body[data-atmosphere] :is(main,.card,.panel) th {
+    font-size: 11px; font-weight: 500; letter-spacing: .2px;
+    color: var(--secondary); background: var(--surface-soft);
+  }
+
+  /* The mode strip reads as a context bar, not a second title: the serif
+     display title above it stays the loudest thing on the page. */
+  html body[data-atmosphere] .sovereign {
+    min-height: 47px; padding: 6px 0; margin: 0 0 14px; gap: 6px 14px;
+    border: 0; border-bottom: 1px solid var(--border); align-items: center;
+  }
+  html body[data-atmosphere] .sovereign strong {
+    font: 400 12px/1.4 Inter, system-ui, sans-serif; letter-spacing: .01em;
+    color: var(--secondary); white-space: nowrap;
+  }
+  html body[data-atmosphere] :is(.mode-list,.mode-links) button {
+    font-size: 12px; padding: 5px 9px; border-radius: 6px;
+  }
+
+  /* Rail: brand, workspace label and navigation. */
+  html body[data-atmosphere] .sidebar {padding: 23px 13px 15px}
+  html body[data-atmosphere] .sidebar .brand {
+    font-family: var(--serif); font-weight: 500; letter-spacing: 4.5px;
+    font-size: 23px; color: var(--rail-gold);
+  }
+  /* The rail glyph becomes the Sovereign monogram: a 37px gold ring. */
+  html body[data-atmosphere] .sidebar .brand-mark {
+    width: 37px; height: 37px; flex: none; display: grid; place-items: center;
+    border: 1px solid var(--rail-gold); border-radius: 50%; position: relative;
+    background: none; color: var(--rail-gold); font-size: 17px; line-height: 1;
+    letter-spacing: 0;
+  }
+  html body[data-atmosphere] .sidebar .brand-mark:after {
+    content: ''; position: absolute; inset: 5px; border: 1px solid var(--rail-gold);
+    border-radius: 50%; opacity: .28;
+  }
+  html body[data-atmosphere] .sidebar .brand-dot {color: var(--rail-gold); margin-left: -4px}
+  html body[data-atmosphere] .workspace-label {
+    font-size: 11px; letter-spacing: 1px; color: var(--rail-gold);
+    margin: 18px 10px 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  }
+  html body[data-atmosphere] .hub-button {
+    border-radius: 7px; padding: 10px; gap: 10px; font-size: 13px; font-weight: 500;
+  }
+  html body[data-atmosphere] .hub-button.active {
+    color: var(--ink); background: var(--hover); border-color: transparent;
+    box-shadow: inset 2px 0 var(--rail-gold);
+  }
+  html body[data-atmosphere] .workspace-subnav .nav {
+    border-radius: 7px; padding: 8px 12px; font-size: 13px;
+  }
+  html body[data-atmosphere] .workspace-subnav .nav.active {
+    background: var(--hover); color: var(--ink); box-shadow: inset 0 -2px var(--accent);
+  }
+  html body[data-atmosphere] footer {
+    font-size: 10px; letter-spacing: .25px; color: var(--secondary);
+  }
+
+  /* One focus ring for both shells: 2px accent, 3px offset, no halo. */
+  html body[data-atmosphere] :is(a,button,input,select,summary,textarea,[tabindex]):focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 3px; box-shadow: none;
+  }
+  html body[data-atmosphere] .sidebar :focus-visible {outline-color: var(--rail-gold)}
+  html body[data-atmosphere] #workspace h1:focus-visible {outline: none; box-shadow: none}
+
+  @media (max-width: 650px) {
+    html body[data-atmosphere] .sidebar nav .hub-button {
+      padding-inline: 3px; gap: 4px; font-size: 12px;
+    }
+  }
+  @media (max-width: 700px) {
+    html body[data-atmosphere] .topbar h1 {font-size: 27px; letter-spacing: -.6px}
+  }
+}

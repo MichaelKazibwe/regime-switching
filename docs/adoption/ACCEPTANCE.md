@@ -107,3 +107,19 @@ See var/adoption/comparison.png and pairs/ within that directory. Reference on l
 | workspace | 0.15% | 0.15% |
 | universe | 0.35% | 0.35% |
 | models | 24.17% | 24.17% |
+
+## Design protocol checkpoint · 31 December 2026
+
+Chromium 159 on the authenticated loopback preview covered sign-in, 19 Sovereign pages and 14 classic views including proposal analysis. The 34 captures and three metadata entries in the private report recorded no HTTP errors, page exceptions, console errors or document overflow. Navigating away during loading can cancel pending requests. The earlier 36-entry report omitted proposal analysis. Keep browser artifacts local under `var/`.
+
+Across 19 widths from 320 to 1920px in Atlas and Ivory, the classic title measured 46px at 1440, 31px at 900 and 27px at 700. Sign-in measured 42px at 1440, 31px at 700 and 29px at 520. The context bar measured 55px at 1440, 198px at 520 and 245px at 320. It wraps before the 760px layout change. Narrow navigation uses less horizontal padding to keep labels intact.
+
+The classic workspace contained 29 eyebrow nodes at initial measurement and 35 after more panels loaded, including hidden panels. They used 11px uppercase text at weight 600, 1.6px tracking and the palette gold. Count visible cells separately from cached tables. Decision home had nine visible cells, holdings 16, cycle lab 132, risk and evidence zero and macro 870 for this snapshot.
+
+Login border contrast against panel and field rose from 1.52:1 against the Atlas panel to 4.14:1 against the panel and 4.97:1 against the field. Ivory rose from 1.40:1 against the panel to 3.77:1 and 3.18:1 respectively. Keyboard focus on the username field measured 7.75:1 in Atlas and 11.39:1 in Ivory against the panel. These checks do not establish WCAG conformance.
+
+### Reading the macro monitor
+
+For the 30 December 2026 market session, the fourth quarter had 42 valid US regime classifications across 63 sessions. The captured ALFRED CPIAUCSL record for October 2025 has an empty value. From 11 November through 10 December 2026 the latest available CPI month was October 2026, so its exact year-earlier comparison was missing. The monitor displayed 21 unavailable regimes and one additional occurrence of “Unavailable” in the explanatory text. The adjacent 0.64 and 0.67 are 10-year minus 3-month Treasury spreads in percentage points.
+
+The daily monitor retains valid component observations. Invalid sessions are excluded from regime frequencies and eligible training pairs. The strategy code explicitly flags unavailable inputs and applies a defensive fallback, including a zero exposure factor in the simulation. The missing CPI observation is never recorded as a zero CPI level. Review historical vintage gaps separately before expanding coverage.
