@@ -1,8 +1,14 @@
 # MASTER — Production Execution Command
 
-**Decision on the record: NO-GO** (doc 25). **Nothing in this document has been executed.** The
-audit that produced it was read-only: no code, state, configuration or git history was changed, and
-no commits were made.
+**Decision on the record: NO-GO** (doc 25). **The audit that produced this document was read-only:**
+no code, state, configuration or git history was changed, and no commits were made.
+
+**Status, 31 December 2026: W1 has since been executed in part and is recorded in §4.** The Wolfi base
+is committed and pushed (`origin/integration/sovereign-publications-v1` at `b49e0e8`), a clone from
+origin installs and runs 1780 tests green, `paper_release.manifest` is clean, and Dependabot PR #11 is
+closed as superseded. The one W1 step still open is publishing the image and re-gating the registry
+digest. Gates L, H, O and S remain open, so the overall decision has not moved: **NO-GO**, with a
+conditional GO for a 3–5 person read-only beta once those four gates close.
 
 This file is the order of operations. If you read only one of the 27 documents, read this one, then
 doc 26 for why, then doc 25 for the gates.
@@ -32,7 +38,10 @@ closed.** R closes almost for free during W1–W2. No other item in this audit b
 2. **A gate is closed by evidence in the repository, not by intention.** Each closing act names a
    file it commits. If a task has no artefact, it is not done.
 3. **Do not waive the security gate.** `verify_image_scan.py` has no waiver path by design
-   (`"no implicit risk waivers"`). The fix is an open Dependabot PR (#11), not a signature.
+   (`"no implicit risk waivers"`). At audit time the expected fix was an open Dependabot PR (#11); it
+   turned out to be closed-wont-fix upstream (Debian trixie publishes no fix for `CVE-2026-146838`),
+   so the fix became a base-image replacement to Chainguard Wolfi. What never changes is that the fix
+   is a new artefact, not a signature.
 4. **`execution_enabled` stays `False`.** Through every wave. No broker credentials, no order path,
    no exception — this is what keeps the regulatory surface small (doc 25 §4).
 5. **Fail-closed behaviour is correct behaviour.** A failed daily publication and a watchdog that
@@ -131,18 +140,46 @@ the scan and SBOM hashes and the image-contents probe are recorded in
 README that reads its figures out of them are in `docs/release_v1/wolfi_candidate/`; doc 17 §5 and
 doc 11 §8 carry the supply-chain and hardening reading.
 
-What still blocks Gate R is task 2 onwards and one extra step: the evidenced image is **locally
-built**. The digest that ships has to be built from a pushed commit, pushed to the registry, and
+**Status, 31 December 2026 — tasks 2 to 5 are done and on the remote; the one remaining step is
+publishing the image.** `conftest.py` and the Publication Studio are committed (`2654213`, `b93e3f3`),
+the Wolfi base is committed (`721cbb1`), the stray artefacts are out of the tree, and
+`integration/sovereign-publications-v1` is on origin at `b49e0e8` (PR #11 commented and closed as
+superseded, not merged). A clone from origin — not from the working directory — installs from the four
+hashed lockfiles with `pip check` clean and runs **1780 passed in 202.59s, exit 0**;
+`paper_release.manifest` in that clone returns `clean_commit: true`, `qualification: RELEASE_SOURCE`
+over 137 files. Commits after `b49e0e8` touch only files under `docs/production_readiness/`.
+
+What still blocks Gate S (and the last item under Gate R) is that the evidenced image is **locally
+built**. The digest that ships has to be built from the pushed commit, pushed to the registry, and
 re-scanned under its registry digest — `verify_image_scan.py` binds to `ImageID` or a `RepoDigests`
 entry of the scan, and a local build has only the former. `var/` is not evidence (rule 7): the
 SHA-like figures in `LOCAL_EXECUTION_2026-12-30.md` are reproducible references, not substitutes
-for the pushed artefact.
-
-The clean-clone check is the one that matters, and it is two commands:
+for the pushed artefact. No registry credential is configured on this machine (`~/.docker/config.json`
+holds no `auths`, and the `gh` token carries `repo`, `workflow`, `read:org`, `gist` but not
+`write:packages`), so the registry and the credential are an owner decision, not a code change:
 
 ```sh
-git clone <remote> /tmp/clean && cd /tmp/clean
-python -m venv .venv && .venv/bin/python -m pip install --require-hashes -r requirements-dev.hashed.lock
+# 1. Build from the pushed commit, not from an uncommitted tree.
+git clone --branch integration/sovereign-publications-v1 <remote> /tmp/ship && cd /tmp/ship
+docker buildx build --platform linux/arm64 -f Dockerfile.pilot \
+  -t <registry>/<owner>/regime-pilot:<tag> --push .
+# 2. Capture the digest the registry returned, then re-scan and re-gate under that identity.
+docker buildx imagetools inspect <registry>/<owner>/regime-pilot:<tag>     # RepoDigests / Digest
+trivy image --format json      --output trivy-scan.json <registry>/<owner>/regime-pilot@sha256:<digest>
+trivy image --format cyclonedx --output sbom.cdx.json  <registry>/<owner>/regime-pilot@sha256:<digest>
+.venv/bin/python verify_image_scan.py --scan trivy-scan.json --sbom sbom.cdx.json \
+  --image <registry>/<owner>/regime-pilot@sha256:<digest> --output image-scan-verdict.json
+# expect: PASSED_IMAGE_VULNERABILITY_GATE, unresolved_count 0, production_approval true
+```
+
+The clean-clone check is the one that matters, and it is four commands (all four lockfiles — without
+`requirements-browser.hashed.lock` the three browser tests in `test_sovereign.py` skip):
+
+```sh
+git clone --branch integration/sovereign-publications-v1 <remote> /tmp/clean && cd /tmp/clean
+python -m venv .venv && .venv/bin/python -m pip install --require-hashes \
+  -r requirements-paper.hashed.lock -r requirements-ops.hashed.lock \
+  -r requirements-dev.hashed.lock -r requirements-browser.hashed.lock
 .venv/bin/python -m pytest -q          # expect: 1780 passed, exit 0
 ```
 

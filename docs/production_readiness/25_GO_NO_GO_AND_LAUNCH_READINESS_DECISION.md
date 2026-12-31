@@ -6,6 +6,19 @@ as production-ready.**
 **Conditional path forward:** a private, read-only beta of 3–5 invited users becomes acceptable the
 moment Gates L, H and S below are closed. Nothing else in this audit blocks that step.
 
+**Status, 31 December 2026 — the decision has not moved; W1 has been executed in part.** The runtime
+base moved to Chainguard Wolfi (commit `721cbb1`, PR #11 commented and closed as superseded, not
+merged) and the Wolfi candidate clears `verify_image_scan.py` at `unresolved_count: 0`,
+`production_approval: true`, but on a **locally built** image only. The branch is on origin at
+`b49e0e8`; a clone from origin installs from the four hashed lockfiles, `pip check` is clean, and the
+suite gives **1780 passed in 202.59s, exit 0**, with `paper_release.manifest` reporting
+`clean_commit: true`, `RELEASE_SOURCE`, 137 files. That is the repository side of Gate S/R discharged;
+what still stands between here and the beta is unchanged in kind — the shipping image digest must be
+pushed and re-gated (Gate S), and Gates L, H and O have not been touched. No score, tier, severity or
+issue count was re-rated: **46/100, NO-GO**. The record is
+`remediation_status_2026-12-30.json`, `LOCAL_EXECUTION_2026-12-30.md` and `readiness_scorecard.json`
+under `remote_clone`.
+
 ---
 
 ## 1. The evidence the decision rests on
